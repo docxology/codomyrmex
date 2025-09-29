@@ -14,6 +14,7 @@ Top-level overview for all Codomyrmex agents and orchestration layers.
 - Maintain alignment between code, documentation, and configured workflows.
 - Ensure Model Context Protocol interfaces remain available for sibling agents.
 - Record outcomes in shared telemetry and update TODO queues when necessary.
+- All agent-exposed tasks and handlers MUST be real, executable implementations. No stubs.
 
 ## Checkpoints
 - [ ] Confirm AGENTS.md reflects the current module purpose.
