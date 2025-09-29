@@ -1,6 +1,19 @@
-# Codomyrmex Installation Guide
+# ⚠️ MOVED: Codomyrmex Installation Guide
 
-This guide will get you up and running with Codomyrmex quickly and reliably.
+**The comprehensive installation guide has been moved to a dedicated setup documentation file for better organization.**
+
+**👉 New Location: [setup.md](setup.md)**
+
+This file now serves as a redirect to the complete setup guide that includes:
+- Installation instructions for all platforms
+- Configuration and environment setup
+- Troubleshooting and common issues
+- Advanced setup options
+- Development environment configuration
+
+---
+
+**[📦 Go to Complete Setup Guide](setup.md)** - Everything you need to get Codomyrmex running
 
 ## 🎯 Quick Start (Recommended)
 
