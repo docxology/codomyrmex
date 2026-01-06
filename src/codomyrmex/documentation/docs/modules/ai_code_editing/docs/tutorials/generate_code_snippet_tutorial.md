@@ -112,3 +112,9 @@ Now you can try:
 - Using the `context_code` parameter to generate code that fits into an existing script or class.
 - Exploring more complex prompts, like asking for classes or functions with specific error handling.
 - Reviewing the `ai_code_editing/MCP_TOOL_SPECIFICATION.md` for all available parameters and options for `generate_code_snippet`. 
+## Navigation Links
+
+- **Parent**: [Project Overview](../README.md)
+- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation**: [Reference Guides](../../docs/README.md)
+- **Home**: [Root README](../../../README.md)

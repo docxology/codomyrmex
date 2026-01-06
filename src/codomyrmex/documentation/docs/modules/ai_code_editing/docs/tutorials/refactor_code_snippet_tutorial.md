@@ -119,3 +119,9 @@ Now you can try:
 - Providing more complex `refactoring_instruction` like "add error handling for X condition" or "optimize this function for readability."
 - Using `refactor_code_snippet` to translate code from one style to another (e.g., functional to object-oriented, though this is a very advanced use case).
 - Reviewing the `ai_code_editing/MCP_TOOL_SPECIFICATION.md` for all parameters of `refactor_code_snippet`. 
+## Navigation Links
+
+- **Parent**: [Project Overview](../README.md)
+- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation**: [Reference Guides](../../docs/README.md)
+- **Home**: [Root README](../../../README.md)

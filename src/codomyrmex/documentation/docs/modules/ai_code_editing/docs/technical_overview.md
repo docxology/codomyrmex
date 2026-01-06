@@ -170,3 +170,9 @@ Beyond the general security measures outlined in `SECURITY.md`:
 - **Automated Validation of LLM Suggestions**: Integrating static analysis tools or unit test generation/execution to validate the correctness and quality of LLM-generated or refactored code before application.
 - **Caching**: Implementing caching strategies for LLM responses to identical prompts to reduce latency and cost for repeated requests.
 - **Local LLM Support**: Adding connectors for locally hosted LLMs for enhanced privacy and control. 
+## Navigation Links
+
+- **Parent**: [Project Overview](../README.md)
+- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation**: [Reference Guides](../../docs/README.md)
+- **Home**: [Root README](../../../README.md)

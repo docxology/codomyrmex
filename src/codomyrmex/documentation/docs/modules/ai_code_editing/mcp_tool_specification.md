@@ -134,3 +134,9 @@ Takes an existing code snippet and a refactoring instruction (e.g., improve effi
 - **Data Privacy**: The `code_snippet` and `refactoring_instruction` are sent to an external LLM provider. Consider data privacy implications.
 
 --- 
+## Navigation Links
+
+- **Parent**: [Project Overview](../README.md)
+- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation**: [Reference Guides](../../docs/README.md)
+- **Home**: [Root README](../../../README.md)
