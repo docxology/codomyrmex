@@ -1,6 +1,6 @@
 
 import pytest
-from codomyrmex import task_queue as queue
+from codomyrmex.logistics import task as queue
 
 def test_queue_module_import():
     """Verify that the queue module can be imported successfully."""
