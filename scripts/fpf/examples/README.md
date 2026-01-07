@@ -1,4 +1,4 @@
-# examples
+# fpf
 
 ## Signposting
 - **Parent**: [Parent](../README.md)
@@ -17,11 +17,13 @@ Example implementations and demonstrations.
 ## Directory Contents
 - `README.md` – File
 - `SPEC.md` – File
-- `basic_pipeline.py` – File
+- `config.json` – File
+- `config.yaml` – File
+- `example_basic.py` – File
 
 ## Navigation
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
-- **Parent Directory**: [fpf](../README.md)
-- **Project Root**: [README](../../../README.md)
+- **Parent Directory**: [examples](../README.md)
+- **Project Root**: [README](../../README.md)
 
