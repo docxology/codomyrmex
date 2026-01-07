@@ -1,7 +1,7 @@
-# Codomyrmex Agents — _configs
+# Codomyrmex Agents — examples/_configs
 
 ## Signposting
-- **Parent**: [Examples](../AGENTS.md)
+- **Parent**: [ Configs](../AGENTS.md)
 - **Self**: [Agents](AGENTS.md)
 - **Children**:
     - None
@@ -9,32 +9,30 @@
     - [Functional Spec](SPEC.md)
     - [Human Readme](README.md)
 
-**Version**: v0.1.0 | **Status**: Active | **Last Updated**: December 2025
+**Version**: v0.1.0 | **Status**: Active | **Last Updated**: January 2026
 
 ## Purpose
-
-Directory: _configs
+Example implementations and demonstrations.
 
 ## Active Components
-
-
-### Additional Files
-- `README.md` – Readme Md
-- `SPEC.md` – Spec Md
-- `config_inheritance.yaml` – Config Inheritance Yaml
-- `config_inheritance_README.md` – Config Inheritance Readme Md
-- `environment_base.yaml` – Environment Base Yaml
-- `environment_dev.yaml` – Environment Dev Yaml
-- `environment_prod.yaml` – Environment Prod Yaml
-- `environment_staging.yaml` – Environment Staging Yaml
-- `secret_management.yaml` – Secret Management Yaml
-- `secret_management_README.md` – Secret Management Readme Md
+- `README.md` – Project file
+- `SPEC.md` – Project file
+- `config_inheritance.yaml` – Project file
+- `config_inheritance_README.md` – Project file
+- `environment_base.yaml` – Project file
+- `environment_dev.yaml` – Project file
+- `environment_prod.yaml` – Project file
+- `environment_staging.yaml` – Project file
+- `secret_management.yaml` – Project file
+- `secret_management_README.md` – Project file
 
 ## Operating Contracts
+- Maintain alignment between code, documentation, and configured workflows.
+- Ensure Model Context Protocol interfaces remain available for sibling agents.
+- Record outcomes in shared telemetry and update TODO queues when necessary.
 
-[Operating contracts for _configs]
-
-## Navigation
+## Navigation Links
 - **Human Documentation**: [README.md](README.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
-- **Repository Root**: [../README.md](../README.md)
+- **📁 Parent Directory**: [examples](../README.md) - Parent directory documentation
+- **🏠 Project Root**: [README](../../README.md) - Main project documentation

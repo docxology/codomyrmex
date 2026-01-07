@@ -1,23 +1,30 @@
 # _common
 
 ## Signposting
-- **Parent**: [Examples](../README.md)
+- **Parent**: [Parent](../README.md)
 - **Children**:
     - None
 - **Key Artifacts**:
     - [Agent Guide](AGENTS.md)
     - [Functional Spec](SPEC.md)
 
-**Version**: v0.1.0 | **Status**: Active | **Last Updated**: December 2025
+**Version**: v0.1.0 | **Status**: Active | **Last Updated**: January 2026
 
 ## Overview
 
-Directory: _common
+Example implementations and demonstrations.
 
 ## Directory Contents
+- `README.md` – File
+- `SPEC.md` – File
+- `__init__.py` – File
+- `config_loader.py` – File
+- `example_runner.py` – File
+- `utils.py` – File
 
 ## Navigation
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
-- **Repository Root**: [../README.md](../README.md)
+- **Parent Directory**: [examples](../README.md)
+- **Project Root**: [README](../../README.md)
 

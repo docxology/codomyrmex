@@ -1,7 +1,7 @@
-# Codomyrmex Agents — _templates
+# Codomyrmex Agents — examples/_templates
 
 ## Signposting
-- **Parent**: [Examples](../AGENTS.md)
+- **Parent**: [ Templates](../AGENTS.md)
 - **Self**: [Agents](AGENTS.md)
 - **Children**:
     - None
@@ -9,36 +9,34 @@
     - [Functional Spec](SPEC.md)
     - [Human Readme](README.md)
 
-**Version**: v0.1.0 | **Status**: Active | **Last Updated**: December 2025
+**Version**: v0.1.0 | **Status**: Active | **Last Updated**: January 2026
 
 ## Purpose
-
-Directory: _templates
+Example implementations and demonstrations.
 
 ## Active Components
-
-
-### Additional Files
-- `README.md` – Readme Md
-- `SPEC.md` – Spec Md
-- `async_template.py` – Async Template Py
-- `async_template_README.md` – Async Template Readme Md
-- `async_template_config.yaml` – Async Template Config Yaml
-- `basic_template.py` – Basic Template Py
-- `basic_template_README.md` – Basic Template Readme Md
-- `basic_template_config.yaml` – Basic Template Config Yaml
-- `integration_template.py` – Integration Template Py
-- `integration_template_README.md` – Integration Template Readme Md
-- `integration_template_config.yaml` – Integration Template Config Yaml
-- `tutorial_template.py` – Tutorial Template Py
-- `tutorial_template_README.md` – Tutorial Template Readme Md
-- `tutorial_template_config.yaml` – Tutorial Template Config Yaml
+- `README.md` – Project file
+- `SPEC.md` – Project file
+- `async_template.py` – Project file
+- `async_template_README.md` – Project file
+- `async_template_config.yaml` – Project file
+- `basic_template.py` – Project file
+- `basic_template_README.md` – Project file
+- `basic_template_config.yaml` – Project file
+- `integration_template.py` – Project file
+- `integration_template_README.md` – Project file
+- `integration_template_config.yaml` – Project file
+- `tutorial_template.py` – Project file
+- `tutorial_template_README.md` – Project file
+- `tutorial_template_config.yaml` – Project file
 
 ## Operating Contracts
+- Maintain alignment between code, documentation, and configured workflows.
+- Ensure Model Context Protocol interfaces remain available for sibling agents.
+- Record outcomes in shared telemetry and update TODO queues when necessary.
 
-[Operating contracts for _templates]
-
-## Navigation
+## Navigation Links
 - **Human Documentation**: [README.md](README.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
-- **Repository Root**: [../README.md](../README.md)
+- **📁 Parent Directory**: [examples](../README.md) - Parent directory documentation
+- **🏠 Project Root**: [README](../../README.md) - Main project documentation

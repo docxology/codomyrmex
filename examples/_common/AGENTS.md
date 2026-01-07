@@ -1,7 +1,7 @@
-# Codomyrmex Agents — _common
+# Codomyrmex Agents — examples/_common
 
 ## Signposting
-- **Parent**: [Examples](../AGENTS.md)
+- **Parent**: [ Common](../AGENTS.md)
 - **Self**: [Agents](AGENTS.md)
 - **Children**:
     - None
@@ -9,29 +9,26 @@
     - [Functional Spec](SPEC.md)
     - [Human Readme](README.md)
 
-**Version**: v0.1.0 | **Status**: Active | **Last Updated**: December 2025
+**Version**: v0.1.0 | **Status**: Active | **Last Updated**: January 2026
 
 ## Purpose
-
-Directory: _common
+Example implementations and demonstrations.
 
 ## Active Components
-
-
-### Additional Files
-- `README.md` – Readme Md
-- `SPEC.md` – Spec Md
-- `__init__.py` –   Init   Py
-- `__pycache__` –   Pycache  
-- `config_loader.py` – Config Loader Py
-- `example_runner.py` – Example Runner Py
-- `utils.py` – Utils Py
+- `README.md` – Project file
+- `SPEC.md` – Project file
+- `__init__.py` – Project file
+- `config_loader.py` – Project file
+- `example_runner.py` – Project file
+- `utils.py` – Project file
 
 ## Operating Contracts
+- Maintain alignment between code, documentation, and configured workflows.
+- Ensure Model Context Protocol interfaces remain available for sibling agents.
+- Record outcomes in shared telemetry and update TODO queues when necessary.
 
-[Operating contracts for _common]
-
-## Navigation
+## Navigation Links
 - **Human Documentation**: [README.md](README.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
-- **Repository Root**: [../README.md](../README.md)
+- **📁 Parent Directory**: [examples](../README.md) - Parent directory documentation
+- **🏠 Project Root**: [README](../../README.md) - Main project documentation
