@@ -268,6 +268,7 @@ dev = [
     "pre-commit>=3.0.0",
     "pytest-benchmark>=4.0.0",
     "pyyaml>=6.0.2",
+    "mutmut>=3.4.0",
 ]
 
 [project.scripts]
@@ -401,3 +402,22 @@ disallow_incomplete_defs = false
 disallow_untyped_decorators = false
 warn_return_any = false
 check_untyped_defs = false
+
+# Sprint 10: Mutation testing configuration
+[tool.mutmut]
+paths_to_mutate = [
+    "src/codomyrmex/model_context_protocol/validation.py",
+    "src/codomyrmex/agents/pai/trust_gateway.py",
+    "src/codomyrmex/model_context_protocol/schemas/mcp_schemas.py",
+]
+tests_dir = ["../src/codomyrmex/tests/unit/mcp/", "../src/codomyrmex/tests/unit/agents/", "../src/codomyrmex/tests/unit/validation/"]
+do_not_mutate = [
+    "*/vendor/*",
+    "*/htmlcov/*",
+    "*/__pycache__/*",
+    "*/tests/*",
+]
+also_copy = ["src/codomyrmex/tests/unit/mcp/", "src/codomyrmex/tests/unit/agents/", "src/codomyrmex/tests/unit/validation/", "conftest.py"]
+pytest_add_cli_args = ["--no-cov", "-p", "no:timeout", "-p", "no:benchmark", "--override-ini=addopts=", "--rootdir=.."]
+debug = false
+
