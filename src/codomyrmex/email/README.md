@@ -1,52 +1,75 @@
-# Codomyrmex Email Module
+# Email Module
 
-The `email` module provides a unified, generic interface for integrating with various email providers, with an initial focus on Google Mail (`gmail`). It adheres strictly to the Codomyrmex Zero-Mock policy, ensuring reliable and verifiable interactions with real email APIs.
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
-## Features
+## Overview
 
-- **Generic Interface:** Define email events and operations using standard Pydantic models and Abstract Base Classes.
-- **Google Mail Integration:** Out-of-the-box support for the Gmail API (`v1`).
-- **Zero-Mock Testing Compatibility:** Designed to be tested against real APIs using authenticated service accounts or OAuth tokens.
+The Email module provides email composition, sending, and management through a provider-abstracted interface. Currently supports Google Mail (Gmail) with a pluggable provider architecture for future backends.
 
 ## Installation
 
-Install the module with its optional dependencies:
-
 ```bash
+uv add codomyrmex
+# For Gmail support:
 uv sync --extra email
 ```
 
-This will install packages such as `google-api-python-client`, `google-auth-httplib2`, and `google-auth-oauthlib`.
+## Key Exports
+
+| Export | Type | Purpose |
+|--------|------|---------|
+| `EmailAddress` | Class | Email address data model |
+| `EmailDraft` | Class | Outgoing email composition |
+| `EmailMessage` | Class | Complete email message (sent/received) |
+| `EmailProvider` | Class | Abstract email provider interface |
+| `GmailProvider` | Class | Google Mail implementation |
+| `GMAIL_AVAILABLE` | Constant | Whether Gmail dependencies are installed |
+| `cli_commands` | Function | CLI commands for email operations |
+
+### Exceptions
+
+| Exception | Purpose |
+|-----------|---------|
+| `EmailError` | Base email module error |
+| `EmailSendError` | Failed to send email |
+| `EmailConnectionError` | Provider connection failure |
 
 ## Quick Start
 
 ```python
-from codomyrmex.email import GmailProvider, EmailDraft
+from codomyrmex.email import EmailDraft, EmailAddress, EmailProvider
 
-# Initialize the provider (requires valid credentials)
-provider = GmailProvider(credentials=my_google_credentials)
-
-# List messages matching a standard Gmail query string
-messages = provider.list_messages(query="is:unread from:boss@example.com", max_results=10)
-
-for msg in messages:
-    print(f"Unread message: {msg.subject} from {msg.sender.email}")
-
-# Send a new email
 draft = EmailDraft(
-    subject="Weekly Update",
-    to=["team@example.com"],
-    body_text="Here is the status report for this week.",
-    body_html="<p>Here is the <strong>status report</strong> for this week.</p>"
+    to=[EmailAddress("team@example.com")],
+    subject="Sprint Summary",
+    body="All tasks completed successfully."
 )
-sent_message = provider.send_message(draft)
-print(f"Sent message ID: {sent_message.id}")
+
+provider = EmailProvider()
+provider.send(draft)
 ```
 
-## Structure
+### Gmail Provider
 
-- `exceptions.py`: Custom exceptions for email operations.
-- `generics.py`: Standard interfaces (`EmailProvider`, `EmailMessage`, `EmailDraft`, `EmailAddress`).
-- `gmail/`: The `GmailProvider` submodule implementation.
+```python
+from codomyrmex.email import GmailProvider, GMAIL_AVAILABLE
 
-For detailed technical specifications, see [SPEC.md](./SPEC.md). For agent instructions on how to use this module, see [AGENTS.md](./AGENTS.md).
+if GMAIL_AVAILABLE:
+    gmail = GmailProvider(credentials_path="~/.gmail/credentials.json")
+    messages = gmail.list_messages(query="is:unread")
+```
+
+## Architecture
+
+```
+email/
+├── __init__.py      # All exports
+├── generics.py      # EmailAddress, EmailDraft, EmailMessage, EmailProvider
+├── exceptions.py    # EmailError, EmailSendError, EmailConnectionError
+├── gmail/           # Gmail provider implementation
+└── tests/           # Zero-Mock tests (skip if no credentials)
+```
+
+## Navigation
+
+- [SPEC.md](SPEC.md) | [AGENTS.md](AGENTS.md) | [PAI.md](PAI.md) | [Parent](../README.md)

@@ -1,55 +1,51 @@
 # Networks Module
 
-**Version**: v0.1.7 | **Status**: Alpha
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
-Graph data structures for representing and manipulating networks of nodes and edges. Provides a generic, typed API for building, querying, and traversing network topologies within the Codomyrmex ecosystem.
+## Overview
+
+The Networks module provides graph-based network modeling with nodes, edges, and graph algorithms. It supports directed and undirected graphs, weighted edges, and common graph operations for modeling relationships, dependencies, and communication topologies.
+
+## Installation
+
+```bash
+uv add codomyrmex
+```
 
 ## Key Exports
 
-### Classes
-
-- **`Network`** -- Core network/graph structure supporting directed and weighted edges.
-- **`Node(Generic[T])`** -- A typed node in the network with arbitrary data and attributes.
-- **`Edge`** -- A weighted, directed edge between two nodes with arbitrary attributes.
-
-### Network Methods
-
-- **`add_node(node_id, data, **attributes)`** -- Add a node to the network.
-- **`add_edge(source, target, weight, **attributes)`** -- Add a weighted edge between two existing nodes.
-- **`get_neighbors(node_id)`** -- Get all neighbors of a node (both inbound and outbound).
+| Export | Type | Purpose |
+|--------|------|---------|
+| `Network` | Class | Graph container with nodes and edges |
+| `Node` | Class | Graph vertex with attributes |
+| `Edge` | Class | Graph connection with weight and metadata |
 
 ## Quick Start
 
 ```python
 from codomyrmex.networks import Network, Node, Edge
 
-# Create a network
-net = Network(name="my_graph")
+net = Network()
+a = Node(id="auth", label="Auth Module")
+b = Node(id="agents", label="Agents Module")
+net.add_node(a)
+net.add_node(b)
+net.add_edge(Edge(source="agents", target="auth", weight=1.0))
 
-# Add nodes
-net.add_node("a", data={"label": "Start"})
-net.add_node("b", data={"label": "End"})
-
-# Add an edge
-net.add_edge("a", "b", weight=2.5)
-
-# Query neighbors
-neighbors = net.get_neighbors("a")  # ["b"]
+# Graph operations
+neighbors = net.neighbors("agents")
+shortest = net.shortest_path("auth", "agents")
 ```
 
-## Directory Contents
+## Architecture
 
-- `core.py` -- Core graph primitives: `Network`, `Node`, `Edge`
-- `__init__.py` -- Package exports
-
-## Testing
-
-```bash
-uv run python -m pytest src/codomyrmex/tests/ -k networks -v
+```
+networks/
+├── __init__.py   # Exports: Network, Node, Edge
+├── core.py       # Network, Node, Edge implementations
+└── tests/        # Zero-Mock tests
 ```
 
 ## Navigation
 
-- [SPEC](SPEC.md) | [AGENTS](AGENTS.md) | [PAI](PAI.md)
-- [API Specification](API_SPECIFICATION.md) | [MCP Tools](MCP_TOOL_SPECIFICATION.md)
-- **Parent Directory**: [codomyrmex](../README.md)
+- [SPEC.md](SPEC.md) | [AGENTS.md](AGENTS.md) | [PAI.md](PAI.md) | [Parent](../README.md)

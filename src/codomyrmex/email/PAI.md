@@ -1,43 +1,49 @@
 # Personal AI Infrastructure — Email Module
 
-**Version**: v0.2.0 | **Status**: Active | **Last Updated**: February 2026
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
 ## Overview
 
-Email module for Codomyrmex. This is an **Extended Layer** module.
+The Email module provides email composition, sending, and management through a provider-abstracted interface. It supports multiple email protocols and providers with a unified API for drafting, sending, and reading messages.
 
 ## PAI Capabilities
 
+### Email Operations
+
 ```python
-from codomyrmex.email import EmailProvider, EmailMessage, EmailDraft
+from codomyrmex.email import EmailAddress, EmailDraft, EmailMessage, EmailProvider
+
+# Compose and send email
+draft = EmailDraft(
+    to=[EmailAddress("team@example.com")],
+    subject="Sprint Summary",
+    body="Completed PAI.md enrichment across 40+ modules."
+)
+
+provider = EmailProvider()
+provider.send(draft)
 ```
 
 ## Key Exports
 
 | Export | Type | Purpose |
 |--------|------|---------|
-| `EmailProvider` | Class | Emailprovider |
-| `EmailMessage` | Class | Emailmessage |
-| `EmailDraft` | Class | Emaildraft |
-| `EmailAddress` | Class | Emailaddress |
-| `GmailProvider` | Class | Gmailprovider |
-| `EMAIL_AVAILABLE` | Class | Email available |
-| `GMAIL_AVAILABLE` | Class | Gmail available |
-| `EmailError` | Class | Emailerror |
-| `EmailAuthError` | Class | Emailautherror |
-| `EmailAPIError` | Class | Emailapierror |
-| `MessageNotFoundError` | Class | Messagenotfounderror |
-| `InvalidMessageError` | Class | Invalidmessageerror |
+| `EmailAddress` | Class | Email address data model |
+| `EmailDraft` | Class | Outgoing email composition |
+| `EmailMessage` | Class | Complete email message (sent/received) |
+| `EmailProvider` | Class | Abstract email provider interface |
+| `cli_commands` | Function | CLI commands for email operations |
 
 ## PAI Algorithm Phase Mapping
 
 | Phase | Email Contribution |
-|-------|------------------------------|
-| **EXECUTE** | General module operations |
+|-------|---------------------|
+| **EXECUTE** | Send notifications, reports, and alerts |
+| **LEARN** | Archive sent/received emails for reference |
 
 ## Architecture Role
 
-**Extended Layer** — Part of the codomyrmex layered architecture.
+**Extended Layer** — Utility module for agent-initiated communication. Consumed by `logistics/` for notification dispatching.
 
 ## Navigation
 

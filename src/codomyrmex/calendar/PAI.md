@@ -1,41 +1,52 @@
 # Personal AI Infrastructure — Calendar Module
 
-**Version**: v0.2.0 | **Status**: Active | **Last Updated**: February 2026
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
 ## Overview
 
-Calendar module for Codomyrmex. This is an **Extended Layer** module.
+The Calendar module provides calendar event management with provider abstraction. It supports event creation, querying, and management through a generic interface that can be backed by different calendar providers (PAI dashboard, Google Calendar, CalDAV).
 
 ## PAI Capabilities
 
+### Event Management
+
 ```python
-from codomyrmex.calendar import CalendarProvider, CalendarEvent, GoogleCalendar
+from codomyrmex.calendar import CalendarEvent, CalendarProvider
+
+# Create calendar events
+event = CalendarEvent(
+    title="Sprint Review",
+    start="2026-02-23T10:00:00",
+    end="2026-02-23T11:00:00",
+    description="Review sprint 25 deliverables"
+)
+
+# Use a provider to manage events
+provider = CalendarProvider()
+provider.create_event(event)
+events = provider.list_events(date="2026-02-23")
 ```
 
 ## Key Exports
 
 | Export | Type | Purpose |
 |--------|------|---------|
-| `CalendarProvider` | Class | Calendarprovider |
-| `CalendarEvent` | Class | Calendarevent |
-| `GoogleCalendar` | Class | Googlecalendar |
-| `CALENDAR_AVAILABLE` | Class | Calendar available |
-| `GCAL_AVAILABLE` | Class | Gcal available |
-| `CalendarError` | Class | Calendarerror |
-| `CalendarAuthError` | Class | Calendarautherror |
-| `CalendarAPIError` | Class | Calendarapierror |
-| `EventNotFoundError` | Class | Eventnotfounderror |
-| `InvalidEventError` | Class | Invalideventerror |
+| `CalendarEvent` | Class | Event data model |
+| `CalendarProvider` | Class | Abstract calendar provider interface |
+| `cli_commands` | Function | CLI commands for calendar operations |
+| Calendar exceptions | Various | `CalendarError`, `EventNotFound`, etc. |
 
 ## PAI Algorithm Phase Mapping
 
 | Phase | Calendar Contribution |
-|-------|------------------------------|
-| **EXECUTE** | General module operations |
+|-------|------------------------|
+| **OBSERVE** | Query upcoming events and deadlines for context |
+| **PLAN** | Schedule tasks and milestones on the calendar |
+| **EXECUTE** | Create events for completed work items |
 
 ## Architecture Role
 
-**Extended Layer** — Part of the codomyrmex layered architecture.
+**Extended Layer** — Integrated with PAI dashboard for visual calendar management. Consumed by `logistics/` for scheduling.
 
 ## Navigation
 

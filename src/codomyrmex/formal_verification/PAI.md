@@ -1,5 +1,7 @@
 # Formal Verification — PAI Integration
 
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
+
 ## AI Capabilities Offered
 
 The formal_verification module provides constraint solving capabilities that directly enhance the PAI Algorithm's core loop, particularly the ISC (Ideal State Criteria) creation and verification phases.

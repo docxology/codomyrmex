@@ -1,5 +1,7 @@
 # Agent Guidelines - Simulation
 
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
+
 ## Module Overview
 
 Step-based simulation engine for agent-based modeling and system dynamics.

@@ -1,5 +1,7 @@
 # Agent Instructions for `codomyrmex.email`
 
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
+
 ## Context
 
 The `email` module provides the Codomyrmex ecosystem with a unified interface to interact with third-party email providers. It currently features Google Mail (Gmail) support.

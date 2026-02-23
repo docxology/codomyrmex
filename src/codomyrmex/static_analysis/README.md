@@ -1,60 +1,57 @@
 # Static Analysis Module
 
-**Version**: v0.1.7 | **Status**: Active | **Last Updated**: February 2026
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
 ## Overview
 
-Provides static analysis utilities for import dependency scanning and export auditing across the Codomyrmex package. Analyzes module-level imports via AST parsing, classifies modules into architectural layers, detects layer-boundary violations, and audits `__all__` export definitions.
+The Static Analysis module provides import scanning, architectural layer violation detection, and export auditing for Python codebases. It powers code quality enforcement and dependency analysis.
 
-## Key Features
+## Installation
 
-- **Import Scanning**: AST-based extraction of cross-module `codomyrmex.*` imports
-- **Layer Classification**: Maps modules to architectural layers (Foundation → Core → Service → Specialized)
-- **Layer Violation Detection**: Identifies imports that break architectural boundaries
-- **Export Auditing**: Verifies `__all__` definitions in module `__init__.py` files
+```bash
+uv add codomyrmex
+```
+
+## Key Exports
+
+| Export | Type | Purpose |
+|--------|------|---------|
+| `scan_imports` | Function | Scan all imports across a source tree |
+| `check_layer_violations` | Function | Detect architectural layer boundary violations |
+| `extract_imports_ast` | Function | AST-based import extraction from a single file |
+| `audit_exports` | Function | Audit `__all__` declarations for completeness |
+| `check_all_defined` | Function | Verify `__all__` accuracy for a module |
 
 ## Quick Start
 
 ```python
-from pathlib import Path
 from codomyrmex.static_analysis import scan_imports, check_layer_violations, audit_exports
 
-src = Path("src/codomyrmex")
+# Scan all imports in source tree
+edges = scan_imports("src/codomyrmex")
+# Returns: list of (source_module, imported_module) edges
 
-# Scan all cross-module imports
-edges = scan_imports(src)
-
-# Check for layer boundary violations
+# Check for architectural violations
 violations = check_layer_violations(edges)
 for v in violations:
     print(f"{v['src']} → {v['dst']}: {v['reason']}")
 
-# Audit __all__ definitions
-findings = audit_exports(src)
+# Audit exports for completeness
+findings = audit_exports("src/codomyrmex")
 for f in findings:
     print(f"{f['module']}: {f['detail']}")
 ```
 
-## Module Contents
+## Architecture
 
-| File | Purpose |
-|:---|:---|
-| `__init__.py` | Public API exports |
-| `imports.py` | Import scanning, layer classification, violation detection |
-| `exports.py` | Export auditing and `__all__` verification |
-
-## Public API
-
-| Function | Description |
-|:---|:---|
-| `scan_imports(src_dir)` | Scan all `.py` files for cross-module imports |
-| `check_layer_violations(edges)` | Detect layer-boundary violations in import edges |
-| `extract_imports_ast(filepath)` | Extract codomyrmex imports from a single file via AST |
-| `audit_exports(src_dir)` | Audit all modules for `__all__` definitions |
-| `check_all_defined(init_path)` | Check a single `__init__.py` for `__all__` |
+```
+static_analysis/
+├── __init__.py    # All exports
+├── imports.py     # scan_imports, check_layer_violations, extract_imports_ast
+├── exports.py     # audit_exports, check_all_defined
+└── tests/         # Zero-Mock tests
+```
 
 ## Navigation
 
-- **Parent Directory**: [../README.md](../README.md) — Package overview
-- **AGENTS.md**: [AGENTS.md](AGENTS.md) — Agent coordination
-- **SPEC.md**: [SPEC.md](SPEC.md) — Technical specification
+- [SPEC.md](SPEC.md) | [AGENTS.md](AGENTS.md) | [PAI.md](PAI.md) | [Parent](../README.md)

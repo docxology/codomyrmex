@@ -1,48 +1,50 @@
-# Email Module Specification
+# Email — Specification
 
-## 1. Overview
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
 
-The `email` module is designed to provide agents with a consistent interface to manage user email. It abstracts away the intricacies of different email providers (Gmail, Outlook, IMAP/SMTP) behind a unified, statically typed interface.
+## Purpose
 
-## 2. API Semantics
+Email composition, sending, and management through a provider-abstracted interface. Currently supports Gmail with pluggable backend architecture.
 
-### 2.1 `EmailMessage`
+## Functional Requirements
 
-The `EmailMessage` is a Pydantic `BaseModel` that serves as the universal language for received or sent emails.
+### Email Operations
 
-**Attributes:**
+| Interface | Signature | Description |
+|-----------|-----------|-------------|
+| `EmailDraft(to, subject, body)` | Constructor | Compose outgoing email |
+| `provider.send(draft)` | `→ EmailMessage` | Send email via provider |
+| `provider.list_messages(query)` | `→ list[EmailMessage]` | Query inbox |
 
-- `id` (Optional[str]): The unique identifier of the message.
-- `thread_id` (Optional[str]): The thread grouping identifier.
-- `subject` (str): The subject line of the email.
-- `sender` (EmailAddress): An object containing `name` and `email` properties.
-- `to`, `cc`, `bcc` (List[EmailAddress]): Lists mapping to their respective headers.
-- `body_text` (Optional[str]): Extracted plaintext body.
-- `body_html` (Optional[str]): Extracted HTML body.
-- `date` (datetime): Extracted transmission date.
-- `labels` (List[str]): Provider-specific labels (e.g., 'INBOX', 'UNREAD').
+### Provider Interface
 
-### 2.2 `EmailDraft`
+| Method | Description |
+|--------|-------------|
+| `send(draft)` | Send an email draft |
+| `list_messages(query)` | List messages matching query |
+| `get_message(id)` | Get message by ID |
+| `delete_message(id)` | Delete a message |
 
-A simplified Pydantic model representing outgoing messages targeting generic provider insertion endpoints. Includes plaintext `body_text` and optional `body_html` counterparts.
+### Gmail Provider
 
-### 2.3 `EmailProvider` Protocol
+- **Prerequisite**: `uv sync --extra email` for Gmail dependencies
+- **Authentication**: OAuth2 via credentials.json
+- **Query syntax**: Gmail search operators (`is:unread`, `from:`, `has:attachment`)
+- **Availability**: Check `GMAIL_AVAILABLE` before use
 
-The `EmailProvider` is an `abc.ABC` defining the contract that all specific provider implementations must fulfill.
+### Exceptions
 
-**Methods:**
+| Exception | When |
+|-----------|------|
+| `EmailError` | Base error for all email operations |
+| `EmailSendError` | Failed to send email |
+| `EmailConnectionError` | Provider connection failure |
 
-- `list_messages(query: str, max_results: int) -> List[EmailMessage]`: Retrieves messages matching a custom search string.
-- `get_message(message_id: str) -> EmailMessage`: Retrieves a specific message.
-- `send_message(draft: EmailDraft) -> EmailMessage`: Sends a complete outgoing draft directly.
-- `create_draft(draft: EmailDraft) -> str`: Inserts the drafted email into the mailbox without sending.
-- `delete_message(message_id: str) -> None`: Removes or trashes a message.
-- `modify_labels(message_id: str, add_labels: List[str], remove_labels: List[str]) -> None`: Adjusts provider labels.
+## Non-Functional Requirements
 
-### 2.4 Exceptions
+- **Provider Independence**: All operations work through abstract `EmailProvider` interface
+- **Graceful Degradation**: If Gmail dependencies are not installed, `GMAIL_AVAILABLE` is False
 
-- `EmailError`: Generic base exception for the module.
-- `EmailAuthError`: Represents failures during authentication or authorization.
-- `EmailAPIError`: Represents upstream provider failures.
-- `MessageNotFoundError`: Raised during retrieval/modification if the ID is missing.
-- `InvalidMessageError`: Raised when processing malformed raw payloads.
+## Navigation
+
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [PAI.md](PAI.md) | [Parent](../SPEC.md)

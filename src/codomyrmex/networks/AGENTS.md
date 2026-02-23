@@ -1,5 +1,7 @@
 # Agent Guidelines - Networks
 
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
+
 ## Module Overview
 
 Graph data structures for building, querying, and traversing networks of typed nodes and weighted edges.

@@ -1,10 +1,11 @@
 # Formal Verification — Module Specification
 
+**Version**: v1.0.0 | **Status**: Active | **Last Updated**: February 2026
+
 ## Module Identity
 
 - **Name**: formal_verification
-- **Version**: 0.1.0
-- **Layer**: Core
+- - **Layer**: Core
 - **Status**: Active
 
 ## Purpose
