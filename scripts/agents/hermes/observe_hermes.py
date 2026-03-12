@@ -13,7 +13,6 @@ Usage:
 import argparse
 import sys
 from pathlib import Path
-from typing import Optional
 
 # Bootstrap path only — not needed when package is already installed
 try:
@@ -46,13 +45,13 @@ def _resolve_config() -> dict:
     try:
         config = get_config()
         return config.get("hermes", {}) if isinstance(config, dict) else {}
-    except Exception:
+    except (OSError, ImportError):
         return {}
 
 
 def _resolve_db_path(
-    cli_override: Optional[str],
-    config_path: Optional[str],
+    cli_override: str | None,
+    config_path: str | None,
     client_default: str,
 ) -> Path:
     """Resolve session database path with 3-level priority.
@@ -71,7 +70,7 @@ def _resolve_db_path(
     return Path(raw).expanduser().resolve()
 
 
-def _load_sorted_sessions(store: object, limit: int) -> list:
+def _load_sorted_sessions(store: object, limit: int) -> list[object]:
     """Load all sessions from the store, sorted newest-first, capped at *limit*.
 
     Args:
@@ -82,7 +81,7 @@ def _load_sorted_sessions(store: object, limit: int) -> list:
         List of session objects, most-recent first.
     """
     session_ids: list[str] = store.list_sessions()  # type: ignore[attr-defined]
-    all_sessions: list = []
+    all_sessions: list[object] = []
     for sid in session_ids:
         sess = store.load(sid)  # type: ignore[attr-defined]
         if sess:
@@ -98,7 +97,8 @@ def _print_session(index: int, session: object) -> None:
         index: 1-based position in the displayed list.
         session: A session object loaded from SQLiteSessionStore.
     """
-    print_success(f"[{index}] Session: {session.session_id}")  # type: ignore[attr-defined]
+    name_label = f" — {session.name}" if getattr(session, "name", None) else ""  # type: ignore[attr-defined]
+    print_success(f"[{index}] Session: {session.session_id}{name_label}")  # type: ignore[attr-defined]
     print_info(f"    Created:  {session.created_at}")  # type: ignore[attr-defined]
     turns: int = session.message_count // 2  # type: ignore[attr-defined]
     print_info(f"    Turns:    {turns} (Total messages: {session.message_count})")  # type: ignore[attr-defined]
@@ -117,7 +117,7 @@ def _print_session(index: int, session: object) -> None:
 def main() -> int:
     hermes_cfg = _resolve_config()
     log_level: str = hermes_cfg.get("observability", {}).get("log_level", "INFO")
-    config_db_path: Optional[str] = hermes_cfg.get("session_db")
+    config_db_path: str | None = hermes_cfg.get("session_db")
 
     parser = argparse.ArgumentParser(description="Hermes Agent Observability")
     parser.add_argument(
@@ -131,6 +131,12 @@ def main() -> int:
         type=str,
         default=None,
         help="Override path to the SQLite session database (default from hermes.yaml).",
+    )
+    parser.add_argument(
+        "--search",
+        type=str,
+        default=None,
+        help="Filter sessions by name substring (v0.2.0 named sessions).",
     )
     args = parser.parse_args()
 
@@ -166,18 +172,31 @@ def main() -> int:
         print_info(f"Telemetry settings detected in {_HERMES_CONFIG_PATH.name}.")
 
     with SQLiteSessionStore(str(db_path)) as store:
-        sessions = _load_sorted_sessions(store, args.limit)
+        # If --search is provided, filter by name substring (v0.2.0)
+        if args.search:
+            matches = store.search_sessions(args.search)  # type: ignore[attr-defined]
+            if not matches:
+                print_info(f"No sessions matching '{args.search}'.")
+                return 0
+            print_success(f"Found {len(matches)} session(s) matching '{args.search}':")
+            print_info("─" * 60)
+            for i, match in enumerate(matches[:args.limit], 1):
+                sess = store.load(match["session_id"])  # type: ignore[attr-defined]
+                if sess:
+                    _print_session(i, sess)
+        else:
+            sessions = _load_sorted_sessions(store, args.limit)
 
-        if not sessions:
-            print_info("No execution histories found.")
-            return 0
+            if not sessions:
+                print_info("No execution histories found.")
+                return 0
 
-        total_available = len(store.list_sessions())  # type: ignore[attr-defined]
-        print_success(f"Total historical sessions recorded: {total_available}")
-        print_info("─" * 60)
+            total_available = len(store.list_sessions())  # type: ignore[attr-defined]
+            print_success(f"Total historical sessions recorded: {total_available}")
+            print_info("─" * 60)
 
-        for i, session in enumerate(sessions, 1):
-            _print_session(i, session)
+            for i, session in enumerate(sessions, 1):
+                _print_session(i, session)
 
     print_info("─" * 60)
     return 0
@@ -185,3 +204,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+```
+
+session_id: 20260312_124303_b3c88d
