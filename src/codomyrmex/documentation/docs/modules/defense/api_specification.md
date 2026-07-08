@@ -1,61 +1,43 @@
-# [Module Name] - API Specification
+# Defense API Specification
 
-## Introduction
+**Version**: v1.3.0 | **Status**: Active | **Last Updated**: July 2026
 
-(Briefly describe the purpose of this API and how it facilitates interaction with the module.)
+## Public Classes
 
-## Endpoints / Functions / Interfaces
+| Symbol | Purpose |
+| :--- | :--- |
+| `ActiveDefense` | Prompt-exploit detection, context poisoning, honeytokens, and metrics |
+| `RabbitHole` | Containment session tracker with decoy responses |
+| `Defense` | Request-processing orchestrator |
+| `RateLimiter` | Sliding-window rate limiter |
+| `ThreatDetector` | Detection-rule evaluator |
+| `DetectionRule` | Rule dataclass with name, category, severity, check, description, and response |
+| `ThreatEvent` | Event dataclass emitted by request processing |
 
-(Detail each API endpoint, function, or interface provided by this module. Use a consistent format.)
+## Enums
 
-### Endpoint/Function 1: `example_function()`
+- `ThreatLevel`: `NONE`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
+- `Severity`: `INFO`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
+- `ResponseAction`: `LOG`, `THROTTLE`, `BLOCK`, `ALERT`, `QUARANTINE`, `RABBITHOLE`, `POISON`
 
-- **Description**: (What this function does.)
-- **Method**: (e.g., GET, POST, or N/A for library functions)
-- **Path**: (e.g., `/api/module/resource` or N/A)
-- **Parameters/Arguments**:
-    - `param1` (type): Description of parameter.
-    - `param2` (type, optional): Description of parameter. Default: `value`.
-- **Request Body** (if applicable):
-    ```json
-    {
-      "key": "value"
-    }
-    ```
-- **Returns/Response**:
-    - **Success (e.g., 200 OK)**:
-        ```json
-        {
-          "data": "result"
-        }
-        ```
-    - **Error (e.g., 4xx/5xx)**:
-        ```json
-        {
-          "error": "description"
-        }
-        ```
-- **Events Emitted** (if applicable):
-    - `event_name`: Description of event and its payload.
+## Primary Methods
 
-### Endpoint/Function 2: ...
+| Method | Returns |
+| :--- | :--- |
+| `ActiveDefense.detect_exploit(text)` | `dict` with `detected`, `patterns`, and `threat_level` |
+| `ActiveDefense.poison_context(attacker_id, intensity)` | `dict` with attacker id, generated content, intensity, and timestamp |
+| `ActiveDefense.create_honeytoken(label)` | Honeytoken string |
+| `ActiveDefense.check_honeytoken(text)` | Triggered token list |
+| `ActiveDefense.get_threat_report()` | Metrics dictionary |
+| `Defense.process_request(source, request)` | `(allowed, threats)` tuple |
+| `Defense.add_detection_rule(rule)` | `None` |
+| `Defense.block_source(source)` / `unblock_source(source)` | `None` |
 
-## Data Models
+## Factory
 
-(Define any common data structures or models used by the API.)
+`create_defense(config=None)` returns a `Defense` instance.
 
-### Model: `ExampleModel`
-- `field1` (type): Description.
-- `field2` (type): Description.
+## Validation
 
-## Authentication & Authorization
-
-(Describe how API access is secured, if applicable.)
-
-## Rate Limiting
-
-(Specify any rate limits imposed on API usage.)
-
-## Versioning
-
-(Explain the API versioning strategy.) 
+- Source tests: `uv run pytest src/codomyrmex/tests/unit/defense/ -q`
+- API import check: `python -c "from codomyrmex.defense import Defense, ActiveDefense"`

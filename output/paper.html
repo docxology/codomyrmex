@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="The Codomyrmex Contributors" />
-  <meta name="dcterms.date" content="2026-07-03" />
+  <meta name="dcterms.date" content="2026-07-05" />
   <meta name="keywords" content="ai-agents, model-context-protocol, mcp,
 multi-agent, orchestration, colony-control-plane, stigmergy,
 artificial-ecology, agentic-software-engineering, falsification-worker,
@@ -179,7 +179,7 @@ gap: 1.25rem;
     <p class="cover-subtitle">Colony Control Plane, Stigmergic Pressure, and Falsification-Gated Actuation</p>
     <p class="cover-author">The Codomyrmex Contributors</p>
     <dl>
-      <dt>Date</dt><dd>July 3, 2026</dd>
+      <dt>Date</dt><dd>July 5, 2026</dd>
       <dt>ORCID</dt><dd>forthcoming</dd>
       <dt>DOI</dt><dd>forthcoming</dd>
       <dt>Repository</dt><dd><a href="https://github.com/docxology/codomyrmex">github.com/docxology/codomyrmex</a></dd>
@@ -424,7 +424,7 @@ external orchestrators, and 6 typed inter-agent signal channels —
 <code>NEED</code>, <code>DEPENDENCY</code>, and
 <code>HUMAN_PRIORITY</code> — propagate state changes without shared
 mutable state.</p>
-<p>The framework ships 127 top-level submodules covering the colony
+<p>The framework ships 129 top-level submodules covering the colony
 kernel, MCP surface, agent lifecycle, signal bus, role engine, gate
 logic, consequence ledger, and CLI harness. The colony-kernel manuscript
 surface enforces the no-mock contract throughout: <strong>764
@@ -4800,7 +4800,7 @@ snapshot.</caption>
 </tr>
 <tr>
 <td>Generated</td>
-<td>2026-07-03T19:13:41Z</td>
+<td>2026-07-05T22:32:47Z</td>
 </tr>
 </tbody>
 </table>
@@ -4845,7 +4845,7 @@ every manuscript Markdown section, substitutes token values from
 Unresolved tokens cause the render to abort with an error listing the
 missing variables.</p>
 <hr />
-<p><em>Section generated 2026-07-03T19:13:41Z from config version
+<p><em>Section generated 2026-07-05T22:32:47Z from config version
 1.3.0.</em></p>
 <h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility
 Certification</h1>
@@ -5296,7 +5296,7 @@ operations.</p>
 <span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="op">PY</span></span></code></pre></div>
 <p>A non-empty match indicates an unresolved token and is treated as a
 gate failure. The generation timestamp embedded in this certificate is
-<code>2026-07-03T19:13:41Z</code>, confirming that the rendered copy was
+<code>2026-07-05T22:32:47Z</code>, confirming that the rendered copy was
 produced at a known point in time and not cached from a prior run.</p>
 <h1 data-number="8" id="sec:scope"><span class="header-section-number">8</span> Scope, Related Work, and
 Positioning</h1>
@@ -6107,7 +6107,8 @@ score — particularly in sparse interaction histories where the delta
 from a single outcome is relatively large compared to the total
 accumulated score. This is the <em>inference attack</em> problem in
 differential privacy terminology <span class="citation" data-cites="dwork2014algorithmic near2021programming">(<a href="#ref-dwork2014algorithmic" role="doc-biblioref">Dwork and Roth
-2014</a>; <a href="#ref-near2021programming" role="doc-biblioref"><strong>near2021programming?</strong></a>)</span>.</p>
+2014</a>; <a href="#ref-near2021programming" role="doc-biblioref">Near
+and Abuah 2021</a>)</span>.</p>
 <h3 data-number="8.11.2" id="sensitivity-analysis-for-trust-publication"><span class="header-section-number">8.11.2</span> Sensitivity Analysis for
 Trust Publication</h3>
 <p>As established in <a href="#sec:theory-privacy">Section 3.4</a>, the
@@ -6168,16 +6169,15 @@ information that adding protective noise degrades gate accuracy.
 Resolution requires calibrating the privacy budget against the gate’s
 sensitivity to trust-score uncertainty.</p>
 <p><strong>Connection to Secure Aggregation.</strong> Multi-party
-computation literature <span class="citation" data-cites="bonawitz2017practical">(<a href="#ref-bonawitz2017practical" role="doc-biblioref"><strong>bonawitz2017practical?</strong></a>)</span>
-offers an alternative: rather than adding noise to the published score,
+computation literature <span class="citation" data-cites="bonawitz2017practical">(<a href="#ref-bonawitz2017practical" role="doc-biblioref">Bonawitz et al. 2017</a>)</span> offers an
+alternative: rather than adding noise to the published score,
 organizations can compute trust aggregates over federated consequence
 histories using secure aggregation protocols that reveal only the
 aggregate without exposing individual records. This is compatible with
 the Colony Kernel’s trust update rule because the trust score is a
 linear function of outcome deltas, and linear functions are tractable
-under standard secure aggregation frameworks <span class="citation" data-cites="mohassel2017secureml">(<a href="#ref-mohassel2017secureml" role="doc-biblioref"><strong>mohassel2017secureml?</strong></a>)</span>.
-Federated colony trust computation is an identified future
-direction.</p>
+under standard secure aggregation frameworks <span class="citation" data-cites="mohassel2017secureml">(<a href="#ref-mohassel2017secureml" role="doc-biblioref">Mohassel and Zhang 2017</a>)</span>. Federated
+colony trust computation is an identified future direction.</p>
 <h3 data-number="8.11.4" id="shannon-entropy-of-gate-decisions"><span class="header-section-number">8.11.4</span> Shannon Entropy of Gate
 Decisions</h3>
 <p>A second information-theoretic property concerns the information
@@ -6237,7 +6237,8 @@ Compatibility</h2>
 sense of mechanism design theory: it is a set of rules that maps agents’
 reports (proposals) and revealed actions (outcomes) to decisions (gate
 verdicts and trust updates) that allocate valuable resources (execution
-authority) <span class="citation" data-cites="roughgarden2016cs269i myerson1979incentivecompatibility">(<a href="#ref-roughgarden2016cs269i" role="doc-biblioref"><strong>roughgarden2016cs269i?</strong></a>; <a href="#ref-myerson1979incentivecompatibility" role="doc-biblioref">Myerson 1979</a>)</span>.</p>
+authority) <span class="citation" data-cites="roughgarden2016cs269i myerson1979incentivecompatibility">(<a href="#ref-roughgarden2016cs269i" role="doc-biblioref">Roughgarden
+2016</a>; <a href="#ref-myerson1979incentivecompatibility" role="doc-biblioref">Myerson 1979</a>)</span>.</p>
 <h3 data-number="8.12.1" id="the-colony-as-a-direct-revelation-mechanism"><span class="header-section-number">8.12.1</span> The Colony as a Direct
 Revelation Mechanism</h3>
 <p>In a direct revelation mechanism, agents are asked to report their
@@ -7597,6 +7598,12 @@ Bonabeau, Eric, Marco Dorigo, and Guy Theraulaz. 1999. <em>Swarm
 Intelligence: From Natural to Artificial Systems</em>. Oxford University
 Press.
 </div>
+<div id="ref-bonawitz2017practical" class="csl-entry" role="listitem">
+Bonawitz, Keith, Vladimir Ivanov, Ben Kreuter, et al. 2017.
+<span>“Practical Secure Aggregation for Privacy-Preserving Machine
+Learning.”</span> <em>Proceedings of the 2017 ACM SIGSAC Conference on
+Computer and Communications Security</em>, 1175–91. <a href="https://doi.org/10.1145/3133956.3133982">https://doi.org/10.1145/3133956.3133982</a>.
+</div>
 <div id="ref-buhl2024safetycases" class="csl-entry" role="listitem">
 Buhl, Marie Davidsen, Gaurav Sett, Leonie Koessler, Jonas Schuett, and
 Markus Anderljung. 2024. <span>“Safety Cases for Frontier
@@ -7844,6 +7851,11 @@ MITRE Corporation. 2026a. <em><span>MITRE ATLAS</span></em>. <a href="https://at
 <div id="ref-mitre2026attack" class="csl-entry" role="listitem">
 MITRE Corporation. 2026b. <em><span>MITRE ATT&amp;CK</span></em>. <a href="https://attack.mitre.org/" class="uri">Https://attack.mitre.org/</a>.
 </div>
+<div id="ref-mohassel2017secureml" class="csl-entry" role="listitem">
+Mohassel, Payman, and Yupeng Zhang. 2017. <span>“SecureML: A System for
+Scalable Privacy-Preserving Machine Learning.”</span> <em>2017 IEEE
+Symposium on Security and Privacy</em>, 19–38. <a href="https://doi.org/10.1109/SP.2017.12">https://doi.org/10.1109/SP.2017.12</a>.
+</div>
 <div id="ref-motwani2024secretcollusion" class="csl-entry" role="listitem">
 Motwani, Sumeet Ramesh, Mikhail Baranchuk, Martin Strohmeier, et al.
 2024. <span>“Secret Collusion Among <span>AI</span> Agents: Multi-Agent
@@ -7858,6 +7870,10 @@ Bargaining Problem.”</span> <em>Econometrica</em> 47 (1): 61–73.
 Nakano, Reiichiro, Jacob Hilton, Suchir Balaji, et al. 2021.
 <span>“<span>WebGPT</span>: Browser-Assisted Question-Answering with
 Human Feedback.”</span> <em>arXiv Preprint arXiv:2112.09332</em>. <a href="https://arxiv.org/abs/2112.09332">https://arxiv.org/abs/2112.09332</a>.
+</div>
+<div id="ref-near2021programming" class="csl-entry" role="listitem">
+Near, Joseph P., and Chiké Abuah. 2021. <em>Programming Differential
+Privacy</em>. Vol. 1. <a href="https://programming-dp.com/">https://programming-dp.com/</a>.
 </div>
 <div id="ref-newman2022sigstore" class="csl-entry" role="listitem">
 Newman, Zachary, John Speed Meyers, and Santiago Torres-Arias. 2022.
@@ -7966,6 +7982,10 @@ Statistics</em> 22 (3): 400–407.
 Rose, Scott, Oliver Borchert, Stu Mitchell, and Sean Connelly. 2020.
 <em>Zero Trust Architecture</em>. NIST Special Publication Nos. 800-207.
 National Institute of Standards; Technology. <a href="https://doi.org/10.6028/NIST.SP.800-207">https://doi.org/10.6028/NIST.SP.800-207</a>.
+</div>
+<div id="ref-roughgarden2016cs269i" class="csl-entry" role="listitem">
+Roughgarden, Tim. 2016. <em>CS269I: Incentives in Computer Science</em>.
+Stanford University course notes. <a href="https://timroughgarden.org/f16/f16.html">https://timroughgarden.org/f16/f16.html</a>.
 </div>
 <div id="ref-ruan2023toolemu" class="csl-entry" role="listitem">
 Ruan, Yangjun, Honghua Dong, Andrew Wang, et al. 2023.
