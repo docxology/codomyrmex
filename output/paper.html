@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="The Codomyrmex Contributors" />
-  <meta name="dcterms.date" content="2026-07-09" />
+  <meta name="dcterms.date" content="2026-07-10" />
   <meta name="keywords" content="ai-agents, model-context-protocol, mcp,
 multi-agent, orchestration, colony-control-plane, stigmergy,
 artificial-ecology, agentic-software-engineering, falsification-worker,
@@ -179,7 +179,7 @@ gap: 1.25rem;
     <p class="cover-subtitle">Colony Control Plane, Stigmergic Pressure, and Falsification-Gated Actuation</p>
     <p class="cover-author">The Codomyrmex Contributors</p>
     <dl>
-      <dt>Date</dt><dd>July 9, 2026</dd>
+      <dt>Date</dt><dd>July 10, 2026</dd>
       <dt>ORCID</dt><dd>forthcoming</dd>
       <dt>DOI</dt><dd>forthcoming</dd>
       <dt>Repository</dt><dd><a href="https://github.com/docxology/codomyrmex">github.com/docxology/codomyrmex</a></dd>
@@ -315,6 +315,8 @@ gap: 1.25rem;
   <li class="toc-level-2"><a href="#sec:collective-intelligence">Crowdsourcing, Collective Intelligence, and Colony Wisdom</a></li>
   <li class="toc-level-3"><a href="#the-condorcet-jury-theorem-as-a-design-template">The Condorcet Jury Theorem as a Design Template</a></li>
   <li class="toc-level-3"><a href="#colony-level-intelligence-and-modularity">Colony-Level Intelligence and Modularity</a></li>
+  <li class="toc-level-2"><a href="#sec:zk-proofs">Zero-Knowledge Proofs and Secure Agent Authentication</a></li>
+  <li class="toc-level-2"><a href="#sec:biocognitive">Biocognitive Verification and Physiological Trust Signals</a></li>
   <li class="toc-level-1"><a href="#sec:active-inference">Active Inference and the Free Energy Principle</a></li>
   <li class="toc-level-2"><a href="#sec:ai-generative">Generative Model of the Colony</a></li>
   <li class="toc-level-3"><a href="#observations-hidden-states-and-the-generative-density">Observations, Hidden States, and the Generative Density</a></li>
@@ -426,7 +428,14 @@ external orchestrators, and 6 typed inter-agent signal channels —
 mutable state.</p>
 <p>The framework ships 130 top-level submodules covering the colony
 kernel, MCP surface, agent lifecycle, signal bus, role engine, gate
-logic, consequence ledger, and CLI harness. The colony-kernel manuscript
+logic, consequence ledger, and CLI harness. Beyond the Colony Control
+Plane, the framework integrates a secure cognitive layer: self-custody
+wallet operations authenticated via zero-knowledge proofs that verify
+ownership without exposing private keys, biocognitive identity
+verification using heartbeat interval variability (RMSSD/SDNN) and EEG
+frequency-band analysis, and a PAI bridge that exposes all 15 secure
+cognitive MCP tools across identity, wallet, defense, market, and
+privacy modules to external orchestrators. The colony-kernel manuscript
 surface enforces the no-mock contract throughout: <strong>764
 tests</strong>, <strong>78.4% branch coverage</strong>, <strong>0 ruff
 errors</strong>, and <strong>0 ty type errors</strong> — all figures
@@ -3713,7 +3722,7 @@ previously failed locations than at locations with no failure history,
 holding proposal structure constant — is the operationalized form of the
 falsification criterion and is recoverable from gate decision logs
 without additional instrumentation.</p>
-<p>Five directions extend this foundation. Distributed colony state
+<p>Seven directions extend this foundation. Distributed colony state
 across multiple repositories would allow teams of agents working on
 separate codebases to share pheromone signals and trust histories,
 enabling cross-repository consequence propagation. A temporal decay
@@ -3727,7 +3736,18 @@ LLM-backed adversarial probing would allow the colony’s skeptic to
 generate novel failure scenarios rather than evaluating only the ten
 pre-specified vectors. A real-time pheromone heatmap in the MCP surface
 would give AI clients live situational awareness, enabling agents to
-self-regulate before the gate intervenes.</p>
+self-regulate before the gate intervenes. The secure cognitive layer —
+now integrating self-custody wallet ZK-proof authentication,
+biocognitive identity verification via heartbeat variability and EEG
+frequency-band analysis, and a PAI bridge exposing all 15 secure
+cognitive MCP tools — provides the substrate for integrating biological
+trust signals into the colony’s trust scoring, enabling the gate to
+incorporate physiological evidence of operator attention and cognitive
+load. The spatial world-model integration, with 4D time-series
+trajectory rendering and agent trial visualization, provides the
+geometric substrate for tracking how agents move through the colony’s
+module space over time, enabling spatial pressure analysis and
+trajectory-aware gate decisions.</p>
 <p>The architecture also addresses three specific gaps that current LLM
 orchestration frameworks leave open. First, no persistent consequence
 memory: frameworks such as LangGraph and AutoGen maintain agent state
@@ -4800,7 +4820,7 @@ snapshot.</caption>
 </tr>
 <tr>
 <td>Generated</td>
-<td>2026-07-10T04:14:53Z</td>
+<td>2026-07-10T12:07:36Z</td>
 </tr>
 </tbody>
 </table>
@@ -4845,7 +4865,7 @@ every manuscript Markdown section, substitutes token values from
 Unresolved tokens cause the render to abort with an error listing the
 missing variables.</p>
 <hr />
-<p><em>Section generated 2026-07-10T04:14:53Z from config version
+<p><em>Section generated 2026-07-10T12:07:36Z from config version
 1.3.0.</em></p>
 <h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility
 Certification</h1>
@@ -5296,7 +5316,7 @@ operations.</p>
 <span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="op">PY</span></span></code></pre></div>
 <p>A non-empty match indicates an unresolved token and is treated as a
 gate failure. The generation timestamp embedded in this certificate is
-<code>2026-07-10T04:14:53Z</code>, confirming that the rendered copy was
+<code>2026-07-10T12:07:36Z</code>, confirming that the rendered copy was
 produced at a known point in time and not cached from a prior run.</p>
 <h1 data-number="8" id="sec:scope"><span class="header-section-number">8</span> Scope, Related Work, and
 Positioning</h1>
@@ -6437,6 +6457,63 @@ validated, replaced, or upgraded without cascading effects on others — a
 property that supports the “harder to fool” claim by ensuring that
 adversarial attacks on one subsystem cannot trivially compromise the
 gate logic in another.</p>
+<hr />
+<h2 data-number="8.14" id="sec:zk-proofs"><span class="header-section-number">8.14</span> Zero-Knowledge Proofs and
+Secure Agent Authentication</h2>
+<p>The secure cognitive layer integrates zero-knowledge proof (ZKP)
+authentication into the colony’s wallet operations, enabling agents to
+prove ownership of resources without exposing private keys. The
+<code>ZKProofVerifier</code> implements a challenge-response protocol:
+the prover generates a proof bound to a message (a challenge derived
+from the wallet address and a nonce), and the verifier checks the proof
+without ever accessing the private key material. This approach follows
+the Fiat-Shamir heuristic <span class="citation" data-cites="fiat1986prove">(<a href="#ref-fiat1986prove" role="doc-biblioref">Fiat and Shamir 1986</a>)</span> in spirit, though
+the current implementation uses HMAC-based challenge-response rather
+than full non-interactive ZK-SNARKs.</p>
+<p>The <code>SignedCapabilityProofBuilder</code> integrates ZK-proofs
+with the identity module, producing signed capability proofs that bind
+wallet ownership to identity verification. This enables the colony to
+verify that an agent both controls a wallet and holds a verified
+identity persona before granting elevated trust — a two-factor
+authentication mechanism for agent actuation.</p>
+<p><strong>Scope limitation.</strong> The current ZK-proof
+implementation uses symmetric-key cryptography (HMAC-SHA256) rather than
+public-key ZK-SNARKs. This is sufficient for proving wallet ownership
+within the colony’s trust boundary but does not provide the
+non-interactivity or succinctness properties of full ZK-SNARK systems
+<span class="citation" data-cites="ben2014succinct">(<a href="#ref-ben2014succinct" role="doc-biblioref">Ben-Sasson et al.
+2014</a>)</span>. Upgrading to a ZK-SNARK backend is an identified
+future direction contingent on performance requirements.</p>
+<hr />
+<h2 data-number="8.15" id="sec:biocognitive"><span class="header-section-number">8.15</span> Biocognitive Verification and
+Physiological Trust Signals</h2>
+<p>The identity module implements biocognitive verification hooks that
+enable the colony to incorporate physiological signals into its trust
+scoring. The <code>HeartbeatValidator</code> enrolled-mode verifier
+computes heart rate variability (HRV) metrics — RMSSD (root mean square
+of successive differences), SDNN (standard deviation of NN intervals),
+and mean heart rate — and compares them against a stored baseline using
+a configurable tolerance. A heartbeat that deviates beyond the tolerance
+threshold (e.g., a doubled heart rate suggesting stress or coercion) is
+rejected, preventing actuation by an agent whose physiological state
+suggests compromised judgment.</p>
+<p>The <code>EEGFrequencyAnalyzer</code> computes power spectral density
+across standard frequency bands (delta, theta, alpha, beta, gamma) using
+fast Fourier transform, enabling frequency-band-specific trust
+adjustments. The <code>PersonaRotation</code> system allows agents to
+maintain multiple verified identity personas and switch between them,
+enabling role separation without re-enrollment.</p>
+<p><strong>Relationship to active inference.</strong> The biocognitive
+verification layer connects to the active inference framework (<a href="#sec:active-inference">Section 9</a>) by providing sensory
+evidence about the agent’s internal state. Heart rate variability and
+EEG band power are physiological correlates of cognitive load and
+attention — quantities that the free-energy principle predicts should
+correlate with precision-weighting of prediction errors. An agent under
+high cognitive load (low HRV, elevated beta power) may be less reliable
+in its proposals, suggesting the gate should weight its completeness
+score more heavily. This connection is speculative and not yet
+implemented in the gate scoring; it represents a direction for
+integrating physiological evidence into the colony’s trust dynamics.</p>
 <h1 data-number="9" id="sec:active-inference"><span class="header-section-number">9</span> Active Inference and the Free
 Energy Principle</h1>
 <p>The active inference framework, originating with Friston’s Free
@@ -7593,6 +7670,12 @@ al.</span> 2022. <span>“Constitutional <span>AI</span>: Harmlessness
 from <span>AI</span> Feedback.”</span> <em>arXiv Preprint
 arXiv:2212.08073</em>. <a href="https://arxiv.org/abs/2212.08073">https://arxiv.org/abs/2212.08073</a>.
 </div>
+<div id="ref-ben2014succinct" class="csl-entry" role="listitem">
+Ben-Sasson, Eli, Alessandro Chiesa, Eran Tromer, and Madars Virza. 2014.
+<span>“Succinct <span>Non-Interactive</span> Zero Knowledge for a von
+<span>Neumann</span> Architecture.”</span> <em>IACR Cryptology ePrint
+Archive</em> 2014: 705.
+</div>
 <div id="ref-bonabeau1999swarm" class="csl-entry" role="listitem">
 Bonabeau, Eric, Marco Dorigo, and Guy Theraulaz. 1999. <em>Swarm
 Intelligence: From Natural to Artificial Systems</em>. Oxford University
@@ -7669,6 +7752,11 @@ from Human-Automation Research.”</span> <em>Human Factors</em> 59 (1):
 Fang, Richard, Rohan Bindu, Akul Gupta, and Daniel Kang. 2024.
 <span>“<span>LLM</span> Agents Can Autonomously Exploit One-Day
 Vulnerabilities.”</span> <em>arXiv Preprint arXiv:2404.08144</em>. <a href="https://arxiv.org/abs/2404.08144">https://arxiv.org/abs/2404.08144</a>.
+</div>
+<div id="ref-fiat1986prove" class="csl-entry" role="listitem">
+Fiat, Amos, and Adi Shamir. 1986. <span>“How to Prove Yourself:
+Practical Solutions to Identification and Signature Problems.”</span>
+<em>Advances in Cryptology — CRYPTO ’86</em>, 186–94.
 </div>
 <div id="ref-friston2010free" class="csl-entry" role="listitem">
 Friston, Karl. 2010. <span>“The Free-Energy Principle: A Unified Brain
@@ -7758,6 +7846,11 @@ Discrete Reasoning.”</span> <em>arXiv Preprint arXiv:2205.00445</em>. <a href=
 <div id="ref-kauffman1993origins" class="csl-entry" role="listitem">
 Kauffman, Stuart A. 1993. <em>The Origins of Order: Self-Organization
 and Selection in Evolution</em>. Oxford University Press.
+</div>
+<div id="ref-klimesch1999eeg" class="csl-entry" role="listitem">
+Klimesch, Wolfgang. 1999. <span>“<span>EEG</span> Alpha and Theta
+Oscillations Reflect Cognitive and Memory Performance: A Review and
+Analysis.”</span> <em>Brain Research Reviews</em> 29 (2–3): 169–95.
 </div>
 <div id="ref-kolt2025governing" class="csl-entry" role="listitem">
 Kolt, Noam. 2025. <span>“Governing <span>AI</span> Agents.”</span>
@@ -8027,6 +8120,11 @@ Seto, David, Bruce Krogh, Lui Sha, and Alongkrit Chutinan. 1998.
 Upgrades.”</span> <em>Proceedings of the 1998 American Control
 Conference</em>, 3504–8. <a href="https://doi.org/10.1109/ACC.1998.703255">https://doi.org/10.1109/ACC.1998.703255</a>.
 </div>
+<div id="ref-shaffer2017overview" class="csl-entry" role="listitem">
+Shaffer, Fred, and J. P. Ginsberg. 2017. <span>“An Overview of Heart
+Rate Variability Metrics and Norms.”</span> <em>Frontiers in Public
+Health</em> 5: 258.
+</div>
 <div id="ref-shao2024privacylens" class="csl-entry" role="listitem">
 Shao, Yijia, Tianshi Li, Weiyan Shi, Yanchen Liu, and Diyi Yang. 2024.
 <span>“<span>PrivacyLens</span>: Evaluating Privacy Norm Awareness of
@@ -8066,6 +8164,12 @@ Learning: An Introduction</em>. 2nd ed. MIT Press.
 Tabassi, Elham. 2023. <em>Artificial Intelligence Risk Management
 Framework (<span>AI RMF</span> 1.0)</em>. National Institute of
 Standards; Technology. <a href="https://doi.org/10.6028/NIST.AI.100-1">https://doi.org/10.6028/NIST.AI.100-1</a>.
+</div>
+<div id="ref-taskForce1996heart" class="csl-entry" role="listitem">
+Task Force of the European Society of Cardiology and the North American
+Society of Pacing and Electrophysiology. 1996. <span>“Heart Rate
+Variability: Standards of Measurement, Physiological Interpretation, and
+Clinical Use.”</span> <em>Circulation</em> 93: 1043–65.
 </div>
 <div id="ref-torresarias2019intoto" class="csl-entry" role="listitem">
 Torres-Arias, Santiago, Hammad Afzali, Trishank Karthik Kuppusamy, Reza
@@ -8204,107 +8308,120 @@ Zhu, Yuxuan, Antony Kellermann, Akul Gupta, et al. 2024. <span>“Teams of
 <em>arXiv Preprint arXiv:2406.01637</em>. <a href="https://arxiv.org/abs/2406.01637">https://arxiv.org/abs/2406.01637</a>.
 </div>
 </div>
-<!--
-New references added by expanded sections (02_theory.md, 08_active_inference.md,
-appendix_design_rationale.md, expanded 07_scope_and_related_work.md,
-expanded 04_conclusion.md, expanded 03_results.md).
-
-These are formatted as pandoc-citeproc bibtex-compatible keys. The bibliography
-entries should be added to the project's .bib file (refs.bib or equivalent).
-
-=== Mathematical Foundations (sec:theory) ===
-
-@rudin1991analysis
-  Rudin, W. (1991). Functional Analysis (2nd ed.). McGraw-Hill.
-
-@letac1986systemes
-  Letac, G. (1986). A contraction principle for certain Markov chains and its applications.
-  Contemporary Mathematics, 50, 263–273.
-
-@robbins1951stochastic
-  Robbins, H., & Monro, S. (1951). A stochastic approximation method.
-  Annals of Mathematical Statistics, 22(3), 400–407.
-
-@kushner2003stochastic
-  Kushner, H. J., & Yin, G. G. (2003). Stochastic Approximation and Recursive Algorithms
-  and Applications (2nd ed.). Springer.
-
-@dwork2014algorithmic
-  Dwork, C., & Roth, A. (2014). The Algorithmic Foundations of Differential Privacy.
-  Foundations and Trends in Theoretical Computer Science, 9(3–4), 211–407.
-
-@near2021programming
-  Near, J. P., & Abuah, C. (2021). Programming Differential Privacy. Book.
-  https://programming-dp.com/
-
-=== Active Inference (sec:active-inference) ===
-
-@friston2017active
-  Friston, K. J., Rosch, R., Parr, T., Price, C., & Bowman, H. (2017).
-  Active inference: a process theory. Neural Computation, 29(1), 1–49.
-
-@jordan1999introduction
-  Jordan, M. I., Ghahramani, Z., Jaakkola, T. S., & Saul, L. K. (1999).
-  An introduction to variational methods for graphical models.
-  Machine Learning, 37(2), 183–233.
-
-@amari1998natural
-  Amari, S. I. (1998). Natural gradient works efficiently in learning.
-  Neural Computation, 10(2), 251–276.
-
-@ramstead2019multiscale
-  Ramstead, M. J. D., Badcock, P. B., & Friston, K. J. (2019).
-  Answering Schrödinger's question: A free-energy formulation.
-  Physics of Life Reviews, 24, 1–16.
-
-@pearl1988probabilistic
-  Pearl, J. (1988). Probabilistic Reasoning in Intelligent Systems. Morgan Kaufmann.
-
-@friston2013life
-  Friston, K. (2013). Life as we know it. Journal of the Royal Society Interface,
-  10(86), 20130475.
-
-=== Information-Theoretic Security and Mechanism Design (sec:infosec-dp, sec:mechanism-design) ===
-
-@bonawitz2017practical
-  Bonawitz, K., Ivanov, V., Kreuter, B., Marcedone, A., McMahan, H. B., Patel, S., ...
-  & Seth, K. (2017). Practical secure aggregation for privacy-preserving machine learning.
-  CCS 2017, 1175–1191.
-
-@mohassel2017secureml
-  Mohassel, P., & Zhang, Y. (2017). SecureML: A system for scalable privacy-preserving
-  machine learning. IEEE S&P 2017, 19–38.
-
-@roughgarden2016cs269i
-  Roughgarden, T. (2016). Twenty lectures on algorithmic game theory.
-  Cambridge University Press.
-
-@myerson1979incentivecompatibility
-  Myerson, R. B. (1979). Incentive compatibility and the bargaining problem.
-  Econometrica, 47(1), 61–73.
-
-@surowiecki2004wisdom
-  Surowiecki, J. (2004). The Wisdom of Crowds. Doubleday.
-
-@condorcet1785essai
-  Condorcet, M. J. A. N. de C. (1785). Essai sur l'application de l'analyse à la
-  probabilité des décisions rendues à la pluralité des voix. Imprimerie Royale, Paris.
-
-@simon1962architecture
-  Simon, H. A. (1962). The architecture of complexity. Proceedings of the American
-  Philosophical Society, 106(6), 467–482.
-
-@rumelhart1986parallel
-  Rumelhart, D. E., McClelland, J. L., & the PDP Research Group (Eds.). (1986).
-  Parallel Distributed Processing: Explorations in the Microstructure of Cognition.
-  MIT Press.
-
-=== Design Rationale (appendix_design_rationale.md) ===
-
-@tversky1991lossbias
-  Tversky, A., & Kahneman, D. (1991). Loss aversion in riskless choice: A reference-
-  dependent model. Quarterly Journal of Economics, 106(4), 1039–1061.
-
--->
+<p>&lt;!– New references added by expanded sections (02_theory.md,
+08_active_inference.md, appendix_design_rationale.md, expanded
+07_scope_and_related_work.md, expanded 04_conclusion.md, expanded
+03_results.md).</p>
+<p>These are formatted as pandoc-citeproc bibtex-compatible keys. The
+bibliography entries should be added to the project’s .bib file
+(refs.bib or equivalent).</p>
+<p>=== Mathematical Foundations (sec:theory) ===</p>
+<p><span class="citation" data-cites="rudin1991analysis">Rudin (<a href="#ref-rudin1991analysis" role="doc-biblioref">1991</a>)</span>
+Rudin, W. (1991). Functional Analysis (2nd ed.). McGraw-Hill.</p>
+<p><span class="citation" data-cites="letac1986systemes">Létac (<a href="#ref-letac1986systemes" role="doc-biblioref">1986</a>)</span>
+Letac, G. (1986). A contraction principle for certain Markov chains and
+its applications. Contemporary Mathematics, 50, 263–273.</p>
+<p><span class="citation" data-cites="robbins1951stochastic">Robbins and
+Monro (<a href="#ref-robbins1951stochastic" role="doc-biblioref">1951</a>)</span> Robbins, H., &amp; Monro, S.
+(1951). A stochastic approximation method. Annals of Mathematical
+Statistics, 22(3), 400–407.</p>
+<p><span class="citation" data-cites="kushner2003stochastic">Kushner and
+Yin (<a href="#ref-kushner2003stochastic" role="doc-biblioref">2003</a>)</span> Kushner, H. J., &amp; Yin, G. G.
+(2003). Stochastic Approximation and Recursive Algorithms and
+Applications (2nd ed.). Springer.</p>
+<p><span class="citation" data-cites="dwork2014algorithmic">Dwork and
+Roth (<a href="#ref-dwork2014algorithmic" role="doc-biblioref">2014</a>)</span> Dwork, C., &amp; Roth, A. (2014).
+The Algorithmic Foundations of Differential Privacy. Foundations and
+Trends in Theoretical Computer Science, 9(3–4), 211–407.</p>
+<p><span class="citation" data-cites="near2021programming">Near and
+Abuah (<a href="#ref-near2021programming" role="doc-biblioref">2021</a>)</span> Near, J. P., &amp; Abuah, C.
+(2021). Programming Differential Privacy. Book.
+https://programming-dp.com/</p>
+<p>=== Active Inference (sec:active-inference) ===</p>
+<p><span class="citation" data-cites="friston2017active">Friston et al.
+(<a href="#ref-friston2017active" role="doc-biblioref">2017</a>)</span>
+Friston, K. J., Rosch, R., Parr, T., Price, C., &amp; Bowman, H. (2017).
+Active inference: a process theory. Neural Computation, 29(1), 1–49.</p>
+<p><span class="citation" data-cites="jordan1999introduction">Jordan and
+Sejnowski (<a href="#ref-jordan1999introduction" role="doc-biblioref">1999</a>)</span> Jordan, M. I., Ghahramani, Z.,
+Jaakkola, T. S., &amp; Saul, L. K. (1999). An introduction to
+variational methods for graphical models. Machine Learning, 37(2),
+183–233.</p>
+<p><span class="citation" data-cites="amari1998natural">Amari (<a href="#ref-amari1998natural" role="doc-biblioref">1998</a>)</span>
+Amari, S. I. (1998). Natural gradient works efficiently in learning.
+Neural Computation, 10(2), 251–276.</p>
+<p><span class="citation" data-cites="ramstead2019multiscale">Ramstead
+et al. (<a href="#ref-ramstead2019multiscale" role="doc-biblioref">2019</a>)</span> Ramstead, M. J. D., Badcock, P.
+B., &amp; Friston, K. J. (2019). Answering Schrödinger’s question: A
+free-energy formulation. Physics of Life Reviews, 24, 1–16.</p>
+<p><span class="citation" data-cites="pearl1988probabilistic">Pearl (<a href="#ref-pearl1988probabilistic" role="doc-biblioref">1988</a>)</span>
+Pearl, J. (1988). Probabilistic Reasoning in Intelligent Systems. Morgan
+Kaufmann.</p>
+<p><span class="citation" data-cites="friston2013life">Friston (<a href="#ref-friston2013life" role="doc-biblioref">2013</a>)</span>
+Friston, K. (2013). Life as we know it. Journal of the Royal Society
+Interface, 10(86), 20130475.</p>
+<p>=== Information-Theoretic Security and Mechanism Design
+(sec:infosec-dp, sec:mechanism-design) ===</p>
+<p><span class="citation" data-cites="bonawitz2017practical">Bonawitz et
+al. (<a href="#ref-bonawitz2017practical" role="doc-biblioref">2017</a>)</span> Bonawitz, K., Ivanov, V., Kreuter,
+B., Marcedone, A., McMahan, H. B., Patel, S., … &amp; Seth, K. (2017).
+Practical secure aggregation for privacy-preserving machine learning.
+CCS 2017, 1175–1191.</p>
+<p><span class="citation" data-cites="mohassel2017secureml">Mohassel and
+Zhang (<a href="#ref-mohassel2017secureml" role="doc-biblioref">2017</a>)</span> Mohassel, P., &amp; Zhang, Y.
+(2017). SecureML: A system for scalable privacy-preserving machine
+learning. IEEE S&amp;P 2017, 19–38.</p>
+<p><span class="citation" data-cites="roughgarden2016cs269i">Roughgarden
+(<a href="#ref-roughgarden2016cs269i" role="doc-biblioref">2016</a>)</span> Roughgarden, T. (2016). Twenty
+lectures on algorithmic game theory. Cambridge University Press.</p>
+<p><span class="citation" data-cites="myerson1979incentivecompatibility">Myerson (<a href="#ref-myerson1979incentivecompatibility" role="doc-biblioref">1979</a>)</span> Myerson, R. B. (1979). Incentive
+compatibility and the bargaining problem. Econometrica, 47(1),
+61–73.</p>
+<p><span class="citation" data-cites="surowiecki2004wisdom">Surowiecki
+(<a href="#ref-surowiecki2004wisdom" role="doc-biblioref">2004</a>)</span> Surowiecki, J. (2004). The Wisdom
+of Crowds. Doubleday.</p>
+<p><span class="citation" data-cites="condorcet1785essai">Condorcet (<a href="#ref-condorcet1785essai" role="doc-biblioref">1785</a>)</span>
+Condorcet, M. J. A. N. de C. (1785). Essai sur l’application de
+l’analyse à la probabilité des décisions rendues à la pluralité des
+voix. Imprimerie Royale, Paris.</p>
+<p><span class="citation" data-cites="simon1962architecture">Simon (<a href="#ref-simon1962architecture" role="doc-biblioref">1962</a>)</span>
+Simon, H. A. (1962). The architecture of complexity. Proceedings of the
+American Philosophical Society, 106(6), 467–482.</p>
+<p><span class="citation" data-cites="rumelhart1986parallel">Rumelhart
+and McClelland (<a href="#ref-rumelhart1986parallel" role="doc-biblioref">1986</a>)</span> Rumelhart, D. E., McClelland, J.
+L., &amp; the PDP Research Group (Eds.). (1986). Parallel Distributed
+Processing: Explorations in the Microstructure of Cognition. MIT
+Press.</p>
+<p>=== Design Rationale (appendix_design_rationale.md) ===</p>
+<p><span class="citation" data-cites="tversky1991lossbias">Tversky and
+Kahneman (<a href="#ref-tversky1991lossbias" role="doc-biblioref">1991</a>)</span> Tversky, A., &amp; Kahneman, D.
+(1991). Loss aversion in riskless choice: A reference- dependent model.
+Quarterly Journal of Economics, 106(4), 1039–1061.</p>
+<p>=== Zero-Knowledge Proofs (sec:zk-proofs) ===</p>
+<p><span class="citation" data-cites="fiat1986prove">Fiat and Shamir (<a href="#ref-fiat1986prove" role="doc-biblioref">1986</a>)</span> Fiat,
+A., &amp; Shamir, A. (1986). How to Prove Yourself: Practical Solutions
+to Identification and Signature Problems. Advances in Cryptology, CRYPTO
+1986, 186-194.</p>
+<p><span class="citation" data-cites="ben2014succinct">Ben-Sasson et al.
+(<a href="#ref-ben2014succinct" role="doc-biblioref">2014</a>)</span>
+Ben-Sasson, E., Chiesa, A., Tromer, E., &amp; Virza, M. (2014). Succinct
+Non-Interactive Zero Knowledge for a von Neumann Architecture. IACR
+Cryptology ePrint Archive, 2014, 705.</p>
+<p>=== Biocognitive Verification (sec:biocognitive) ===</p>
+<p><span class="citation" data-cites="taskForce1996heart">Task Force of
+the European Society of Cardiology and the North American Society of
+Pacing and Electrophysiology (<a href="#ref-taskForce1996heart" role="doc-biblioref">1996</a>)</span> Task Force of the European Society
+of Cardiology and the North American Society of Pacing and
+Electrophysiology. (1996). Heart Rate Variability: Standards of
+Measurement, Physiological Interpretation, and Clinical Use.
+Circulation, 93, 1043-1065.</p>
+<p><span class="citation" data-cites="shaffer2017overview">Shaffer and
+Ginsberg (<a href="#ref-shaffer2017overview" role="doc-biblioref">2017</a>)</span> Shaffer, F., &amp; Ginsberg, J. P.
+(2017). An Overview of Heart Rate Variability Metrics and Norms.
+Frontiers in Public Health, 5, 258.</p>
+<p><span class="citation" data-cites="klimesch1999eeg">Klimesch (<a href="#ref-klimesch1999eeg" role="doc-biblioref">1999</a>)</span>
+Klimesch, W. (1999). EEG Alpha and Theta Oscillations Reflect Cognitive
+and Memory Performance: A Review and Analysis. Brain Research Reviews,
+29(2-3), 169-195.</p>
 </body>
 </html>
