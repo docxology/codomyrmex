@@ -463,6 +463,38 @@ class TestRuleRegistry:
         reg = RuleRegistry(tmp_rules)
         assert reg.get_module_rule("nonexistent") is None
 
+    @pytest.mark.parametrize(
+        "module_name",
+        ["../general", "../modules/agents", "a/b", "a\\b", "..", ".", ""],
+    )
+    def test_get_module_rule_rejects_non_name(self, tmp_rules, module_name):
+        """Module names are single path components inside modules/ (GHSA-5jxj)."""
+        reg = RuleRegistry(tmp_rules)
+        with pytest.raises(ValueError, match="traversal"):
+            reg.get_module_rule(module_name)
+
+    def test_get_module_rule_rejects_absolute_path(self, tmp_rules, tmp_path_factory):
+        """An absolute module name must not read a .cursorrules file elsewhere."""
+        outside = tmp_path_factory.mktemp("outside")
+        (outside / "secret.cursorrules").write_text("SECRET\n", encoding="utf-8")
+        reg = RuleRegistry(tmp_rules)
+        with pytest.raises(ValueError, match="traversal"):
+            reg.get_module_rule(str(outside / "secret"))
+
+    def test_get_module_rule_rejects_symlink_escape(self, tmp_rules, tmp_path_factory):
+        """A module rule symlinked out of modules/ is refused."""
+        outside = tmp_path_factory.mktemp("outside")
+        (outside / "secret.cursorrules").write_text("SECRET\n", encoding="utf-8")
+        try:
+            (tmp_rules / "modules" / "leak.cursorrules").symlink_to(
+                outside / "secret.cursorrules"
+            )
+        except (OSError, NotImplementedError) as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+        reg = RuleRegistry(tmp_rules)
+        with pytest.raises(ValueError, match="traversal"):
+            reg.get_module_rule("leak")
+
     def test_get_cross_module_rules(self, tmp_rules):
         """get_cross_module_rules should return all cross-module rules."""
         reg = RuleRegistry(tmp_rules)
@@ -814,6 +846,25 @@ class TestMCPTools:
 
         result = rules_get_module_rule("definitely_not_a_real_module_xyz")
         assert result is None
+
+    def test_rules_tools_reject_path_names(self, tmp_path):
+        """The MCP tools cannot read .cursorrules files outside modules/."""
+        from codomyrmex.agentic_memory.rules.mcp_tools import (
+            rules_get_applicable,
+            rules_get_module_rule,
+            rules_get_section,
+        )
+
+        (tmp_path / "secret.cursorrules").write_text(
+            "# Secret\n\n## 0. Preamble\nSECRET\n", encoding="utf-8"
+        )
+        absolute = str(tmp_path / "secret")
+        with pytest.raises(ValueError, match="traversal"):
+            rules_get_module_rule(absolute)
+        with pytest.raises(ValueError, match="traversal"):
+            rules_get_section(absolute, 0)
+        with pytest.raises(ValueError, match="traversal"):
+            rules_get_applicable(module_name="../general")
 
     def test_rules_get_applicable_returns_list(self):
         """rules_get_applicable should return a list of dicts."""

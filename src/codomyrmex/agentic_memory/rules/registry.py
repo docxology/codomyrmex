@@ -7,7 +7,7 @@ the filesystem on every call.
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING
 
 from .loader import RuleLoader
@@ -67,8 +67,26 @@ class RuleRegistry:
         return self._load_if_exists(self._root / "general.cursorrules")
 
     def get_module_rule(self, module_name: str) -> Rule | None:
-        """Return the module-specific rule for *module_name*, or None."""
-        path = self._root / "modules" / f"{module_name}.cursorrules"
+        """Return the module-specific rule for *module_name*, or None.
+
+        Raises:
+            ValueError: if *module_name* is not a single file-name component,
+                or its rule file resolves outside ``modules/``.
+        """
+        if (
+            module_name in {"", ".", ".."}
+            or PurePosixPath(module_name).name != module_name
+            or PureWindowsPath(module_name).name != module_name
+        ):
+            raise ValueError(
+                f"Invalid module name (path traversal blocked): {module_name!r}"
+            )
+        modules_dir = self._root / "modules"
+        path = modules_dir / f"{module_name}.cursorrules"
+        if not path.resolve().is_relative_to(modules_dir.resolve()):
+            raise ValueError(
+                f"Module rule escapes modules/ (path traversal blocked): {module_name!r}"
+            )
         return self._load_if_exists(path)
 
     def get_cross_module_rules(self) -> list[Rule]:
