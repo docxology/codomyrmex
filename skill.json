@@ -1,7 +1,7 @@
 {
   "name": "codomyrmex",
   "displayName": "Codomyrmex",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "type": "infrastructure-skill",
   "mcp_server": "codomyrmex-mcp-server",
   "tools": 610,

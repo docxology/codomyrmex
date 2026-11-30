@@ -20,7 +20,7 @@ def _package_version() -> str:
     try:
         return version("codomyrmex")
     except PackageNotFoundError:
-        return "1.3.0"
+        return "1.3.1"
 
 
 __version__ = _package_version()
