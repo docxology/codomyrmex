@@ -48,12 +48,19 @@ class ObsidianVault:
         self._notes = self._scan()
 
     def _scan(self) -> dict[str, Note]:
-        """Scan the vault for .md files, parse each, and return as dict."""
+        """Scan the vault for .md files, parse each, and return as dict.
+
+        Notes that are symlinks resolving outside the vault are skipped, so
+        their content never reaches search, graph or memory ingest.
+        """
         result: dict[str, Note] = {}
         for md in sorted(self.path.rglob("*.md")):
             rel = str(md.relative_to(self.path))
             # Skip dot-directories (.obsidian, .trash, etc.)
             if any(part.startswith(".") for part in md.relative_to(self.path).parts):
+                continue
+            if not md.resolve().is_relative_to(self.path):
+                logger.warning("Skipping vault note linked from outside: %s", rel)
                 continue
             try:
                 note = parse_note(md)

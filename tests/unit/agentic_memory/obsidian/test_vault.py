@@ -86,3 +86,45 @@ class TestObsidianVault:
                 found = True
                 assert "subfolder" in path
         assert found
+
+
+class TestScanContainment:
+    """The vault scan ignores notes that are symlinks to files outside it."""
+
+    SECRET = "SECRET OUTSIDE THE VAULT"
+
+    @pytest.fixture
+    def outside_note(self, tmp_path):
+        out = tmp_path / "outside"
+        out.mkdir()
+        target = out / "secret.md"
+        target.write_text(f"# Secret\n\n{self.SECRET}\n")
+        return target
+
+    @staticmethod
+    def _symlink_or_skip(link, target):
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError) as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+
+    def test_outside_symlinked_note_not_scanned(self, tmp_vault, outside_note):
+        self._symlink_or_skip(tmp_vault / "innocent.md", outside_note)
+        vault = ObsidianVault(tmp_vault)
+        assert "innocent.md" not in vault.notes
+        assert len(vault.notes) == 7
+        assert all(self.SECRET not in n.content for n in vault.notes.values())
+
+    def test_inside_symlinked_note_still_scanned(self, tmp_vault):
+        self._symlink_or_skip(tmp_vault / "alias.md", tmp_vault / "Simple Note.md")
+        vault = ObsidianVault(tmp_vault)
+        assert "alias.md" in vault.notes
+        assert len(vault.notes) == 8
+
+    def test_search_tool_does_not_return_outside_content(self, tmp_vault, outside_note):
+        from codomyrmex.agents.hermes.mcp_tools import hermes_search_vault
+
+        self._symlink_or_skip(tmp_vault / "innocent.md", outside_note)
+        result = hermes_search_vault(str(tmp_vault), "SECRET")
+        assert result["status"] == "success"
+        assert self.SECRET not in str(result)
