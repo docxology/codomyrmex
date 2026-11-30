@@ -6,7 +6,7 @@ These tests use real temporary Git repositories to verify functionality.
 import subprocess
 
 import pytest
-from tests.support.git_temp_repository import initialize_repository
+from tests.support.git_temp_repository import create_repository
 
 from codomyrmex.git_operations.core.git import (
     add_files,
@@ -32,7 +32,7 @@ def repo_path(tmp_path):
     path.mkdir()
 
     # Initialize the repo
-    initialize_repository(str(path), initial_commit=False)
+    create_repository(path, initial_commit=False, root=tmp_path)
 
     # Configure git user for the temp repo
     subprocess.run(

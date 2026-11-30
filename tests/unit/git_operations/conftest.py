@@ -8,7 +8,12 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-from tests.support.git_temp_repository import assert_contained, initialize_repository
+from tests.support.git_temp_repository import assert_contained, create_repository
+
+
+@pytest.fixture(autouse=True)
+def requires_working_git_init(git_init_creates_repository: None) -> None:
+    """Error every test here when `git init` cannot create a repository (root conftest)."""
 
 
 @pytest.fixture(autouse=True)
@@ -44,7 +49,7 @@ def temp_git_repo(temp_dir: str) -> str:
     repo_path = os.path.join(temp_dir, "test_repo")
     os.makedirs(repo_path, exist_ok=True)
 
-    initialize_repository(repo_path, initial_commit=True, root=temp_dir)
+    create_repository(repo_path, initial_commit=True, root=temp_dir)
 
     # Ensure we are on 'main' regardless of system default
     subprocess.run(
@@ -62,7 +67,7 @@ def temp_git_repo_no_commit(temp_dir: str) -> str:
     repo_path = os.path.join(temp_dir, "test_repo_no_commit")
     os.makedirs(repo_path, exist_ok=True)
 
-    initialize_repository(repo_path, initial_commit=False, root=temp_dir)
+    create_repository(repo_path, initial_commit=False, root=temp_dir)
 
     return repo_path
 

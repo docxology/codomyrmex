@@ -56,13 +56,19 @@ class PythonManager(BaseLanguageManager):
         )
 
     def setup_project(self, path: str) -> bool:
-        """Initialize a new Python project using uv."""
+        """Initialize a new, standalone Python project at ``path`` using uv.
+
+        ``--no-workspace`` keeps the project standalone: without it, ``uv init``
+        inside an existing uv project registers the new one as a member of that
+        project's workspace by rewriting the enclosing ``pyproject.toml``, a file
+        outside ``path``.
+        """
         try:
             os.makedirs(path, exist_ok=True)
             # Try uv first
             try:
                 subprocess.run(
-                    ["uv", "init"],
+                    ["uv", "init", "--no-workspace"],
                     cwd=path,
                     check=True,
                     capture_output=True,
