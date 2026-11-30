@@ -59,7 +59,12 @@ class ObsidianVault:
             # Skip dot-directories (.obsidian, .trash, etc.)
             if any(part.startswith(".") for part in md.relative_to(self.path).parts):
                 continue
-            if not md.resolve().is_relative_to(self.path):
+            try:
+                inside = md.resolve().is_relative_to(self.path)
+            except (OSError, RuntimeError) as e:  # symlink loop
+                logger.warning("Skipping unresolvable vault file %s: %s", md, e)
+                continue
+            if not inside:
                 logger.warning("Skipping vault note linked from outside: %s", rel)
                 continue
             try:

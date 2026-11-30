@@ -128,3 +128,9 @@ class TestScanContainment:
         result = hermes_search_vault(str(tmp_vault), "SECRET")
         assert result["status"] == "success"
         assert self.SECRET not in str(result)
+
+    def test_symlink_loop_does_not_break_vault_load(self, tmp_vault):
+        self._symlink_or_skip(tmp_vault / "loop.md", tmp_vault / "loop.md")
+        vault = ObsidianVault(tmp_vault)
+        assert "loop.md" not in vault.notes
+        assert len(vault.notes) == 7
