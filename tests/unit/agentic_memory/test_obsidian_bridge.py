@@ -105,3 +105,60 @@ class TestObsidianMemoryBridge:
         stats = bridge.sync()
         assert stats["export"]["created"] == 1
         assert stats["ingest"]["added"] == 1
+
+
+# ── Export paths stay inside the vault (GHSA-5jxj-mv8w-6hxp) ─────────
+
+
+def _bridge_classes():
+    from codomyrmex.agentic_memory.bridges.obsidian_bridge import (
+        ObsidianMemoryBridge as PackagedBridge,
+    )
+
+    return [ObsidianMemoryBridge, PackagedBridge]
+
+
+@pytest.mark.parametrize("bridge_cls", _bridge_classes(), ids=["root", "bridges"])
+class TestExportContainment:
+    def test_empty_export_folder_writes_to_vault_root(
+        self, temp_vault, memory, bridge_cls
+    ):
+        mem = memory.remember("Root level insight")
+        bridge = bridge_cls(temp_vault, memory, export_folder="/")
+
+        stats = bridge.export_memories()
+
+        assert stats == {"created": 1, "skipped": 0, "errors": 0}
+        notes = temp_vault.list_notes()
+        assert len(notes) == 1
+        assert "/" not in notes[0]
+        assert read_note(temp_vault, notes[0]).frontmatter["agentic_id"] == mem.id
+
+    def test_separators_in_content_do_not_create_folders(
+        self, temp_vault, memory, bridge_cls
+    ):
+        memory.remember("see /etc/passwd and C:\\Windows today")
+        bridge = bridge_cls(temp_vault, memory, export_folder="Agent")
+
+        stats = bridge.export_memories()
+
+        assert stats["created"] == 1
+        notes = temp_vault.list_notes()
+        assert len(notes) == 1
+        folder, _, filename = notes[0].partition("/")
+        assert folder == "Agent"
+        assert "/" not in filename
+        assert "\\" not in filename
+
+    def test_drive_like_first_word_exports_to_vault_root(
+        self, temp_vault, memory, bridge_cls
+    ):
+        memory.remember("C:\\Temp holds the scratch files")
+        bridge = bridge_cls(temp_vault, memory, export_folder="")
+
+        stats = bridge.export_memories()
+
+        assert stats == {"created": 1, "skipped": 0, "errors": 0}
+        (only,) = temp_vault.list_notes()
+        assert ":" not in only
+        assert "/" not in only

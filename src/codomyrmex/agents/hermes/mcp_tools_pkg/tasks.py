@@ -31,6 +31,7 @@ def hermes_parse_canvas(vault_path: str, canvas_name: str) -> dict[str, Any]:
         from pathlib import Path
 
         from codomyrmex.agentic_memory.obsidian.canvas import parse_canvas
+        from codomyrmex.agentic_memory.obsidian.crud import resolve_vault_path
         from codomyrmex.agentic_memory.obsidian.vault import ObsidianVault
 
         expanded = Path(os.path.expanduser(vault_path)).resolve()
@@ -39,7 +40,7 @@ def hermes_parse_canvas(vault_path: str, canvas_name: str) -> dict[str, Any]:
         if not canvas_name.endswith(".canvas"):
             canvas_name += ".canvas"
 
-        canvas_path = vault.path / canvas_name
+        canvas_path = resolve_vault_path(vault.path, canvas_name)
         if not canvas_path.exists():
             return {"status": "error", "message": f"Canvas not found at {canvas_path}"}
 

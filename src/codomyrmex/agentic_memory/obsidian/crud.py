@@ -1,12 +1,16 @@
 """Obsidian note CRUD — create, read, update, delete, rename, append, prepend, move.
 
 All operations use the filesystem directly via ``ObsidianVault``.
-Path traversal is blocked.
+Every note name is confined to the vault by :func:`resolve_vault_path`:
+absolute names, drive or UNC anchors, ``..`` components and symlinks that
+lead outside the vault are refused.
 """
 
 from __future__ import annotations
 
 import contextlib
+import re
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, Any
 
 from codomyrmex.agentic_memory.obsidian.parser import (
@@ -15,21 +19,51 @@ from codomyrmex.agentic_memory.obsidian.parser import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from codomyrmex.agentic_memory.obsidian.models import Note
 
 with contextlib.suppress(ImportError):  # pragma: no cover
     import yaml
 
 
+_SEPARATORS = re.compile(r"[\\/]")
+
+
+def resolve_vault_path(vault_path: Path, relative: str) -> Path:
+    """Return ``vault_path / relative`` after proving it stays in the vault.
+
+    *relative* must be a relative path. It is refused when it is absolute
+    (POSIX or Windows), carries a drive or UNC anchor, has a ``..``
+    component (``/`` and ``\\`` both count as separators), or resolves —
+    following symlinks, including dangling ones — to a location outside
+    ``vault_path.resolve()``.
+
+    The returned path is the plain join, not the resolved one, so callers
+    keep comparing against children of ``vault_path`` as before.
+
+    Raises:
+        ValueError: if *relative* is empty or would leave the vault.
+    """
+    if not relative:
+        raise ValueError("Vault-relative path must not be empty")
+    if "\x00" in relative:
+        raise ValueError(f"Path traversal blocked (NUL byte): {relative!r}")
+    if PurePosixPath(relative).is_absolute() or PureWindowsPath(relative).anchor:
+        raise ValueError(f"Path traversal blocked (absolute path): {relative!r}")
+    if ".." in _SEPARATORS.split(relative):
+        raise ValueError(f"Path traversal blocked (.. component): {relative!r}")
+
+    vault_root = Path(vault_path).resolve()
+    candidate = Path(vault_path) / relative
+    if not candidate.resolve().is_relative_to(vault_root):
+        raise ValueError(f"Path traversal blocked (escapes vault): {relative!r}")
+    return candidate
+
+
 def _resolve_path(vault_path: Path, name: str) -> Path:
-    """Resolve *name* inside the vault, blocking traversal."""
-    if ".." in name:
-        raise ValueError(f"Path traversal blocked: {name}")
-    if not name.endswith(".md"):
+    """Resolve note *name* (``.md`` appended if missing) inside the vault."""
+    if name and not name.endswith(".md"):
         name = name + ".md"
-    return vault_path / name
+    return resolve_vault_path(vault_path, name)
 
 
 # ── create ───────────────────────────────────────────────────────────
@@ -196,8 +230,6 @@ def prepend_note(
 
 def delete_note(vault: Any, name: str) -> bool:
     """Delete a note. Returns ``True`` if it existed."""
-    if ".." in name:
-        raise ValueError(f"Path traversal blocked: {name}")
     path = _resolve_path(vault.path, name)
     if not path.exists():
         return False
@@ -308,13 +340,17 @@ def _update_links_across_vault(
 ) -> int:
     """Replace wikilinks pointing to old_title with new_title.
 
-    Returns the number of files modified.
+    Returns the number of files modified. Notes that are symlinks resolving
+    outside the vault are skipped, so a rewrite never writes past the vault.
     """
+    vault_root = Path(vault.path).resolve()
     modified = 0
     for md in vault.path.rglob("*.md"):
         if exclude and md == exclude:
             continue
         if any(part.startswith(".") for part in md.relative_to(vault.path).parts):
+            continue
+        if not md.resolve().is_relative_to(vault_root):
             continue
         text = md.read_text()
         updated = text.replace(f"[[{old_title}]]", f"[[{new_title}]]")

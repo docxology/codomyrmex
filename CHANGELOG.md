@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: Obsidian vault path containment (GHSA-5jxj-mv8w-6hxp)
+
+- Confine every Obsidian note operation in `agentic_memory.obsidian.crud`
+  (create, read, update, append, prepend, delete, frontmatter, rename, move,
+  templates) to the vault. The shared `resolve_vault_path` helper refuses
+  absolute names, drive and UNC anchors, `..` components, and symlinks
+  (dangling ones included) that resolve outside the vault. The previous guard
+  rejected only names containing `..`, so an absolute name replaced the vault
+  root (CWE-22, CWE-73). Wikilink rewrites after a rename or move skip notes
+  that are symlinks to files outside the vault. Affects 1.0.1 through 1.3.0.
+  Reported by Filip Kulisiewicz (KulFilip).
+- Apply the same containment to the `hermes_parse_canvas` MCP tool, and
+  refuse module names that are not a single file name in the
+  `rules_get_module_rule`, `rules_get_section` and `rules_get_applicable`
+  MCP tools.
+- Export agentic memories into the vault root, not the filesystem root, when
+  `obsidian_sync` receives an empty export folder, and keep path separators
+  out of exported note names.
+- Note names may now contain `..` inside a component (for example
+  `v1..2 notes`); only a whole `..` component is refused.
+
 ### MCP behavior hints and public HTTP destinations
 
 - Publish validated MCP behavior hints through discovery, server registries,

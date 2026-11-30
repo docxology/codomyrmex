@@ -166,12 +166,20 @@ class ObsidianMemoryBridge:
                         "-".join(w.lower() for w in words)
                         .replace(".", "")
                         .replace(",", "")
+                        .replace("/", "-")
+                        .replace("\\", "-")
+                        .replace(":", "-")
                     )
                     safe_title = f"{title_slug}-{mem.id[:6]}"
                 else:
                     safe_title = f"Memory-{mem.id[:8]}"
 
-                path = f"{self.export_folder}/{safe_title}.md"
+                # An empty export folder means the vault root, never "/".
+                path = (
+                    f"{self.export_folder}/{safe_title}.md"
+                    if self.export_folder
+                    else f"{safe_title}.md"
+                )
 
                 fm = {
                     "agentic_id": mem.id,
