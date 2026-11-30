@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests cannot reach a repository or uv project above their temp dirs
+
+- The root `tests/conftest.py` sets `GIT_CEILING_DIRECTORIES` to the temp
+  directory at import and adds pytest's base temp in a session fixture, so Git
+  run in a temporary directory that is not a repository can no longer find a
+  repository enclosing the temp root. With `TMPDIR` inside another repository
+  and `git init` refused by a sandbox, tests had created and checked out
+  branches and committed staged tracked changes in that outer repository.
+- The session fixture `git_init_creates_repository` probes `git init` once. The
+  `git_operations` and `git_analysis` test directories require it, so they error
+  with the reason when `git init` cannot create a repository. Their repository
+  fixtures use `tests.support.git_temp_repository.create_repository`, which
+  raises instead of returning `False`.
+- `PythonManager.setup_project` runs `uv init --no-workspace`. Plain `uv init`
+  inside an existing uv project registered the new project as a workspace member
+  by rewriting the enclosing `pyproject.toml`, a file outside the target path.
+- `tests/unit/release/test_parent_repository_isolation.py` runs the affected
+  tests in a child pytest whose `TMPDIR` lies inside a throwaway parent
+  repository and uv project, and asserts the parent is unchanged.
+
 ## [1.3.1] - 2026-11-30 — Security release
 
 ### Security: Obsidian vault path containment (GHSA-5jxj-mv8w-6hxp)
