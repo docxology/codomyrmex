@@ -340,6 +340,32 @@ class TestPythonManager:
             result = mgr.setup_project(target)
             assert isinstance(result, bool)
 
+    @pytest.mark.skipif(not shutil.which("uv"), reason="uv not installed")
+    def test_setup_project_leaves_an_enclosing_uv_project_alone(
+        self, tmp_path, git_init_creates_repository
+    ):
+        """setup_project() inside a uv project must not rewrite its pyproject.toml.
+
+        Plain `uv init` registers the new project as a workspace member of the
+        enclosing project; on 2026-11-30 that rewrote the pyproject.toml of the
+        repository holding the test run's TMPDIR. `uv init` also runs `git init`
+        outside a repository, hence the git_init_creates_repository fixture.
+        """
+        enclosing = tmp_path / "enclosing"
+        enclosing.mkdir()
+        pyproject = enclosing / "pyproject.toml"
+        pyproject.write_text(
+            '[project]\nname = "enclosing"\nversion = "0.1.0"\n', encoding="utf-8"
+        )
+        before = pyproject.read_bytes()
+        target = enclosing / "child"
+
+        result = PythonManager().setup_project(str(target))
+
+        assert pyproject.read_bytes() == before
+        assert result is True
+        assert (target / "pyproject.toml").is_file()
+
 
 # ---------------------------------------------------------------------------
 # BashManager — bash is always present on POSIX

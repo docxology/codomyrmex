@@ -90,6 +90,11 @@ HISTORY: tuple[tuple[git.Actor, str, str, dict[str, str]], ...] = (
 )
 
 
+@pytest.fixture(autouse=True)
+def requires_working_git_init(git_init_creates_repository: None) -> None:
+    """Error every test here when `git init` cannot create a repository (root conftest)."""
+
+
 @dataclass(frozen=True)
 class HistoryRepo:
     path: str
@@ -97,7 +102,9 @@ class HistoryRepo:
 
 
 @pytest.fixture(scope="session")
-def history_repo(tmp_path_factory: pytest.TempPathFactory) -> HistoryRepo:
+def history_repo(
+    tmp_path_factory: pytest.TempPathFactory, git_init_creates_repository: None
+) -> HistoryRepo:
     root: Path = tmp_path_factory.mktemp("history_repo")
     repo = git.Repo.init(root, initial_branch="trunk")
     with repo.config_writer() as config:

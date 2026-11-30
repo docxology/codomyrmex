@@ -305,6 +305,10 @@ When adding tests:
 
 Shared fixtures live in `tests/conftest.py` (e.g. `project_root`, `code_dir`, `temp_env_file`, `sample_markdown_file`, `sample_json_file`, `sample_yaml_file`). Prefer real data and temp paths; do not use `unittest.mock` for core assertions (see Zero-Mock Policy above).
 
+### Temporary Git repositories
+
+`tests/conftest.py` sets `GIT_CEILING_DIRECTORIES` to the temp directory and pytest's base temp, so Git run in a temporary directory never finds a repository that encloses it, even when `TMPDIR` lies inside another checkout. The ceiling covers directories *below* those roots: Git run with the temp root itself as its working directory still looks above it, so give each test its own subdirectory (`tmp_path`, `tempfile.mkdtemp()`) rather than `tempfile.gettempdir()`. Tests that need a repository request the session fixture `git_init_creates_repository` (the `git_operations` and `git_analysis` directories do so for every test) and build it with `tests.support.git_temp_repository.create_repository`, which raises when the path is not its own repository. Where `git init` is refused, as in some sandboxes, those tests error with the reason; the rest of the suite still runs. GitPython's `Repo(..., search_parent_directories=True)` walks up in Python and ignores the ceiling, so give it a path that is a repository.
+
 ### Test Markers
 
 Apply markers appropriately: decorate tests with `@pytest.mark.unit`, `@pytest.mark.integration`, `@pytest.mark.slow`, or `@pytest.mark.performance`. Each test body must exercise real code paths with concrete assertions (Zero-Mock Policy — no placeholder `assert True` or empty bodies in committed tests).
