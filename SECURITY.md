@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-We actively support the following versions of Codomyrmex with security updates (current release: **v1.3.0** — see [pyproject.toml](pyproject.toml) and [CHANGELOG.md](CHANGELOG.md)):
+We actively support the following versions of Codomyrmex with security updates (current release: **v1.3.1** — see [pyproject.toml](pyproject.toml) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Version | Supported                        |
 | ------- | -------------------------------- |
