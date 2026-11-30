@@ -17,7 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (dangling ones included) that resolve outside the vault. The previous guard
   rejected only names containing `..`, so an absolute name replaced the vault
   root (CWE-22, CWE-73). Wikilink rewrites after a rename or move skip notes
-  that are symlinks to files outside the vault. Affects 1.0.1 through 1.3.0.
+  that are symlinks to files outside the vault, and `ObsidianVault` no longer
+  loads such notes, so their content stays out of search, graph and memory
+  ingest. Affects 1.0.1 through 1.3.0.
   Reported by Filip Kulisiewicz (KulFilip).
 - Apply the same containment to the `hermes_parse_canvas` MCP tool, and
   refuse module names that are not a single file name in the
