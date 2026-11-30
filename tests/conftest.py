@@ -105,8 +105,22 @@ import yaml
 from codomyrmex.logging_monitoring import get_logger, setup_logging
 from tests.support.event_loop import ensure_current_event_loop
 from tests.support.figures import close_loaded_figures
+from tests.support.git_temp_repository import (
+    TemporaryRepositoryError,
+    isolate_from_parent_repositories,
+    probe_git_init,
+)
 from tests.support.stray_paths import StrayPathPlugin, guard_mode
 from tests.support.uv_spawns import UvSpawnGuard
+
+# Git finds a repository by walking up from the working directory, so a temporary
+# directory that is not a repository itself (`git init` refused by a sandbox, or a
+# test that uses a non-repository on purpose) resolves to whatever repository
+# encloses the temp root, and branch, commit and config commands land there. Stop
+# that walk at the temp root for the whole process, before collection, so every
+# subprocess and session fixture inherits it. The `git_ceiling_at_base_temp`
+# fixture adds pytest's base temp, which `--basetemp` can place elsewhere.
+isolate_from_parent_repositories(tempfile.gettempdir())
 
 
 def pytest_configure(config):
@@ -324,6 +338,26 @@ def isolate_matplotlib_figures() -> Iterator[None]:
     close_loaded_figures()
     yield
     close_loaded_figures()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def git_ceiling_at_base_temp(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Extend the Git ceiling set at import to pytest's base temp directory."""
+    isolate_from_parent_repositories(tmp_path_factory.getbasetemp())
+
+
+@pytest.fixture(scope="session")
+def git_init_creates_repository(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Error each requesting test when `git init` cannot create a repository here.
+
+    The probe runs once per session; pytest re-raises its error for every test
+    that requests the fixture, so Git-dependent tests fail fast with the reason
+    instead of running against a directory that is not a repository. Tests that
+    need no Git repository are unaffected.
+    """
+    reason = probe_git_init(tmp_path_factory.mktemp("git-init-probe"))
+    if reason is not None:
+        raise TemporaryRepositoryError(reason)
 
 
 @pytest.fixture(autouse=True)
