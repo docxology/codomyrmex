@@ -74,7 +74,8 @@ class EphemeralServer:
 
     def __init__(self, host="127.0.0.1", port=0):
         self.server = HTTPServer((host, port), EchoHandler)
-        self.host, self.port = self.server.server_address
+        self.host = self.server.server_address[0]
+        self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever)
         self.thread.daemon = True
 

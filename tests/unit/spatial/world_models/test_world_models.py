@@ -340,7 +340,7 @@ class TestWorldModelABC:
     def test_cannot_instantiate_directly(self):
         """WorldModel is abstract and cannot be instantiated directly."""
         with pytest.raises(TypeError):
-            WorldModel()
+            WorldModel()  # ty: ignore[abstract-class-instantiation]
 
     def test_subclass_must_implement_update(self):
         """Subclass missing update() raises TypeError."""
@@ -349,7 +349,7 @@ class TestWorldModelABC:
             pass
 
         with pytest.raises(TypeError):
-            IncompleteModel()
+            IncompleteModel()  # ty: ignore[abstract-class-instantiation]
 
     def test_concrete_subclass_works(self):
         """A concrete subclass implementing update() instantiates and works."""

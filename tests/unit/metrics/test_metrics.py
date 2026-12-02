@@ -635,6 +635,8 @@ class TestPrometheusExporter:
         """Test PrometheusExporter creation without starting server."""
         from codomyrmex.telemetry.metrics import PrometheusExporter
 
+        assert PrometheusExporter is not None
+
         exporter = PrometheusExporter(port=9090, addr="127.0.0.1")
         assert exporter.port == 9090
         assert exporter.addr == "127.0.0.1"
@@ -677,6 +679,8 @@ class TestStatsDClient:
         """Test StatsDClient creation with real client."""
         from codomyrmex.telemetry.metrics import StatsDClient
 
+        assert StatsDClient is not None
+
         with StatsDClient(host="localhost", port=8125, prefix="test") as client:
             assert isinstance(client, StatsDClient)
         # Regression: the wrapper had no close(), so every instance leaked
@@ -690,6 +694,8 @@ class TestStatsDClient:
         """Test StatsDClient incr — sends real UDP packet."""
         from codomyrmex.telemetry.metrics import StatsDClient
 
+        assert StatsDClient is not None
+
         with StatsDClient() as client:
             client.incr("requests", count=5, rate=0.5)
 
@@ -699,6 +705,8 @@ class TestStatsDClient:
         """Test StatsDClient gauge — sends real UDP packet."""
         from codomyrmex.telemetry.metrics import StatsDClient
 
+        assert StatsDClient is not None
+
         with StatsDClient() as client:
             client.gauge("memory", 1024.0, rate=1.0)
 
@@ -707,6 +715,8 @@ class TestStatsDClient:
     def test_statsd_client_timing(self):
         """Test StatsDClient timing — sends real UDP packet."""
         from codomyrmex.telemetry.metrics import StatsDClient
+
+        assert StatsDClient is not None
 
         with StatsDClient() as client:
             client.timing("request_time", 150.0)

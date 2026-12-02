@@ -99,7 +99,7 @@ class TestRotationPolicy:
     def test_frozen_immutable(self):
         policy = RotationPolicy()
         with pytest.raises((TypeError, AttributeError)):
-            policy.ttl_seconds = 9999.0  # type: ignore[misc]
+            policy.ttl_seconds = 9999.0  # ty: ignore[invalid-assignment]
 
 
 # ==============================================================================

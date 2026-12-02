@@ -92,6 +92,7 @@ class TestInteractiveShellInit:
             InteractiveShell,
         )
 
+        assert InteractiveShell.intro is not None
         assert "Welcome" in InteractiveShell.intro
         assert (
             "forager" in InteractiveShell.intro.lower()

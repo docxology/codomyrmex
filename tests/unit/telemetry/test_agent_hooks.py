@@ -1,6 +1,7 @@
 """Unit tests for agent telemetry hooks."""
 
 import time
+from typing import Any, cast
 
 import pytest
 
@@ -28,7 +29,7 @@ def hooks(exporter):
     hooks = AgentTelemetryHooks(agent_name)
     hooks.tracer = tracer
     # Use a fresh MetricsRegistry for tests
-    hooks.metrics = MetricsRegistry()
+    cast("Any", hooks).metrics = MetricsRegistry()
     return hooks
 
 

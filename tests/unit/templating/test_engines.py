@@ -105,7 +105,7 @@ class TestTemplateEngineABC:
 
     def test_cannot_instantiate_abc(self):
         with pytest.raises(TypeError):
-            TemplateEngine()
+            TemplateEngine()  # ty: ignore[abstract-class-instantiation]
 
     def test_subclass_must_implement_render(self):
         class Incomplete(TemplateEngine):
@@ -113,7 +113,7 @@ class TestTemplateEngineABC:
                 return ""
 
         with pytest.raises(TypeError):
-            Incomplete()
+            Incomplete()  # ty: ignore[abstract-class-instantiation]
 
     def test_subclass_must_implement_render_file(self):
         class Incomplete(TemplateEngine):
@@ -121,7 +121,7 @@ class TestTemplateEngineABC:
                 return ""
 
         with pytest.raises(TypeError):
-            Incomplete()
+            Incomplete()  # ty: ignore[abstract-class-instantiation]
 
     def test_complete_subclass_works(self):
         class Complete(TemplateEngine):

@@ -264,8 +264,7 @@ class TestMissionControlURLBuilding:
         """Status filter appends ?status= query param."""
         params: list[str] = []
         status = "in_progress"
-        if status:
-            params.append(f"status={status}")
+        params.append(f"status={status}")
         path = "/api/tasks"
         if params:
             path += "?" + "&".join(params)
