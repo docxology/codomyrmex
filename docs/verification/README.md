@@ -45,6 +45,7 @@ git -C "$project" -c user.name='Local verification' -c user.email='verification@
 
 The replay prepares reader inputs in the disposable project's `docs/manuscript/`, a JSON fixture record in `output/data/`, and a figure registry in `output/figures/`. From the [pinned Template checkout](https://github.com/docxology/template/tree/87704feae0a4490ef7dad9c931d268e8c30273c2) with its Python, Pandoc, and LaTeX environment, register the project and run the renderer.
 
+<!-- audit: external-command -->
 ```bash
 ln -s "$project" projects/working/codomyrmex
 uv run --no-sync python scripts/pipeline/stage_03_render.py --project working/codomyrmex

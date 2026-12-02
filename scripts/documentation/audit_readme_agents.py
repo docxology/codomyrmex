@@ -52,6 +52,11 @@ SUBMODULE_PATH_RE = re.compile(
     re.MULTILINE,
 )
 VERSION_RE = re.compile(r"\*\*Version\*\*:\s*v(?P<version>[0-9]+\.[0-9]+\.[0-9]+)")
+DOUBLE_TERMINAL_PERIOD_RE = re.compile(r"\b[A-Z][A-Za-z ]+(?<!\.)\.\.(?!\.)")
+FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+EXTERNAL_COMMAND_MARKER_RE = re.compile(
+    r"^\s*<!--\s*audit:\s*external-command\s*-->\s*$"
+)
 PLACEHOLDER_SCRIPT_NAMES = {
     "custom_validation_script.py",
     "my_script.py",
@@ -190,19 +195,50 @@ def _file_findings(
             )
         )
 
+    active_fence: tuple[str, int] | None = None
+    pending_external_command = False
+    in_external_command_fence = False
+    double_period_line: int | None = None
+
     for line_number, line in enumerate(lines, 1):
-        for match in PYTHON_COMMAND_RE.finditer(line):
-            target = match.group(1).rstrip("`),;")
-            if _resolve_command_path(path, target, repo_root) is None:
-                findings.append(
-                    Finding(
-                        "error",
-                        "missing_python_command",
-                        relative,
-                        line_number,
-                        f"Documented Python entry point does not exist: {target}",
+        if active_fence is not None:
+            fence_char, fence_len = active_fence
+            stripped = line.strip()
+            if len(stripped) >= fence_len and set(stripped) == {fence_char}:
+                active_fence = None
+                in_external_command_fence = False
+                continue
+        else:
+            fence_match = FENCE_OPEN_RE.match(line)
+            if fence_match is not None:
+                marker, rest = fence_match.group(1), fence_match.group(2)
+                if marker[0] == "~" or "`" not in rest:
+                    active_fence = (marker[0], len(marker))
+                    in_external_command_fence = pending_external_command
+                    pending_external_command = False
+                    continue
+            if EXTERNAL_COMMAND_MARKER_RE.match(line):
+                pending_external_command = True
+                continue
+            if not line.strip():
+                continue
+            pending_external_command = False
+            if double_period_line is None and DOUBLE_TERMINAL_PERIOD_RE.search(line):
+                double_period_line = line_number
+
+        if not in_external_command_fence:
+            for match in PYTHON_COMMAND_RE.finditer(line):
+                target = match.group(1).rstrip("`),;")
+                if _resolve_command_path(path, target, repo_root) is None:
+                    findings.append(
+                        Finding(
+                            "error",
+                            "missing_python_command",
+                            relative,
+                            line_number,
+                            f"Documented Python entry point does not exist: {target}",
+                        )
                     )
-                )
         for match in LOCAL_SKILL_RE.finditer(line):
             target = repo_root / match.group("path")
             if not target.is_file():
@@ -238,13 +274,13 @@ def _file_findings(
                 "Example uses a wildcard import instead of explicit public exports",
             )
         )
-    if re.search(r"\b[A-Z][A-Za-z ]+\.\.", text):
+    if double_period_line is not None:
         findings.append(
             Finding(
                 "warning",
                 "double_terminal_period",
                 relative,
-                1,
+                double_period_line,
                 "Generated prose contains a duplicated terminal period",
             )
         )
@@ -331,8 +367,10 @@ def _markdown_report(result: dict[str, Any]) -> str:
         f"- Legacy `v0.1.0` labels: **{metrics.get('legacy_v0_1_0_labels', 0)}** files",
         f"- Thin files under 15 lines: **{metrics.get('thin_files', 0)}**",
         "",
-        "Legacy and generic-copy metrics are inventory signals, not automatic "
-        "evidence that a leaf signpost is inaccurate.",
+        (
+            "Legacy and generic-copy metrics are inventory signals, not automatic "
+            "evidence that a leaf signpost is inaccurate."
+        ),
         "",
         "## Findings",
         "",
