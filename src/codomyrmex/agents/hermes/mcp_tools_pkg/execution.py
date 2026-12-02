@@ -317,36 +317,25 @@ def hermes_spawn_agent(
     try:
         from codomyrmex.agents.hermes._dispatch import spawn_agent
 
-        profile = capability_profile or {role: [role]}
+        profile = {role: [role]} if capability_profile is None else capability_profile
 
-        # Wire a real HermesClient agent behind the requested role.
-        # Falls back to a thin delegate when the hermes binary is unavailable
-        # (e.g. test environments) so the MCP tool always returns a usable result.
-        try:
+        def _hermes_agent(t: str, **_kw: Any) -> dict[str, Any]:
+            """Real HermesClient delegate — runs a one-shot prompt."""
+            from codomyrmex.agents.core import AgentRequest
+            from codomyrmex.agents.hermes.client_pkg.errors import HermesError
+
             client = _get_client(backend="auto")
-
-            def _hermes_agent(t: str, **_kw: Any) -> dict[str, Any]:
-                """Real HermesClient delegate — runs a one-shot prompt."""
-                from codomyrmex.agents.core import AgentRequest
-
-                result = client.execute(AgentRequest(prompt=t))
-                return {
-                    "task": t,
-                    "agent": "hermes",
-                    "backend": getattr(client, "_active_backend", "auto"),
-                    "result": result.content
-                    if hasattr(result, "content")
-                    else str(result),
-                }
-
-        except Exception:
-            # HermesClient unavailable (hermes binary / Ollama not installed)
-            def _hermes_agent(t: str, **_kw: Any) -> dict[str, Any]:
-                return {
-                    "task": t,
-                    "agent": "hermes",
-                    "note": "Hermes agent delegated (stub)",
-                }
+            response = client.execute(AgentRequest(prompt=t))
+            if not response.is_success():
+                raise HermesError(
+                    response.error or "Hermes execution failed without error details."
+                )
+            return {
+                "task": t,
+                "agent": "hermes",
+                "backend": getattr(client, "_active_backend", "auto"),
+                "result": response.content,
+            }
 
         return spawn_agent(
             role,
@@ -355,7 +344,7 @@ def hermes_spawn_agent(
             capability_profile=profile,
         )
     except Exception as exc:
-        return {"status": "error", "role": role, "message": str(exc)}
+        return {"status": "error", "role": role, "task": task, "error": str(exc)}
 
 
 @mcp_tool(
