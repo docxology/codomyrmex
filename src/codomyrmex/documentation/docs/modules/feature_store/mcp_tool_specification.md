@@ -42,4 +42,5 @@ In-process feature definitions and vectors. Auto-discovered from [`mcp_tools.py`
 ## Navigation
 
 - **Parent**: [codomyrmex](../README.md)
-- **Project root**: [README.md](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
