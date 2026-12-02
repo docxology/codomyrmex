@@ -19,7 +19,7 @@ from codomyrmex.logging_monitoring import get_logger
 logger = get_logger(__name__)
 
 
-MessageHandler = Callable[[SwarmMessage], None | Any]
+MessageHandler = Callable[[SwarmMessage], Any | None]
 
 
 @dataclass

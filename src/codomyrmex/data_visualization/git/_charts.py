@@ -316,7 +316,7 @@ class GitChartsMixin:
             legend_patches = [
                 mpatches.Patch(color=self.colors[key], label=key.capitalize())
                 for key in ["main", "develop", "feature", "hotfix"]
-                if any(key in b["name"].lower() for b in resolved_branches)
+                if any(key in str(b["name"]).lower() for b in resolved_branches)
             ]
             if legend_patches:
                 ax.legend(handles=legend_patches, loc="upper right")
