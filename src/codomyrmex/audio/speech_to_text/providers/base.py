@@ -89,7 +89,7 @@ class STTProvider(ABC):
         """
 
     @abstractmethod
-    async def transcribe_stream(
+    def transcribe_stream(
         self,
         audio_path: str | Path,
         config: TranscriptionConfig | None = None,
@@ -107,7 +107,7 @@ class STTProvider(ABC):
             TranscriptionError: If transcription fails
 
         """
-        yield  # Make this a generator
+        raise NotImplementedError
 
     @abstractmethod
     def detect_language(

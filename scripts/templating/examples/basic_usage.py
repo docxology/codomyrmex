@@ -61,6 +61,8 @@ def main():
     # 2. Template Manager
     print_info("Testing TemplateManager...")
     try:
+        if TemplateManager is None:
+            raise RuntimeError("TemplateManager is not available")
         TemplateManager()
         print_success("  TemplateManager initialized.")
     except Exception as e:

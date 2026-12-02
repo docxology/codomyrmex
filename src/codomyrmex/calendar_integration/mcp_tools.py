@@ -6,7 +6,7 @@ as MCP tools, enabling agents to schedule, read, and manage events.
 
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -110,7 +110,7 @@ def _get_provider() -> Any:
 
 
 @contextmanager
-def _provider_session() -> Iterator[Any]:
+def _provider_session() -> Generator[Any, None, None]:
     """Yield a provider and close its network transport after each MCP call."""
     provider = _get_provider()
     try:

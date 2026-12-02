@@ -414,7 +414,7 @@ def analyze_threats(threat_model: ThreatModel) -> dict[str, Any]:
         )
 
     # Calculate risk scores
-    risk_scores = []
+    risk_scores: list[dict[str, Any]] = []
     for threat in threat_model.threats:
         from .risk_assessment import calculate_risk_score
 

@@ -18,10 +18,10 @@ try:
     HAS_MATPLOTLIB = True
 except ImportError:
     HAS_MATPLOTLIB = False
-    plt = Any  # type: ignore
-    Patch = Any  # type: ignore
-    PercentFormatter = Any  # type: ignore
-    ScalarFormatter = Any  # type: ignore
+    plt = Any
+    Patch: Any = None
+    PercentFormatter: Any = None
+    ScalarFormatter: Any = None
 
 
 logger = get_logger(__name__)

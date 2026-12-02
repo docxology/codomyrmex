@@ -62,7 +62,7 @@ def main():
     # 2. Validation
     print_info("Testing configuration validation stubs...")
     try:
-        if validate_configuration:
+        if callable(validate_configuration):
             print_success("  validate_configuration handler available.")
     except Exception as e:
         print_error(f"  Validation check failed: {e}")

@@ -9,6 +9,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 # Ensure src is in path
 PROJ_ROOT = Path(__file__).resolve().parent.parent
@@ -65,7 +66,7 @@ def main():
         key = (e["src"], e["dst"])
         unique_edges[key] = unique_edges.get(key, 0) + 1
 
-    unique_violations = {}
+    unique_violations: dict[tuple[str, str], dict[str, Any]] = {}
     for v in violations:
         key = (v["src"], v["dst"])
         if key not in unique_violations:

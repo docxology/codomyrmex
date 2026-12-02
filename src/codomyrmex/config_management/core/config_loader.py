@@ -420,7 +420,7 @@ class ConfigurationManager(ConfigValidationMixin):
         Supports nested keys using double underscore:
         APP_DATABASE__HOST -> {"database": {"host": ...}}
         """
-        env_config = {}
+        env_config: dict[str, Any] = {}
         prefix = f"{config_name.upper()}_"
 
         for key, value in os.environ.items():

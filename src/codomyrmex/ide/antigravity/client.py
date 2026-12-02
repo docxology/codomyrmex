@@ -1,16 +1,15 @@
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
-from codomyrmex.ide import IDEStatus
+from codomyrmex.ide import IDEClient, IDEStatus
 from codomyrmex.logging_monitoring import get_logger
 
 from ._artifacts import AntigravityArtifactsMixin
 from ._files import AntigravityFilesMixin
 from ._tools import AntigravityToolsMixin
-from .models import (
-    ConversationContext,
-    IDEClient,
-)
+
+if TYPE_CHECKING:
+    from .models import ConversationContext
 
 logger = get_logger(__name__)
 
@@ -166,7 +165,7 @@ class AntigravityClient(
             ],
             "connected": self._connected,
             "conversation_id": self._conversation_id,
-            "status": self._status.value if self._status else "unknown",
+            "status": self._status.value,
         }
 
     # Antigravity-specific methods

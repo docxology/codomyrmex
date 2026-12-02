@@ -830,6 +830,8 @@ import-not-found = "error"
 invalid-argument-type = "ignore"
 not-subscriptable = "ignore"
 missing-attribute = "ignore"
+# Split out from unresolved-attribute in ty 0.0.112.
+missing-union-attribute = "ignore"
 unused-ignore-comment = "warn"
 
 # v1.1.0: Mutation testing configuration (expanded from 3 → 6 files)

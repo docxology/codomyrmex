@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 from codomyrmex.agentic_memory.core.models import Memory, MemoryImportance, MemoryType
@@ -30,7 +30,7 @@ class SQLiteStore:
         return conn
 
     @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
+    def _connection(self) -> Generator[sqlite3.Connection, None, None]:
         """Yield a connection and always close it after the transaction.
 
         ``sqlite3.Connection``'s context manager commits or rolls back but

@@ -34,7 +34,7 @@ except ImportError:
         class NoSuchProcess(Exception):
             pass
 
-    psutil = _DummyPSUtil()  # type: ignore
+    psutil = _DummyPSUtil()
 
 from codomyrmex.logging_monitoring import get_logger
 

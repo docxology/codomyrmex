@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 # Unreachable module: the finance/ledger/ package shadows this file, so it can
 # never be imported and ty resolves `.account` against that package.
-from .account import Account, AccountType  # ty: ignore[unresolved-import]
+from .account import Account, AccountType  # ty: ignore[import-not-found]
 
 logger = logging.getLogger(__name__)
 

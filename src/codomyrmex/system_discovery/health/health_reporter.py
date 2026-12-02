@@ -22,6 +22,9 @@ except ImportError:
     logger = logging.getLogger(__name__)
 
 # Import health checker
+HealthChecker: Any = None
+HealthCheckResult: Any = None
+HealthStatus: Any = None
 with contextlib.suppress(ImportError):
     from codomyrmex.system_discovery.health.health_checker import (
         HealthChecker,
