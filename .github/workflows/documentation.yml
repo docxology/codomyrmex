@@ -338,7 +338,7 @@ jobs:
 
       - name: Install link checker
         run: |
-          npm install -g @lhci/cli broken-link-checker
+          npm install -g broken-link-checker@0.7.8
 
       - name: Check internal links
         run: |
