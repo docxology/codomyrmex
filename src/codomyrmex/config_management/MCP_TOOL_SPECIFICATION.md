@@ -183,4 +183,5 @@ Validate configuration consistency and completeness for a given namespace. Retur
 
 - **Parent**: [Module README](./README.md)
 - **Module Index**: [All Agents](../../AGENTS.md)
-- **Home**: [Root README](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
