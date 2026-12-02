@@ -153,7 +153,7 @@ def hermes_chat_session(
         return {
             "status": "success" if response.is_success() else "error",
             "content": response.content,
-            "session_id": response.metadata.get("session_id"),
+            "session_id": (response.metadata or {}).get("session_id"),
             "error": response.error,
             "metadata": response.metadata,
         }
@@ -274,7 +274,7 @@ def hermes_sampling(
             return {
                 "status": "success",
                 "content": content,
-                "model": response.metadata.get("model", model),
+                "model": (response.metadata or {}).get("model", model),
                 "stop_reason": stop_reason,
                 "usage": {
                     "prompt_chars": len(full_prompt),

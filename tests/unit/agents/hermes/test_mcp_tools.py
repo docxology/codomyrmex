@@ -16,7 +16,7 @@ from tests.support.isolated_git import isolated_git_repo
 from codomyrmex.agents.hermes import mcp_tools
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from pathlib import Path
 
 
@@ -26,7 +26,7 @@ def _local_hermes_endpoint(
     status_code: int = 200,
     reply_content: str = "healthy localhost response",
     error_body: str = "provider error",
-) -> Iterator[tuple[str, list[dict[str, Any]]]]:
+) -> Generator[tuple[str, list[dict[str, Any]]], None, None]:
     """Serve an isolated localhost Hermes-compatible HTTP endpoint."""
     received: list[dict[str, Any]] = []
 

@@ -46,7 +46,7 @@ def _get_smallest_model() -> str:
                 name = m.get("name", "")
                 if "1b" in name:
                     return name
-            return sorted(models, key=lambda item: item.get("size") or 0)[0]["name"]
+            return min(models, key=lambda item: item.get("size") or 0)["name"]
     except Exception:
         return "llama3.2:1b"
 
