@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from textwrap import dedent
 
 from codomyrmex.agents.droid.generators.physical_generators.content_generators import (
     generate_physical_init_content,
@@ -122,102 +123,297 @@ def test_statistics_display(*, prompt: str, description: str) -> str:
     return f"Statistics test completed: {len(task_times)} tasks processed"
 
 
-def refactor_todo_processing(*, prompt: str, description: str) -> str:
-    """Refactor the TODO processing system to improve structure and modularity."""
-    # For now, acknowledge the refactoring task
-    # This is a placeholder that would be expanded in a full implementation
-    logger.info(
-        "Droid refactoring task acknowledged", extra={"description": description}
-    )
+def _resolve_checkout_root(project_root: Path | str | None = None) -> Path:
+    """Return the validated Codomyrmex source checkout root.
 
-    return (
-        "Droid system refactoring task acknowledged - structure improvements documented"
-    )
-
-
-def testing_and_docs(*, prompt: str, description: str) -> str:
-    """Test and improve all droid methods with comprehensive testing and documentation."""
-    logger.info(
-        "Droid testing/docs task acknowledged", extra={"description": description}
-    )
-    return "Droid testing and documentation task acknowledged"
-
-
-def prompt_engineering(*, prompt: str, description: str) -> str:
-    """Enhance prompt composability and engineering methods for LLM integrations.
-
-    Real implementation: create/update prompt templates and composition utilities
-    within `codomyrmex/agents/ai_code_editing` and write a short README.
+    Rejects installed site-packages trees and arbitrary directories so generators
+    never silently mutate an installed dependency or create a nested
+    ``src/codomyrmex/src/codomyrmex`` tree.
     """
+    if project_root is not None:
+        candidate = Path(project_root).resolve()
+    else:
+        here = Path(__file__).resolve()
+        candidate = next(
+            (
+                parent
+                for parent in here.parents
+                if (parent / "pyproject.toml").is_file()
+                and (parent / "src" / "codomyrmex").is_dir()
+            ),
+            None,
+        )
+        if candidate is None:
+            raise RuntimeError(
+                "Cannot locate a Codomyrmex source checkout containing "
+                "pyproject.toml and src/codomyrmex; pass project_root explicitly."
+            )
 
-    project_root = Path(__file__).resolve().parents[4]
-    ai_dir = project_root / "src" / "codomyrmex" / "ai_code_editing"
+    if "site-packages" in candidate.parts or "dist-packages" in candidate.parts:
+        raise ValueError(
+            f"Refusing to write generated files inside installed packages: {candidate}"
+        )
+    if (
+        not (candidate / "pyproject.toml").is_file()
+        or not (candidate / "src" / "codomyrmex").is_dir()
+    ):
+        raise ValueError(
+            "project_root must be a Codomyrmex source checkout containing "
+            f"pyproject.toml and src/codomyrmex: {candidate}"
+        )
+    return candidate
+
+
+def _write_generated_files(files: dict[Path, str]) -> tuple[list[Path], list[Path]]:
+    """Write generated files idempotently without overwriting conflicting files."""
+    conflicts = [
+        path
+        for path, content in files.items()
+        if path.exists() and path.read_text(encoding="utf-8") != content
+    ]
+    if conflicts:
+        joined = ", ".join(str(path) for path in conflicts)
+        raise FileExistsError(
+            f"Refusing to overwrite existing non-generated files: {joined}"
+        )
+
+    written: list[Path] = []
+    unchanged: list[Path] = []
+    for path, content in files.items():
+        if path.exists():
+            unchanged.append(path)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        written.append(path)
+    return written, unchanged
+
+
+def prompt_engineering(
+    *,
+    prompt: str,
+    description: str,
+    project_root: Path | str | None = None,
+) -> str:
+    """Create prompt templates and composition utilities without clobbering user work.
+
+    Writes missing assets under ``src/codomyrmex/agents/ai_code_editing`` inside the
+    validated Codomyrmex checkout, skipping any pre-existing maintained files rather
+    than overwriting them.
+    """
+    checkout_root = _resolve_checkout_root(project_root)
+    ai_dir = checkout_root / "src" / "codomyrmex" / "agents" / "ai_code_editing"
     templates_dir = ai_dir / "prompt_templates"
-    templates_dir.mkdir(parents=True, exist_ok=True)
 
-    # Minimal, real, useful artifacts
-    (ai_dir / "prompt_composition.py").write_text(
-        '"""Utilities for composing system, task, and context prompts."""\n\n'
-        "from typing import Optional\n\n"
-        "def compose_prompt(system: Optional[str], task: Optional[str], context: Optional[str]) -> str:\n"
-        '    parts = [p.strip() for p in ((system or ""), (task or ""), (context or "")) if p and p.strip()]\n'
-        '    return "\\n\\n".join(parts)\n',
-        encoding="utf-8",
-    )
-    (templates_dir / "system_template.md").write_text(
-        "# System Prompt\n\nFollow project rules. Be precise, safe, and testable.",
-        encoding="utf-8",
-    )
-    (templates_dir / "task_template.md").write_text(
-        "# Task Prompt\n\nDescribe the goal, constraints, and success criteria.",
-        encoding="utf-8",
-    )
-    (templates_dir / "context_template.md").write_text(
-        "# Context\n\nInclude relevant files, interfaces, and environment details.",
-        encoding="utf-8",
-    )
+    desired_files = {
+        ai_dir / "prompt_composition.py": dedent(
+            '''\
+            """Utilities for composing system, task, and context prompts."""
 
-    (ai_dir / "PROMPT_ENGINEERING.md").write_text(
-        "# Prompt Engineering\n\n- Real utilities live in `prompt_composition.py`.\n- Templates live in `prompt_templates/`.\n- Handlers must be real and executable.\n",
-        encoding="utf-8",
-    )
+            from codomyrmex.logging_monitoring import get_logger
 
-    logger.info("Prompt engineering assets written", extra={"description": description})
-    return "Prompt engineering templates and utilities updated"
+            logger = get_logger(__name__)
 
 
-def ollama_module(*, prompt: str, description: str) -> str:
-    """Develop a minimal but real Ollama integration scaffold (no external calls)."""
+            def compose_prompt(
+                system: str | None,
+                task: str | None,
+                context: str | None,
+            ) -> str:
+                """Join non-empty prompt sections with blank lines."""
+                parts = [
+                    part.strip()
+                    for part in ((system or ""), (task or ""), (context or ""))
+                    if part and part.strip()
+                ]
+                return "\\n\\n".join(parts)
+            '''
+        ),
+        templates_dir / "system_template.md": (
+            "# System Prompt\n\nFollow project rules. Be precise, safe, and testable.\n"
+        ),
+        templates_dir / "task_template.md": (
+            "# Task Prompt\n\nDescribe the goal, constraints, and success criteria.\n"
+        ),
+        templates_dir / "context_template.md": (
+            "# Context\n\nInclude relevant files, interfaces, and environment details.\n"
+        ),
+        ai_dir / "PROMPT_ENGINEERING.md": (
+            "# Prompt Engineering\n\n"
+            "- Real utilities live in `prompt_composition.py`.\n"
+            "- Templates live in `prompt_templates/`.\n"
+            "- Handlers must be real and executable.\n"
+        ),
+    }
 
-    project_root = Path(__file__).resolve().parents[4]
-    ai_dir = project_root / "src" / "codomyrmex" / "ai_code_editing"
-    tests_dir = ai_dir / "tests"
-    tests_dir.mkdir(parents=True, exist_ok=True)
+    created = 0
+    preserved = 0
+    for path, content in desired_files.items():
+        if path.exists():
+            preserved += 1
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        created += 1
 
-    (ai_dir / "ollama_client.py").write_text(
-        '"""Minimal Ollama client interface (placeholder without network I/O)."""\n\n'
-        "class OllamaClient:\n"
-        "    def __init__(self, model: str = 'llama3.1'):\n"
-        "        self.model = model\n"
-        "    def generate(self, prompt: str) -> str:\n"
-        "        return f'[ollama:{self.model}] {prompt[:80]}'\n",
-        encoding="utf-8",
+    logger.info(
+        "Prompt engineering assets processed (created=%d, preserved=%d) at %s",
+        created,
+        preserved,
+        ai_dir,
+        extra={"description": description},
     )
-    (ai_dir / "ollama_integration.py").write_text(
-        "from .ollama_client import OllamaClient\n\n"
-        "def generate_with_ollama(prompt: str, model: str = 'llama3.1') -> str:\n"
-        "    return OllamaClient(model).generate(prompt)\n",
-        encoding="utf-8",
+    return (
+        f"Prompt engineering templates and utilities processed "
+        f"({created} created, {preserved} preserved)"
     )
-    (tests_dir / "test_ollama_integration.py").write_text(
-        "from codomyrmex.llm import generate_with_ollama\n\n"
-        "def test_generate_with_ollama():\n"
-        "    out = generate_with_ollama('hello')\n"
-        "    assert 'hello' in out\n",
-        encoding="utf-8",
+
+
+def _ollama_integration_source() -> str:
+    return dedent(
+        '''\
+        """Ollama code-generation wrapper backed by ``codomyrmex.agents.llm_client``."""
+
+        from __future__ import annotations
+
+        from codomyrmex.agents.llm_client import AgentRequest, OllamaClient
+        from codomyrmex.config_management.defaults import DEFAULT_OLLAMA_URL
+
+
+        def generate_with_ollama(
+            prompt: str,
+            model: str = "llama3.1",
+            *,
+            base_url: str = DEFAULT_OLLAMA_URL,
+            timeout: float = 120.0,
+            system: str | None = None,
+        ) -> str:
+            """Generate text via the real loopback-only ``OllamaClient`` HTTP API."""
+            client = OllamaClient(model=model, base_url=base_url)
+            metadata = {"system": system} if system else {}
+            response = client.execute(
+                AgentRequest(prompt=prompt, metadata=metadata, timeout=timeout)
+            )
+            if not response.is_success():
+                raise RuntimeError(response.error or "Ollama request failed")
+            return response.content
+
+
+        __all__ = ["generate_with_ollama"]
+        '''
+    )
+
+
+def _ollama_integration_test_source() -> str:
+    return dedent(
+        '''\
+        """Loopback HTTP tests for generated ``ollama_integration``."""
+
+        from __future__ import annotations
+
+        import http.server
+        import json
+        import threading
+
+        import pytest
+
+        from codomyrmex.agents.ai_code_editing.ollama_integration import (
+            generate_with_ollama,
+        )
+
+
+        def test_generate_with_ollama_returns_server_response() -> None:
+            received: list[dict[str, object]] = []
+
+            class _ChatHandler(http.server.BaseHTTPRequestHandler):
+                def do_POST(self) -> None:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                    received.append(payload)
+                    body = json.dumps(
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "computed-server-answer",
+                            },
+                            "done": True,
+                        }
+                    ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+                def log_message(self, format: str, *args: object) -> None:
+                    return None
+
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ChatHandler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                base_url = f"http://127.0.0.1:{server.server_port}"
+                output = generate_with_ollama(
+                    "hello",
+                    model="test-model",
+                    base_url=base_url,
+                    timeout=5.0,
+                )
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5.0)
+
+            assert output == "computed-server-answer"
+            assert "hello" not in output
+            assert received == [
+                {
+                    "model": "test-model",
+                    "messages": [{"role": "user", "content": "hello"}],
+                    "stream": False,
+                }
+            ]
+
+
+        def test_generate_with_ollama_rejects_non_loopback_url() -> None:
+            with pytest.raises(ValueError, match="localhost address"):
+                generate_with_ollama("hello", base_url="http://example.com:11434")
+        '''
+    )
+
+
+def ollama_module(
+    *,
+    prompt: str,
+    description: str,
+    project_root: Path | str | None = None,
+) -> str:
+    """Generate a real Ollama integration wrapper and loopback HTTP test."""
+    checkout_root = _resolve_checkout_root(project_root)
+    ai_dir = checkout_root / "src" / "codomyrmex" / "agents" / "ai_code_editing"
+    test_path = (
+        checkout_root
+        / "tests"
+        / "unit"
+        / "agents"
+        / "ai_code_editing"
+        / "test_ollama_integration.py"
+    )
+
+    written, unchanged = _write_generated_files(
+        {
+            ai_dir / "ollama_integration.py": _ollama_integration_source(),
+            test_path: _ollama_integration_test_source(),
+        }
     )
 
     logger.info(
-        "Ollama integration scaffold written", extra={"description": description}
+        "Ollama integration files synced (written=%d, unchanged=%d) under %s",
+        len(written),
+        len(unchanged),
+        checkout_root,
+        extra={"description": description},
     )
-    return "Ollama integration scaffold created"
+    if written:
+        return f"Ollama integration created ({len(written)} files written)"
+    return "Ollama integration already up to date"
