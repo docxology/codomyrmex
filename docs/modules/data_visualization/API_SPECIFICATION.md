@@ -285,14 +285,15 @@ The module now includes specialized functions for visualizing Git repositories a
 
 ### Function: `create_git_tree_png()`
 
-- **Description**: Creates a PNG visualization of Git branch tree structure.
-- **Path**: `from codomyrmex.data_visualization import create_git_tree_png`
+- **Description**: Creates a PNG visualization of Git branch tree structure. Returns `False` without writing a file when inputs are absent, empty, invalid, inaccessible, or ambiguously combined.
+- **Path**: `from codomyrmex.data_visualization.git.git_visualizer import create_git_tree_png`
 - **Parameters/Arguments**:
-  - `repository_path` (str, optional): Path to Git repository. If None, uses sample data.
-  - `branches` (list of dict, optional): Branch information dictionaries.
-  - `commits` (list of dict, optional): Commit information dictionaries.
-  - `output_path` (str, optional): File path to save PNG. Default: `"git_tree.png"`.
+  - `repository_path` (str | os.PathLike, optional): Path to a Git repository with commit history. Cannot be combined with `branches`, `commits`, or `sample=True`.
+  - `branches` (list of dict, optional): Non-empty branch information dictionaries (each with a non-empty `name`). Required alongside `commits` when not using `repository_path` or `sample=True`.
+  - `commits` (list of dict, optional): Non-empty commit information dictionaries. Required alongside `branches` when not using `repository_path` or `sample=True`.
+  - `output_path` (str | os.PathLike, optional): File path to save PNG. Default: `"git_tree.png"`.
   - `title` (str, optional): Plot title. Default: `"Git Tree Visualization"`.
+  - `sample` (bool, keyword-only, optional): When `True` and no real inputs are supplied, renders a clearly sample-labelled synthetic chart. Default: `False`.
 - **Returns/Response**: Boolean indicating success.
 
 ### Function: `create_git_tree_mermaid()`
