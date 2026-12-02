@@ -120,6 +120,6 @@ These guidelines should be reviewed periodically and updated as the project evol
 ## Navigation Links
 
 - **Parent**: [Project Overview](../README.md)
-- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation package**: [Agent guidance](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/AGENTS.md)
 - **Documentation**: [Reference Guides](../../docs/README.md)
 - **Home**: [Root README](../../../README.md)
