@@ -8,6 +8,7 @@ accessible ways.
 
 # Submodule exports - import first
 import contextlib
+from typing import Any
 
 from codomyrmex.logging_monitoring import get_logger
 
@@ -22,9 +23,12 @@ except ImportError as e:
     logger.debug("Optional terminal_interface submodule 'utils' not available: %s", e)
 
 # Try to import from existing modules, but don't fail if they don't exist
+InteractiveShell: Any = None
 with contextlib.suppress(ImportError):
     from .shells.interactive_shell import InteractiveShell
 
+CommandRunner: Any = None
+TerminalFormatter: Any = None
 with contextlib.suppress(ImportError):
     from .utils.terminal_utils import CommandRunner, TerminalFormatter
 

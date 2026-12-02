@@ -142,7 +142,7 @@ def hermes_build_memory_graph(
             "node_count": len(nodes),
             "edge_count": len(edges),
             "nodes": sorted(nodes),
-            "edges": sorted(edges, key=lambda e: -e["weight"]),
+            "edges": sorted(edges, key=lambda e: -int(e["weight"])),
         }
     except Exception as exc:
         return {"status": "error", "message": str(exc), "nodes": [], "edges": []}

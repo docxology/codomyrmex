@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from typing import Any
 
 from codomyrmex.documents.models.document import Document
 from codomyrmex.logging_monitoring import get_logger
@@ -59,7 +60,7 @@ def search_index(query: str, index: InMemoryIndex) -> list[dict]:
         return []
 
     doc_ids = index.search(terms)
-    results = []
+    results: list[dict[str, Any]] = []
 
     for doc_id in doc_ids:
         doc = index.get_document(doc_id)

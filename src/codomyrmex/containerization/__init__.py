@@ -15,7 +15,7 @@ with contextlib.suppress(ImportError):
 try:
     from . import docker, kubernetes, registry, security
 except ImportError:
-    docker = kubernetes = registry = security = None  # type: ignore
+    docker = kubernetes = registry = security = None
 
 # Try to import from existing modules, but don't fail if they don't exist
 try:

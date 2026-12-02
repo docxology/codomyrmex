@@ -280,7 +280,10 @@ class PersonaRotator:
         if from_id == persona_id:
             # Already active; no rotation needed
             logger.info("Persona %s already active; no rotation", persona_id)
-            return self.manager.active_persona  # type: ignore[return-value]
+            active = self.manager.active_persona
+            if active is None:
+                raise RuntimeError(f"Persona {persona_id} is not active")
+            return active
 
         self.manager.set_active_persona(persona_id)
         record = RotationRecord(from_id=from_id, to_id=persona_id, reason=reason)
@@ -291,7 +294,10 @@ class PersonaRotator:
             persona_id,
             reason or "unspecified",
         )
-        return self.manager.active_persona  # type: ignore[return-value]
+        active = self.manager.active_persona
+        if active is None:
+            raise RuntimeError(f"Persona {persona_id} failed to activate")
+        return active
 
     def rotate_next(self, reason: str = "") -> Persona:
         """Rotate to the next persona in round-robin order.

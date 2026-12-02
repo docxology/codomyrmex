@@ -8,6 +8,7 @@ import ast
 import math
 import operator
 from collections.abc import Callable
+from typing import Any
 
 from codomyrmex.logging_monitoring import get_logger
 from codomyrmex.model_context_protocol.decorators import mcp_tool
@@ -45,7 +46,7 @@ _EXPR_FUNCS: dict[str, Callable[..., object]] = {
     "abs": abs,
     "round": round,
 }
-_BIN_OPS = {
+_BIN_OPS: dict[type[ast.operator], Callable[[Any, Any], Any]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,

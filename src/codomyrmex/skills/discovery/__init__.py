@@ -91,7 +91,7 @@ class SkillMetadata:
 
     def to_json_schema(self) -> dict[str, Any]:
         """Convert to JSON schema format for LLM tool calling."""
-        properties = {}
+        properties: dict[str, dict[str, Any]] = {}
         required = []
 
         for param in self.parameters:

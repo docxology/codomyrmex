@@ -58,7 +58,12 @@ def main():
     # 1. World Model
     print_info("Testing WorldModel...")
     try:
-        model = WorldModel(environment_type="test_lab")
+
+        class ExampleWorldModel(WorldModel):
+            def update(self, perception_data: object) -> None:
+                self.entities.append(perception_data)
+
+        model = ExampleWorldModel(environment_type="test_lab")
         if model.environment_type == "test_lab":
             print_success(f"  WorldModel for '{model.environment_type}' initialized.")
     except Exception as e:

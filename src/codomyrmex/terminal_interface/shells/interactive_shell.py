@@ -9,7 +9,7 @@ structured nest.
 import cmd
 import logging
 from collections.abc import Callable
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from codomyrmex.logging_monitoring import get_logger
 
@@ -79,7 +79,7 @@ Type 'explore' to begin your foraging adventure!
         self.command_history: list[str] = []
 
         # Track session data
-        self.session_data: SessionData = {
+        self.session_data: dict[str, Any] = {
             "commands_run": 0,
             "modules_explored": set(),
             "discoveries_made": [],

@@ -339,7 +339,7 @@ class EventBus:
         with self._lock:
             for sub in self.subscriptions.values():
                 all_patterns.update(sub.event_patterns)
-        return sorted(all_patterns, key=str)  # type: ignore
+        return sorted(all_patterns, key=str)
 
 
 _event_bus = None

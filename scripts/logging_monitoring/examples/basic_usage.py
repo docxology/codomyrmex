@@ -71,7 +71,7 @@ def main():
     # 3. Structured Logging Setup
     print_info("Testing structured logging setup stub...")
     try:
-        if setup_structured_logging:
+        if callable(setup_structured_logging):
             print_success("  setup_logging (structured) handler available.")
     except Exception as e:
         print_error(f"  Structured setup failed: {e}")

@@ -18,7 +18,7 @@ class FPFCombinatoricsAnalysisMixin:
         """
         self.logger.info("Analyzing pattern pairs")
 
-        pairs_analysis = []
+        pairs_analysis: list[dict[str, Any]] = []
         patterns = self.spec.patterns
 
         # Analyze all pairs (limit to first 50 patterns for performance)

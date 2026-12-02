@@ -23,7 +23,6 @@ Example::
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import time
 from typing import TYPE_CHECKING, Any
@@ -33,13 +32,15 @@ if TYPE_CHECKING:
 
     from codomyrmex.agents.core.registry import ToolRegistry
 
-with contextlib.suppress(ImportError):
+try:
     from codomyrmex.agents.core import (
         AgentCapabilities,
         AgentRequest,
         AgentResponse,
         BaseAgent,
     )
+except ImportError:
+    BaseAgent = None
 
 from codomyrmex.ide.antigravity.client import _AntigravityClientMixin
 

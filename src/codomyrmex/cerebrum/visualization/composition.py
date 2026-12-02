@@ -30,16 +30,16 @@ try:
     HAS_MATPLOTLIB = True
 except ImportError:
     HAS_MATPLOTLIB = False
-    plt = Any  # type: ignore
+    plt = Any
 
     class _MockNP:
         def __getattr__(self, name):
             return Any
 
-    np = _MockNP()  # type: ignore
-    Figure = Any  # type: ignore
-    GridSpec = Any  # type: ignore
-    Patch = Any  # type: ignore
+    np = _MockNP()
+    Figure = Any
+    GridSpec: Any = None
+    Patch: Any = None
 
 
 logger = get_logger(__name__)
@@ -275,7 +275,7 @@ class CompositionVisualizer:
         else:
             plt.tight_layout(pad=self.theme.figure.tight_layout_pad)
             return fig
-        return None  # type: ignore
+        return None
 
     def create_pattern_landscape_map(
         self,
@@ -377,7 +377,7 @@ class CompositionVisualizer:
         else:
             plt.tight_layout(pad=self.theme.figure.tight_layout_pad)
             return fig
-        return None  # type: ignore
+        return None
 
     def create_cross_analysis_summary(
         self,
@@ -463,4 +463,4 @@ class CompositionVisualizer:
         else:
             plt.tight_layout(pad=self.theme.figure.tight_layout_pad)
             return fig
-        return None  # type: ignore
+        return None

@@ -11,7 +11,7 @@ Submodules:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 __version__ = "0.1.0"
 
@@ -52,15 +52,18 @@ from .versioning import (
 try:
     from codomyrmex.validation.schemas import Config, Result, ResultStatus
 except ImportError:
-    Result = Any  # type: ignore
-    ResultStatus = Any  # type: ignore
-    Config = Any  # type: ignore
+    Result = Any
+    ResultStatus = Any
+    Config = Any
 
 # Try to import base exception for module error class
-try:
+if TYPE_CHECKING:
     from codomyrmex.exceptions import CodomyrmexError
-except ImportError:
-    CodomyrmexError = Exception  # type: ignore
+else:
+    try:
+        from codomyrmex.exceptions import CodomyrmexError
+    except ImportError:
+        CodomyrmexError = Exception
 
 
 class PromptEngineeringError(CodomyrmexError):

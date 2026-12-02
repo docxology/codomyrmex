@@ -14,7 +14,7 @@ Example:
 
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -109,7 +109,7 @@ class PerformanceLogger:
     @contextmanager
     def time_operation(
         self, operation: str, context: dict[str, Any] | None = None
-    ) -> Iterator[None]:
+    ) -> Generator[None, None, None]:
         """Context manager for timing a code block.
 
         Automatically starts and ends timing around the enclosed code block.

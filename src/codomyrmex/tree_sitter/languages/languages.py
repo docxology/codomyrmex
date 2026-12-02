@@ -20,7 +20,7 @@ class LanguageManager:
     _languages: dict[str, Any] = {}
 
     @classmethod
-    def register_language(cls, lang_name: str, language: Any) -> Any:
+    def register_language(cls, lang_name: str, language: object) -> Any:
         """Register a grammar shipped as a Python package.
 
         Args:
@@ -48,7 +48,8 @@ class LanguageManager:
             library = ctypes.cdll.LoadLibrary(library_path)
             entry_point = getattr(library, f"tree_sitter_{lang_name}")
             entry_point.restype = ctypes.c_void_p
-            lang = _tree_sitter.Language(entry_point())
+            ptr: object = entry_point()
+            lang = _tree_sitter.Language(ptr)
             cls._languages[lang_name] = lang
             return True
         except Exception as e:

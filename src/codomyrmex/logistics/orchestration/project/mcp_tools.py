@@ -35,13 +35,14 @@ except ImportError:
         "CRITICAL: MCP core modules are not installed. Cannot instantiate MCP tools. Zero mock policy enforces crashing instead of mocking."
     )
 
-    def __raise_mcp_error(*args, **kwargs):
-        raise RuntimeError(
-            "MCP tools cannot be utilized without the codomyrmex.model_context_protocol package installed."
-        )
+    class _UnavailableMCPType:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            raise RuntimeError(
+                "MCP tools cannot be utilized without the codomyrmex.model_context_protocol package installed."
+            )
 
-    MCPToolResult = __raise_mcp_error  # type: ignore
-    MCPErrorDetail = __raise_mcp_error  # type: ignore
+    MCPToolResult = _UnavailableMCPType  # type: ignore[assignment,misc]
+    MCPErrorDetail = _UnavailableMCPType  # type: ignore[assignment,misc]
 
 
 from .orchestration_engine import get_orchestration_engine
