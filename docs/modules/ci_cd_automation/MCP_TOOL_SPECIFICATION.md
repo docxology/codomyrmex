@@ -17,7 +17,7 @@ This document defines the Model Context Protocol (MCP) tools exposed by the `ci_
 
 ### `pipeline_list`
 
-**Description**: List operator-registered CI/CD pipelines from `CODOMYRMEX_MCP_PIPELINE_REGISTRY` and report whether each ID is explicitly authorized for non-dry-run execution via `CODOMYRMEX_MCP_ALLOWED_PIPELINES`. Does not accept caller-supplied filesystem paths or return host file paths.
+**Description**: List operator-registered CI/CD pipelines from `CODOMYRMEX_MCP_PIPELINE_REGISTRY` and report whether each ID is explicitly authorized for non-dry-run execution via `CODOMYRMEX_MCP_ALLOWED_PIPELINES`. Does not accept caller-supplied filesystem paths or include `config_path` fields.
 **Category**: `ci_cd_automation`
 
 **Parameters**: None
@@ -69,6 +69,7 @@ This document defines the Model Context Protocol (MCP) tools exposed by the `ci_
 
 - **Auto-discovered**: Yes (via `@mcp_tool` in `mcp_tools.py`)
 - **Operator environment controls**: `CODOMYRMEX_MCP_PIPELINE_REGISTRY` (absolute non-symlink JSON `{pipeline_id: abs_config_path}`), `CODOMYRMEX_MCP_ALLOWED_PIPELINES` (comma-separated exact pipeline IDs authorized for `dry_run=False`), `CODOMYRMEX_MCP_PIPELINE_WORKSPACE` (optional absolute non-symlink directory for persisted metrics/execution)
+- **Operator boundary & output disclosure**: Keep `CODOMYRMEX_MCP_PIPELINE_REGISTRY`, registered pipeline configs, and all parent directories operator-owned, read-only to the MCP process, and outside MCP-writable workspaces (`O_NOFOLLOW` protects only the final component; files inside `CODOMYRMEX_MCP_PIPELINE_WORKSPACE` are rejected with `PIPELINE_POLICY_INVALID`). Unexpected internal exceptions return generic messages and omit `config_path`/`workspace_dir`, while authorized `pipeline_run` calls expose registered pipeline `job.output`/`job.error` (and validation messages) and `build_status` exposes persisted `recent_failures` messages.
 - **Dependencies**: `PipelineManager`, `validate_pipeline_config`, `monitor_pipeline_health`
 - For trusted local Python API details (including arbitrary `config_path` execution), see `README.md`, `SECURITY.md`, and `API_SPECIFICATION.md`.
 

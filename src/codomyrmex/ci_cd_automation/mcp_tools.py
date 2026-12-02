@@ -6,6 +6,18 @@ MCP pipeline tools never accept caller-supplied filesystem paths. Arbitrary
 operator-registered pipeline IDs from ``CODOMYRMEX_MCP_PIPELINE_REGISTRY`` and
 denies non-dry-run execution by default unless the exact pipeline ID is
 explicitly enabled in ``CODOMYRMEX_MCP_ALLOWED_PIPELINES``.
+
+Security notes:
+- ``O_NOFOLLOW`` protects only the final path component; operators must keep
+  the registry file, all registered pipeline configs, and all of their parent
+  directories operator-owned, read-only to the MCP process, and strictly
+  outside any MCP-writable workspace. When ``CODOMYRMEX_MCP_PIPELINE_WORKSPACE``
+  is configured, registry and config files residing inside it are refused.
+- MCP responses omit ``config_path`` / ``workspace_dir`` and replace unexpected
+  internal exceptions with generic messages (details are logged server-side).
+  Authorized ``pipeline_run`` calls intentionally return registered pipeline
+  ``job.output`` / ``job.error`` and validation messages, and ``build_status``
+  returns persisted ``recent_failures`` messages.
 """
 
 from __future__ import annotations
@@ -19,7 +31,10 @@ from typing import Any, Final, Literal
 
 import yaml
 
+from codomyrmex.logging_monitoring import get_logger
 from codomyrmex.model_context_protocol.decorators import mcp_tool
+
+logger = get_logger(__name__)
 
 PIPELINE_REGISTRY_ENV: Final = "CODOMYRMEX_MCP_PIPELINE_REGISTRY"
 PIPELINE_EXECUTION_ALLOWLIST_ENV: Final = "CODOMYRMEX_MCP_ALLOWED_PIPELINES"
@@ -166,7 +181,14 @@ def _load_operator_registry(*, required: bool) -> tuple[bool, dict[str, Path]]:
     if "\x00" in stripped:
         raise PipelineMCPPolicyError("PIPELINE_POLICY_INVALID")
 
+    workspace = _resolve_operator_workspace()
+    resolved_workspace = workspace.resolve() if workspace is not None else None
+
     registry_path = Path(stripped)
+    if resolved_workspace is not None and registry_path.resolve().is_relative_to(
+        resolved_workspace
+    ):
+        raise PipelineMCPPolicyError("PIPELINE_POLICY_INVALID")
     text = _read_regular_file_text(registry_path, max_bytes=MAX_REGISTRY_BYTES)
     parsed = _parse_json_no_duplicate_keys(text)
     if not isinstance(parsed, dict):
@@ -188,6 +210,10 @@ def _load_operator_registry(*, required: bool) -> tuple[bool, dict[str, Path]]:
             or target.is_symlink()
             or target.suffix.lower() not in _ALLOWED_CONFIG_SUFFIXES
             or not target.is_file()
+        ):
+            raise PipelineMCPPolicyError("PIPELINE_POLICY_INVALID")
+        if resolved_workspace is not None and target.resolve().is_relative_to(
+            resolved_workspace
         ):
             raise PipelineMCPPolicyError("PIPELINE_POLICY_INVALID")
         registry[pipeline_id] = target
@@ -213,9 +239,15 @@ def _resolve_operator_workspace() -> Path | None:
 def _load_config_data(path: Path) -> Any:
     """Load a validated operator-registered YAML or JSON pipeline config."""
     text = _read_regular_file_text(path, max_bytes=MAX_CONFIG_BYTES)
-    if path.suffix.lower() in {".yaml", ".yml"}:
-        return yaml.safe_load(text)
-    return json.loads(text)
+    try:
+        if path.suffix.lower() in {".yaml", ".yml"}:
+            return yaml.safe_load(text)
+        return json.loads(text)
+    except (json.JSONDecodeError, yaml.YAMLError) as exc:
+        raise PipelineMCPPolicyError(
+            "PIPELINE_POLICY_INVALID",
+            "Registered pipeline configuration could not be parsed",
+        ) from exc
 
 
 @mcp_tool(category="ci_cd_automation")
@@ -225,7 +257,7 @@ def pipeline_list() -> dict[str, Any]:
     Reads pipeline registrations from ``CODOMYRMEX_MCP_PIPELINE_REGISTRY`` and
     marks which IDs are explicitly authorized for execution via
     ``CODOMYRMEX_MCP_ALLOWED_PIPELINES``. Does not accept caller-supplied
-    filesystem paths or disclose host file paths.
+    filesystem paths or return ``config_path`` fields.
 
     Returns:
         Dictionary with status, registry_configured, count, and pipelines.
@@ -283,8 +315,12 @@ def pipeline_list() -> dict[str, Any]:
             "error_code": exc.code,
             "message": str(exc),
         }
-    except Exception as exc:
-        return {"status": "error", "message": str(exc)}
+    except Exception:
+        logger.exception("Unexpected error in MCP pipeline_list")
+        return {
+            "status": "error",
+            "message": "Internal error while listing registered pipelines",
+        }
 
 
 @mcp_tool(
@@ -441,8 +477,14 @@ def pipeline_run(
             "error_code": exc.code,
             "message": str(exc),
         }
-    except Exception as exc:
-        return {"status": "error", "pipeline": pipeline_name, "message": str(exc)}
+    except Exception:
+        logger.exception("Unexpected error in MCP pipeline_run for %r", pipeline_name)
+        return {
+            "status": "error",
+            "dry_run": dry_run,
+            "pipeline": pipeline_name,
+            "message": "Internal error while processing pipeline request",
+        }
 
 
 @mcp_tool(category="ci_cd_automation")
@@ -487,5 +529,10 @@ def build_status(
             "error_code": exc.code,
             "message": str(exc),
         }
-    except Exception as exc:
-        return {"status": "error", "pipeline": pipeline_name, "message": str(exc)}
+    except Exception:
+        logger.exception("Unexpected error in MCP build_status for %r", pipeline_name)
+        return {
+            "status": "error",
+            "pipeline": pipeline_name,
+            "message": "Internal error while retrieving pipeline status",
+        }

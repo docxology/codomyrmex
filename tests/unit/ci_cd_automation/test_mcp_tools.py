@@ -370,24 +370,29 @@ class TestPipelineRunSecurityAndExecution:
     def test_authorized_execution_runs_registered_pipeline_and_reports_failures(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        ok_marker = tmp_path / "ok.txt"
-        fail_marker = tmp_path / "fail.txt"
+        operator_dir = tmp_path / "operator"
+        workspace_dir = tmp_path / "workspace"
+        operator_dir.mkdir()
+        workspace_dir.mkdir()
+
+        ok_marker = workspace_dir / "ok.txt"
+        fail_marker = workspace_dir / "fail.txt"
         ok_cfg = _write_yaml(
-            tmp_path / "ok.yaml",
+            operator_dir / "ok.yaml",
             _marker_pipeline_config("ok-pipe", ok_marker, payload="ran-ok"),
         )
         fail_cfg = _write_json(
-            tmp_path / "fail.json",
+            operator_dir / "fail.json",
             _marker_pipeline_config(
                 "fail-pipe", fail_marker, payload="ran-fail", fail=True
             ),
         )
         mismatch_cfg = _write_yaml(
-            tmp_path / "mismatch.yaml",
-            _marker_pipeline_config("other-name", tmp_path / "m.txt"),
+            operator_dir / "mismatch.yaml",
+            _marker_pipeline_config("other-name", workspace_dir / "m.txt"),
         )
         reg = _write_registry(
-            tmp_path / "registry.json",
+            operator_dir / "registry.json",
             {
                 "ok-pipe": str(ok_cfg),
                 "fail-pipe": str(fail_cfg),
@@ -398,7 +403,7 @@ class TestPipelineRunSecurityAndExecution:
         monkeypatch.setenv(
             PIPELINE_EXECUTION_ALLOWLIST_ENV, " ok-pipe , fail-pipe , mismatch-pipe "
         )
-        monkeypatch.setenv(PIPELINE_WORKSPACE_ENV, str(tmp_path))
+        monkeypatch.setenv(PIPELINE_WORKSPACE_ENV, str(workspace_dir))
 
         ok_res = pipeline_run("ok-pipe", dry_run=False)
         assert ok_res["status"] == "success"
@@ -406,7 +411,7 @@ class TestPipelineRunSecurityAndExecution:
         assert ok_res["pipeline"] == "ok-pipe"
         assert ok_res["pipeline_status"] == "success"
         assert "config_path" not in ok_res
-        assert str(tmp_path) not in json.dumps(ok_res)
+        assert str(operator_dir) not in json.dumps(ok_res)
         assert ok_marker.read_text(encoding="utf-8") == "ran-ok"
 
         fail_res = pipeline_run("fail-pipe", dry_run=False)
@@ -414,12 +419,83 @@ class TestPipelineRunSecurityAndExecution:
         assert fail_res["pipeline_status"] == "failure"
         assert "fail-pipe" in fail_res["message"]
         assert "config_path" not in fail_res
+        assert str(operator_dir) not in json.dumps(fail_res)
         assert fail_marker.read_text(encoding="utf-8") == "ran-fail"
 
         mismatch_res = pipeline_run("mismatch-pipe", dry_run=False)
         assert mismatch_res["status"] == "error"
         assert mismatch_res["valid"] is False
         assert any("does not match" in err for err in mismatch_res["errors"])
+
+    def test_rejects_registry_or_config_inside_configured_workspace(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        operator_dir = tmp_path / "operator"
+        workspace_dir = tmp_path / "workspace"
+        operator_dir.mkdir()
+        workspace_dir.mkdir()
+        marker = workspace_dir / "should_not_run.txt"
+
+        # Case 1: registry file itself inside workspace_dir -> refused.
+        op_cfg = _write_yaml(
+            operator_dir / "build.yaml",
+            _marker_pipeline_config("build", marker),
+        )
+        ws_reg = _write_registry(
+            workspace_dir / "registry.json", {"build": str(op_cfg)}
+        )
+        monkeypatch.setenv(PIPELINE_WORKSPACE_ENV, str(workspace_dir))
+        monkeypatch.setenv(PIPELINE_REGISTRY_ENV, str(ws_reg))
+        monkeypatch.setenv(PIPELINE_EXECUTION_ALLOWLIST_ENV, "build")
+
+        assert pipeline_list()["error_code"] == "PIPELINE_POLICY_INVALID"
+        res_ws_reg = pipeline_run("build", dry_run=False)
+        assert res_ws_reg["status"] == "error"
+        assert res_ws_reg["error_code"] == "PIPELINE_POLICY_INVALID"
+
+        # Case 2: operator registry points to config file inside workspace_dir -> refused.
+        ws_cfg = _write_yaml(
+            workspace_dir / "build.yaml",
+            _marker_pipeline_config("build", marker),
+        )
+        op_reg = _write_registry(operator_dir / "registry.json", {"build": str(ws_cfg)})
+        monkeypatch.setenv(PIPELINE_REGISTRY_ENV, str(op_reg))
+
+        assert pipeline_list()["error_code"] == "PIPELINE_POLICY_INVALID"
+        res_ws_cfg = pipeline_run("build", dry_run=False)
+        assert res_ws_cfg["status"] == "error"
+        assert res_ws_cfg["error_code"] == "PIPELINE_POLICY_INVALID"
+        assert not marker.exists()
+
+    def test_corrupt_registered_config_and_unexpected_errors_do_not_leak_host_paths(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        operator_dir = tmp_path / "operator_secret_dir"
+        workspace_dir = tmp_path / "workspace_secret_dir"
+        operator_dir.mkdir()
+        workspace_dir.mkdir()
+
+        # Corrupt YAML registered by operator fails closed without disclosing path.
+        corrupt_cfg = operator_dir / "corrupt.yaml"
+        corrupt_cfg.write_text("name: [unterminated\n", encoding="utf-8")
+        reg = _write_registry(
+            operator_dir / "registry.json", {"corrupt": str(corrupt_cfg)}
+        )
+        monkeypatch.setenv(PIPELINE_REGISTRY_ENV, str(reg))
+        monkeypatch.setenv(PIPELINE_WORKSPACE_ENV, str(workspace_dir))
+
+        res_corrupt = pipeline_run("corrupt", dry_run=True)
+        assert res_corrupt["status"] == "error"
+        assert res_corrupt["error_code"] == "PIPELINE_POLICY_INVALID"
+        assert str(operator_dir) not in json.dumps(res_corrupt)
+
+        # Regular file occupying pipeline_metrics/ triggers internal OSError in build_status;
+        # MCP response must return a generic message without raw host paths.
+        (workspace_dir / "pipeline_metrics").write_text("not-a-dir", encoding="utf-8")
+        res_status = build_status("build")
+        assert res_status["status"] == "error"
+        assert str(workspace_dir) not in json.dumps(res_status)
+        assert "internal error" in res_status["message"].lower()
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
