@@ -39,7 +39,7 @@ MONKEYPATCH_SETATTR_BASELINE: dict[str, int] = {
     "tests/integration/hermes/test_gateway_workflow_loop.py": 1,
     "tests/integration/hermes/test_rotation.py": 3,
     "tests/unit/agentic_memory/test_cognilayer_bridge.py": 6,
-    "tests/unit/agents/hermes/test_mcp_tools.py": 6,
+    "tests/unit/agents/hermes/test_mcp_tools.py": 4,
     "tests/unit/agents/hermes/test_new_client_methods.py": 3,
     "tests/unit/agents/hermes/test_provider_router.py": 2,
     "tests/unit/agents/pai/test_pai_webhook_hardening.py": 1,
