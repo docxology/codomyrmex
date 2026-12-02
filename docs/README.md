@@ -1,10 +1,13 @@
 # Codomyrmex Documentation
 
-**Version**: v1.3.0 | **Status**: Active | **Last Updated**: March 2026
+**Version**: v1.3.1 | **Status**: Active | **Last Updated**: December 2026
 
 ## Overview
 
-Comprehensive documentation for the Codomyrmex modular coding workspace — a production-grade ecosystem with **130 top-level modules**, **627** production `@mcp_tool` decorators (see [reference/inventory.md](reference/inventory.md)), and **39 agent packages** under `src/codomyrmex/agents/` (see [agents/](agents/)).
+Comprehensive documentation for the Codomyrmex modular coding workspace. The
+[repository inventory](reference/inventory.md#current-values) gives the current
+top-level module, production decorator, and agent package counts. See the
+[agent package guides](agents/README.md) for individual integrations.
 
 The [dependency-ordering verification note](verification/README.md) uses only the graph utility and a fictional publishing checklist.
 
