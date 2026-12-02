@@ -358,13 +358,19 @@ def visualize_git_repository(
 
 
 def create_git_tree_png(
-    repository_path: str | None = None,
+    repository_path: str | os.PathLike[str] | None = None,
     branches: list[dict[str, Any]] | None = None,
     commits: list[dict[str, Any]] | None = None,
-    output_path: str = "git_tree.png",
+    output_path: str | os.PathLike[str] = "git_tree.png",
     title: str = "Git Tree Visualization",
+    *,
+    sample: bool = False,
 ) -> bool:
-    """Create a PNG Git tree visualization."""
+    """Create a PNG Git tree visualization.
+
+    Pass ``repository_path``, explicit ``branches`` and ``commits``, or
+    ``sample=True`` to generate a clearly labelled synthetic sample chart.
+    """
     visualizer = GitVisualizer()
     return visualizer.visualize_git_tree_png(
         repository_path=repository_path,
@@ -372,6 +378,7 @@ def create_git_tree_png(
         commits=commits,
         title=title,
         output_path=output_path,
+        sample=sample,
     )
 
 
@@ -415,7 +422,9 @@ if __name__ == "__main__":
         logger.info("Testing with sample data")
 
         success = visualizer.visualize_git_tree_png(
-            title="Sample Git Tree", output_path=str(output_dir / "sample_git_tree.png")
+            title="Sample Git Tree",
+            output_path=str(output_dir / "sample_git_tree.png"),
+            sample=True,
         )
         logger.info("Sample Git tree PNG: %s", "Success" if success else "Failed")
 
@@ -430,6 +439,7 @@ if __name__ == "__main__":
         success = visualizer.visualize_commit_activity_png(
             title="Sample Commit Activity",
             output_path=str(output_dir / "sample_commit_activity.png"),
+            sample=True,
         )
         logger.info("Sample commit activity: %s", "Success" if success else "Failed")
 
