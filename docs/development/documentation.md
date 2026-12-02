@@ -10,16 +10,20 @@ claims must be verified against current source or generated receipts.
 | :--- | :--- |
 | `README.md`, `AGENTS.md`, `SPEC.md` | Repository entry points and governing contracts |
 | `docs/` | Canonical reader-facing guides and MkDocs sources |
-| `src/codomyrmex/<module>/` | Module-local API, MCP, PAI, security, and usage documentation |
-| `docs/modules/<module>/` | Reader-oriented mirrors; refresh only through the reviewed module-doc workflow |
+| [`docs/manuscript/`](../manuscript/README.md) | Authored Pandoc technical-report source, configuration, claim ledger, preamble, and bibliography (excluded from direct MkDocs rendering) |
+| `src/codomyrmex/<module>/` | Module-local API, MCP, PAI, security, and usage documentation (including [`src/codomyrmex/manuscript/`](../../src/codomyrmex/manuscript/README.md), the Python producer for manuscript variables, bibliography checks, and figures, tested under [`tests/unit/manuscript/`](../../tests/unit/manuscript/README.md)) |
+| `docs/modules/<module>/` | Reader-oriented mirrors (for example [`docs/modules/manuscript/`](../modules/manuscript/README.md)); refresh only through the reviewed module-doc workflow |
 | `scripts/documentation/` | Repository maintenance, auditing, and MkDocs hooks |
-| `src/codomyrmex/documentation/` | Distributable documentation package; its Docusaurus project builds the site published by `.github/workflows/documentation.yml` |
-| `output/` and `site/` | Generated receipts and builds; never edit as source |
+| [`src/codomyrmex/documentation/`](../../src/codomyrmex/documentation/README.md) | Distributable documentation package; its Docusaurus project and aggregated module copies (`src/codomyrmex/documentation/docs/modules/`) build the site published to GitHub Pages by [`.github/workflows/documentation.yml`](../../.github/workflows/documentation.yml). Do not edit aggregated copies as independent source |
+| [`docs/verification/`](../verification/README.md) | Separate local dependency-ordering verification fixture for `src/codomyrmex/utils/graph.py` with a fictional publishing checklist and disposable pinned external `docxology/template` proof |
+| `output/` and `site/` | Generated receipts, hydrated manuscript Markdown, variable snapshots/manifests, figures, rendered HTML/PDFs, and MkDocs builds; never edit as source |
 | Git submodules | Upstream-owned worktrees with their own instructions and history |
 
-Raw manuscript sections under `docs/manuscript/` are Pandoc sources.
-They are excluded from direct MkDocs rendering. The publication pipeline
-produces the semantic HTML report consumed by the documentation build.
+Keep the reader site and external manuscript proofs strictly separate:
+
+- **Native reader sites**: `docs/` is validated by `make docs-check` and built strictly by MkDocs (`site/`). The live GitHub Pages site is built from the package-local Docusaurus project under `src/codomyrmex/documentation/` and deployed solely by [`.github/workflows/documentation.yml`](../../.github/workflows/documentation.yml), which is the only workflow holding `pages: write`.
+- **Codomyrmex technical report**: Raw sections under `docs/manuscript/` are Pandoc inputs excluded from direct MkDocs rendering. Hydration uses the pinned `docxology/template` revision declared in `docs/manuscript/config.yaml` when an adjacent clean checkout is available, or explicitly records the strict local fallback in standalone clones. The strict MkDocs hook validates `output/paper.html` and installs it at `site/manuscript/technical-report.html`.
+- **Separate local graph verification proof**: [`docs/verification/README.md`](../verification/README.md) verifies only `src/codomyrmex/utils/graph.py` in an isolated worktree and renders its disposable proof through a separately pinned external `docxology/template` checkout. It is independent of both the native reader site and the Codomyrmex paper.
 
 ## Authoritative validation
 
@@ -29,27 +33,35 @@ Run the locked package target from the repository root:
 make docs-check
 ```
 
-It performs, in order:
+It runs the locked documentation validators and strict MkDocs build, covering:
 
-1. scoped RASP README/AGENTS pair checking;
-2. package-wide README/AGENTS command, skill, and relative-link auditing;
-3. comprehensive repository link validation;
-4. code-reference validation: every `import codomyrmex…` / `from codomyrmex…
-   import …` in a fenced Python block is imported for real
-   (`scripts/documentation/validate_code_references.py`);
-5. MCP tool specification validation: every tool an `MCP_TOOL_SPECIFICATION.md`
+1. package documentation structure validation (`src/codomyrmex/documentation/documentation_website.py validate_docs`);
+2. MCP tool specification validation: every tool an `MCP_TOOL_SPECIFICATION.md`
    documents must be defined by its module's code
    (`scripts/documentation/validate_mcp_tool_specs.py`);
-6. API signature validation: call signatures shown in each module's
+3. API signature validation: call signatures shown in each module's
    `API_SPECIFICATION.md` (and its `docs/modules/` mirror) are compared with
    the real functions (`scripts/documentation/validate_api_signatures.py`);
-7. content-quality and agent-structure validation;
-8. the documentation quality gate and triple-check;
-9. a strict MkDocs build.
+4. scoped RASP README/AGENTS pair checking (`scripts/rasp_gap_report.py --check`);
+5. package-wide README/AGENTS command, skill, and relative-link auditing
+   (`scripts/documentation/audit_readme_agents.py --strict`);
+6. comprehensive repository link validation (`scripts/documentation/validate_links_comprehensive.py`);
+7. code-reference validation: every `import codomyrmex…` / `from codomyrmex…
+   import …` in a fenced Python block is imported for real
+   (`scripts/documentation/validate_code_references.py`);
+8. content-quality, agent-structure, documentation quality gate, and triple-check validation;
+9. a strict MkDocs build (`NO_MKDOCS_2_WARNING=1 uv run --locked --group docs mkdocs build --strict`).
 
-The equivalent `just docs-check` recipe is kept in parity. Validation may write
-receipts beneath `output/` and the MkDocs build beneath `site/`; it does not
-rewrite editorial source files.
+The equivalent `just docs-check` recipe runs the repository validators and strict MkDocs build. Validation may write receipts beneath `output/` and the MkDocs build beneath `site/`; it does not rewrite editorial source files.
+
+To install only the locked `docs` dependency group and run the strict MkDocs build directly (the same locked-group contract used by the non-publishing release workflow [`.github/workflows/docs-deploy.yml`](../../.github/workflows/docs-deploy.yml)):
+
+```bash
+uv sync --locked --no-dev --group docs
+NO_MKDOCS_2_WARNING=1 uv run --locked --no-dev --group docs mkdocs build --strict
+```
+
+Local task shortcuts `make serve-docs`, `just docs-serve`, and `just docs-build` also invoke MkDocs through `uv run --locked --group docs` with `NO_MKDOCS_2_WARNING=1`. In CI, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs `make docs-check` (`uv sync --locked --group docs --all-extras --dev`), [`.github/workflows/docs-deploy.yml`](../../.github/workflows/docs-deploy.yml) runs the non-publishing tag/manual strict MkDocs check with pinned `uv` (`0.13.5`) and `uv sync --locked --no-dev --group docs` (`contents: read` only), and [`.github/workflows/documentation.yml`](../../.github/workflows/documentation.yml) is the sole workflow that builds and publishes the Docusaurus site to GitHub Pages.
 
 Run the manuscript integrity check separately when manuscript inputs or
 publication artifacts change:
@@ -165,15 +177,18 @@ set has been reviewed. It skips configured submodules by default.
 Volatile counts must come from shared producers:
 
 ```bash
-uv run --locked python scripts/doc_inventory.py
-uv run --locked python scripts/doc_inventory.py --pytest
+uv run --locked --all-groups --all-extras python scripts/doc_inventory.py
+uv run --locked --all-groups --all-extras python scripts/doc_inventory.py --manifest --pytest
 uv run --locked python scripts/src_structure_audit.py --json
 ```
 
-Record current definitions and results in
-[`docs/reference/inventory.md`](../reference/inventory.md). Do not copy old MCP
-tool, test, workflow, module, bibliography, or figure totals into unrelated
-glossaries and citation files.
+Record current definitions and dated snapshots in
+[`docs/reference/inventory.md`](../reference/inventory.md). Entry points such as
+[`docs/README.md`](../README.md) and [`docs/index.md`](../index.md) should link
+to that inventory rather than duplicating volatile counts or making unbounded
+production-grade claims, while historical release notes keep their original
+point-in-time figures. Do not copy old MCP tool, test, workflow, module,
+bibliography, or figure totals into unrelated glossaries and citation files.
 
 For technical-report claims, distinguish:
 
@@ -228,7 +243,7 @@ moved or renamed API fails the gate instead of silently rotting in a README.
 Check a single file while editing:
 
 ```bash
-uv run python scripts/documentation/validate_code_references.py --repo-root . docs/path/to/page.md
+uv run --locked --group docs --all-extras python scripts/documentation/validate_code_references.py --repo-root . docs/path/to/page.md
 ```
 
 A block that deliberately shows code which does not exist yet — for example a
@@ -256,7 +271,7 @@ specification does not mention are listed as informational only. Check a single
 specification while editing:
 
 ```bash
-uv run python scripts/documentation/validate_mcp_tool_specs.py --repo-root . src/codomyrmex/cache/MCP_TOOL_SPECIFICATION.md
+uv run --locked --group docs python scripts/documentation/validate_mcp_tool_specs.py --repo-root . src/codomyrmex/cache/MCP_TOOL_SPECIFICATION.md
 ```
 
 Describe Python helpers that are not MCP tools in prose or in a table headed
@@ -288,7 +303,7 @@ modules whose optional dependency is not installed. Check one file while
 editing:
 
 ```bash
-uv run python scripts/documentation/validate_api_signatures.py --repo-root . src/codomyrmex/<module>/API_SPECIFICATION.md
+uv run --locked --group docs --all-extras python scripts/documentation/validate_api_signatures.py --repo-root . src/codomyrmex/<module>/API_SPECIFICATION.md
 ```
 
 Put `<!-- docs-check: skip-signatures -->` on the line directly above a heading
@@ -363,3 +378,7 @@ Review their diffs before retaining changes.
 - [Inventory](../reference/inventory.md)
 - [README/AGENTS hand-pass tracker](../plans/readme_agents_hand_pass.md)
 - [Repository agent contract](../../AGENTS.md)
+- [Environment setup](environment-setup.md)
+- [Authored manuscript guide](../manuscript/README.md)
+- [Manuscript producer module guide](../modules/manuscript/README.md)
+- [Local graph verification](../verification/README.md)
