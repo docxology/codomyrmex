@@ -23,6 +23,6 @@ served through the shared MCP tool registry
 
 ## Navigation
 
-- **Source tools**: [mcp_tools.py](mcp_tools.py)
+- **Source tools**: [mcp_tools.py](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/language_detection/mcp_tools.py)
 - **Module SPEC**: [SPEC.md](SPEC.md)
 - **Docs overview**: [../../../docs/modules/language_detection/README.md](../../../docs/modules/language_detection/README.md)
