@@ -160,6 +160,12 @@ jobs:
 
           # Create modules directory if it doesn't exist
           mkdir -p docs/modules
+          : > docs/source-origins.tsv
+          copy_doc() {
+            local source=$1 destination=$2
+            cp "$source" "$destination"
+            printf '%s\t%s\n' "$destination" "$source" >> docs/source-origins.tsv
+          }
 
           # Copy documentation from each module
           for module_dir in ../*/; do
@@ -177,38 +183,40 @@ jobs:
 
             # Copy main documentation files
             if [[ -f "${module_dir}/README.md" ]]; then
-              cp "${module_dir}/README.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}README.md" "docs/modules/$module_name/README.md"
             fi
 
             if [[ -f "${module_dir}/CHANGELOG.md" ]]; then
-              cp "${module_dir}/CHANGELOG.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}CHANGELOG.md" "docs/modules/$module_name/CHANGELOG.md"
             fi
 
             if [[ -f "${module_dir}/API_SPECIFICATION.md" ]]; then
-              cp "${module_dir}/API_SPECIFICATION.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}API_SPECIFICATION.md" "docs/modules/$module_name/API_SPECIFICATION.md"
             fi
 
             if [[ -f "${module_dir}/MCP_TOOL_SPECIFICATION.md" ]]; then
-              cp "${module_dir}/MCP_TOOL_SPECIFICATION.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}MCP_TOOL_SPECIFICATION.md" "docs/modules/$module_name/MCP_TOOL_SPECIFICATION.md"
             fi
 
             if [[ -f "${module_dir}/USAGE_EXAMPLES.md" ]]; then
-              cp "${module_dir}/USAGE_EXAMPLES.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}USAGE_EXAMPLES.md" "docs/modules/$module_name/USAGE_EXAMPLES.md"
             fi
 
             if [[ -f "${module_dir}/SECURITY.md" ]]; then
-              cp "${module_dir}/SECURITY.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}SECURITY.md" "docs/modules/$module_name/SECURITY.md"
             fi
 
             # Copy docs directory if it exists
             if [[ -d "${module_dir}/docs" ]]; then
-              cp -r "${module_dir}/docs" "docs/modules/$module_name/"
+              cp -r "${module_dir}docs" "docs/modules/$module_name/"
+              printf '%s\t%s\n' "docs/modules/$module_name/docs/" "${module_dir}docs/" \
+                >> docs/source-origins.tsv
             fi
 
             # Copy tests documentation if it exists
             if [[ -d "${module_dir}/tests" ]] && [[ -f "${module_dir}/tests/README.md" ]]; then
               mkdir -p "docs/modules/$module_name/tests"
-              cp "${module_dir}/tests/README.md" "docs/modules/$module_name/tests/"
+              copy_doc "${module_dir}tests/README.md" "docs/modules/$module_name/tests/README.md"
             fi
 
             echo "✅ Completed processing: $module_name"
