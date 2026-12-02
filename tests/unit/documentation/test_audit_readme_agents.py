@@ -189,3 +189,86 @@ def test_reports_are_portable_and_deterministic(tmp_path: Path) -> None:
     assert payload == result
     assert str(tmp_path) not in json_path.read_text(encoding="utf-8")
     assert "# README / AGENTS audit" in markdown_path.read_text(encoding="utf-8")
+
+
+def test_double_terminal_period_ignores_ellipses_and_fenced_code(
+    tmp_path: Path,
+) -> None:
+    repo = _make_repository(tmp_path)
+    (repo / "README.md").write_text(
+        "# Repository\n\n"
+        "Review this code...\n\n"
+        "```python\n"
+        'prompt = "Review this code..."\n'
+        'note = "This sentence ends twice.."\n'
+        "```\n\n"
+        "~~~text\n"
+        "Another double period..\n"
+        "~~~\n",
+        encoding="utf-8",
+    )
+
+    clean_result = audit_repository(repo)
+    assert [
+        finding
+        for finding in clean_result["findings"]
+        if finding["code"] == "double_terminal_period"
+    ] == []
+    assert clean_result["finding_counts"]["warning"] == 0
+
+    (repo / "README.md").write_text(
+        "# Repository\n\nThis sentence ends twice..\n",
+        encoding="utf-8",
+    )
+
+    warn_result = audit_repository(repo)
+    warnings = [
+        finding
+        for finding in warn_result["findings"]
+        if finding["code"] == "double_terminal_period"
+    ]
+    assert len(warnings) == 1
+    assert warnings[0]["line"] == 3
+
+
+def test_external_command_marker_scopes_to_next_fenced_block_only(
+    tmp_path: Path,
+) -> None:
+    repo = _make_repository(tmp_path)
+    (repo / "README.md").write_text(
+        "# Repository\n\n"
+        "<!-- audit: external-command -->\n\n"
+        "```bash\n"
+        "uv run --no-sync python scripts/pipeline/stage_03_render.py\n"
+        "uv run --no-sync python scripts/pipeline/stage_04_validate.py\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    clean_result = audit_repository(repo)
+    assert clean_result["finding_counts"]["error"] == 0
+
+    (repo / "README.md").write_text(
+        "# Repository\n\n"
+        "<!-- audit: external-command -->\n"
+        "```bash\n"
+        "uv run --no-sync python scripts/pipeline/stage_03_render.py\n"
+        "```\n\n"
+        "```bash\n"
+        "python scripts/unmarked_missing.py\n"
+        "```\n\n"
+        "Run `python scripts/inline_missing.py`.\n",
+        encoding="utf-8",
+    )
+
+    result = audit_repository(repo)
+    missing_commands = [
+        finding
+        for finding in result["findings"]
+        if finding["code"] == "missing_python_command"
+    ]
+    assert len(missing_commands) == 2
+    assert {finding["message"] for finding in missing_commands} == {
+        "Documented Python entry point does not exist: scripts/unmarked_missing.py",
+        "Documented Python entry point does not exist: scripts/inline_missing.py",
+    }

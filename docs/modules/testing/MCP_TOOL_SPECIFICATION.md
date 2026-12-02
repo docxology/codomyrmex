@@ -1,16 +1,55 @@
 # Testing - MCP Tool Specification
 
-This document outlines the specification for tools within the Testing module that are intended to be integrated with the Model Context Protocol (MCP).
+This document specifies the Model Context Protocol (MCP) tools defined in [`src/codomyrmex/testing/mcp_tools.py`](../../../src/codomyrmex/testing/mcp_tools.py) via `@mcp_tool(category="testing")`. Registered tool names are namespaced with `codomyrmex.`.
 
-## Current Status: No MCP Tools Defined
+## Tool Summary
 
-The Testing module provides test framework utilities including property-based testing, fuzz testing, fixture management, and test data generation with composable generator strategies (Int, Float, String, List, Dict, OneOf) for internal use by other Codomyrmex modules. These functions are primarily for programmatic integration within the application lifecycle and are not suited for exposure as Model Context Protocol (MCP) tools.
+| Tool | Purpose |
+| :--- | :--- |
+| `testing_generate_data` | Generate synthetic test data using a named strategy |
+| `testing_list_strategies` | List supported test data generator strategy names |
 
-MCP tools are typically designed for discrete, invocable actions or queries that an external agent (like an LLM) would trigger. The internal test framework, fuzzing, and fixture management mechanisms do not fit this paradigm.
+---
 
-If future enhancements to this module introduce features that are appropriate for MCP (e.g., generating test data on demand for a given schema, or running a property test suite and returning structured results), this document will be updated accordingly.
+## `codomyrmex.testing_generate_data`
 
-For details on how to use the testing functionalities within your Python code, please refer to the module's `README.md` and `API_SPECIFICATION.md`.
+Generate a list of synthetic test values using a named pure-Python generator strategy.
+
+### Input
+
+| Parameter | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `strategy_type` | `string` | Yes | — | Strategy identifier: `"int"`, `"float"`, `"string"`, `"list"`, or `"dict"` |
+| `count` | `integer` | No | `10` | Number of values to generate |
+| `config` | `object or null` | No | `null` | Optional generator bounds dictionary (see strategy keys below) |
+
+Supported `config` keys by `strategy_type`:
+
+- `int`: `min_val` (default `0`), `max_val` (default `100`)
+- `float`: `min_val` (default `0.0`), `max_val` (default `1.0`)
+- `string`: `min_length` (default `1`), `max_length` (default `20`)
+- `list`: `min_length` (default `1`), `max_length` (default `5`); elements are generated with `IntGenerator(0, 10)`
+- `dict`: `min_size` (default `1`), `max_size` (default `5`); keys use `StringGenerator(min_length=3, max_length=10)` and values use `IntGenerator(0, 100)`
+
+### Output
+
+Returns a `list` of `count` generated values matching the selected strategy. Raises `ValueError` if `strategy_type` is not one of the supported identifiers.
+
+---
+
+## `codomyrmex.testing_list_strategies`
+
+Return the supported generator strategy identifiers.
+
+### Input
+
+No parameters.
+
+### Output
+
+Returns `list[str]`: `["int", "float", "string", "list", "dict"]`.
+
+For the source specification, see [`src/codomyrmex/testing/MCP_TOOL_SPECIFICATION.md`](../../../src/codomyrmex/testing/MCP_TOOL_SPECIFICATION.md).
 
 ## Navigation Links
 

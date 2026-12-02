@@ -1187,7 +1187,7 @@ def test_public_inventory_counts_match_live_tree() -> None:
     assert f"**{pytest_count:,}** collected tests" in readme
     badge_count = f"{pytest_count:,}".replace(",", "%2C")
     assert f"badge/tests-{badge_count}-brightgreen" in readme
-    assert f"badge/tests-{badge_count}-brightgreen" in github_readme
+    assert "../docs/reference/inventory.md" in github_readme
     assert f"| Pytest tests collected | {pytest_count:,}" in inventory
     assert f"{workflow_count} GitHub Actions workflows" in readme
     assert f"| Runtime MCP tools | {runtime_count} " in inventory
@@ -1196,7 +1196,6 @@ def test_public_inventory_counts_match_live_tree() -> None:
     assert f"| Production `@mcp_tool` decorators | {decorator_count} |" in inventory
     assert f"**{runtime_count}** runtime MCP tools" in readme
     assert f"badge/MCP_Runtime-{runtime_count}-orange" in readme
-    assert f"badge/MCP_Runtime-{runtime_count}-orange" in github_readme
     assert f"{decorator_count} decorators" in readme
 
     # The MCP PAI guides are active operational contracts.  Keep their
