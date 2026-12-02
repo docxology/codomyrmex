@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -25,9 +26,19 @@ class KeyManager:
         """Initialize key manager.
 
         Args:
-            key_dir: Directory for key storage (default: system temp / codomyrmex_keys).
+            key_dir: Directory for key storage. When omitted, uses the
+                ``CODOMYRMEX_KEY_DIR`` environment variable if set and non-empty,
+                otherwise falls back to ``<system temp>/codomyrmex_keys``.
         """
-        self.key_dir = Path(key_dir or Path(tempfile.gettempdir()) / "codomyrmex_keys")
+        if key_dir is not None:
+            self.key_dir = Path(key_dir)
+        else:
+            env_dir = os.environ.get("CODOMYRMEX_KEY_DIR", "").strip()
+            self.key_dir = (
+                Path(env_dir)
+                if env_dir
+                else Path(tempfile.gettempdir()) / "codomyrmex_keys"
+            )
         self.key_dir.mkdir(parents=True, exist_ok=True)
 
     def store_key(self, key_id: str, key: bytes) -> bool:
