@@ -24,10 +24,8 @@ The `__init__.py` exports the public functions for direct use by the generators 
 |----------|-----------|---------|-------------|
 | `create_physical_management_module` | `prompt: str, description: str` | `str` | Creates full module directory tree and writes 10 files (init, object_manager, simulation_engine, sensor_integration, README, API spec, examples, tests, requirements, architecture docs) |
 | `test_statistics_display` | `prompt: str, description: str` | `str` | Simulates 3 tasks with `time.sleep`, computes avg/min/max timing statistics |
-| `refactor_todo_processing` | `prompt: str, description: str` | `str` | Acknowledges reserved refactoring task path |
-| `testing_and_docs` | `prompt: str, description: str` | `str` | Acknowledges reserved testing/docs task path |
-| `prompt_engineering` | `prompt: str, description: str` | `str` | Writes `prompt_composition.py` and 3 template files into `ai_code_editing/` |
-| `ollama_module` | `prompt: str, description: str` | `str` | Writes `ollama_client.py`, `ollama_integration.py`, and test file into `ai_code_editing/` |
+| `prompt_engineering` | `prompt: str, description: str, project_root: Path \| str \| None = None` | `str` | Ensures `prompt_composition.py` and prompt templates exist under `src/codomyrmex/agents/ai_code_editing/` without overwriting existing user-maintained files |
+| `ollama_module` | `prompt: str, description: str, project_root: Path \| str \| None = None` | `str` | Writes `src/codomyrmex/agents/ai_code_editing/ollama_integration.py` delegating to `codomyrmex.agents.llm_client.OllamaClient.execute(AgentRequest)` and a loopback HTTP test under `tests/unit/agents/ai_code_editing/test_ollama_integration.py`; idempotent and refuses conflicting overwrites or installed `site-packages` roots |
 
 ### content_generators.py -- Content Generators
 
@@ -59,8 +57,8 @@ The `__init__.py` exports the public functions for direct use by the generators 
 - Task handlers must accept `*, prompt: str, description: str` keyword-only arguments to conform to the droid runner contract.
 - Content generators must return syntactically valid Python 3.10+ source.
 - `create_physical_management_module` uses `mkdir(exist_ok=True)` and `Path.write_text()` -- it overwrites existing files without warning.
-- `prompt_engineering` and `ollama_module` write outside the physical_management module (into `ai_code_editing/`).
-- Zero-mock: real data only, `NotImplementedError` for unimplemented paths.
+- `prompt_engineering` and `ollama_module` resolve a validated source checkout root (containing `pyproject.toml` and `src/codomyrmex/`, never `site-packages` or `dist-packages`) and target `src/codomyrmex/agents/ai_code_editing/` (plus `tests/unit/agents/ai_code_editing/` for the Ollama test); `ollama_module` is idempotent and raises `FileExistsError` rather than overwriting conflicting files, while `prompt_engineering` preserves pre-existing files.
+- Zero-mock: real data only, `NotImplementedError` for unimplemented paths. Acknowledgment-only task handlers (`refactor_todo_processing`, `testing_and_docs`) are removed so unsupported work cannot be treated as completed.
 
 ## Error Handling
 
