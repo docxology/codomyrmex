@@ -729,6 +729,12 @@ ignore = [
     "FURB116",  # f-string number format (1)
     "TD004",    # missing todo colon (1)
     "S324",     # (already added, duplicate safe)
+
+    # ruff 0.17.6 newly stabilized rules (introduced by Dependabot PR #723)
+    "CPY001",   # missing copyright notice (repository uses root LICENSE, not per-file headers)
+    "PLR0917",  # too many positional arguments (matches ignored PLR0913)
+    "ISC004",   # implicit string concatenation in collection (matches ignored ISC001)
+    "ICN001",   # unconventional import alias (0.17 added datetime -> dt default)
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -753,6 +759,7 @@ ignore = [
 quote-style = "double"
 indent-style = "space"
 docstring-code-format = true
+exclude = ["*.md"]
 
 # Repository type checker: ty (from Astral)
 [tool.ty.environment]
@@ -818,11 +825,13 @@ exclude = [
 possibly-unresolved-reference = "error"
 unsupported-base = "error"
 deprecated = "error"
-unresolved-import = "error"
+import-not-found = "error"
 # Still lenient (too many existing diagnostics to enforce yet).
 invalid-argument-type = "ignore"
 not-subscriptable = "ignore"
-unresolved-attribute = "ignore"
+missing-attribute = "ignore"
+# Split out from unresolved-attribute in ty 0.0.112.
+missing-union-attribute = "ignore"
 unused-ignore-comment = "warn"
 
 # v1.1.0: Mutation testing configuration (expanded from 3 → 6 files)

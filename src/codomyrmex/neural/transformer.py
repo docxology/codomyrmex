@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from .attention import MultiHeadAttention
 from .layers import Embedding, FeedForward, LayerNorm, PositionalEncoding
@@ -95,6 +95,15 @@ class TransformerEncoder:
         return self.forward(x, mask)
 
 
+class _DecoderLayer(TypedDict):
+    self_attn: MultiHeadAttention
+    cross_attn: MultiHeadAttention
+    ffn: FeedForward
+    ln1: LayerNorm
+    ln2: LayerNorm
+    ln3: LayerNorm
+
+
 class TransformerDecoder:
     """Transformer decoder with masked self-attention and cross-attention to encoder output.
 
@@ -106,7 +115,7 @@ class TransformerDecoder:
     """
 
     def __init__(self, n_layers: int, d_model: int, n_heads: int, d_ff: int):
-        self.layers = []
+        self.layers: list[_DecoderLayer] = []
         for _ in range(n_layers):
             self.layers.append(
                 {

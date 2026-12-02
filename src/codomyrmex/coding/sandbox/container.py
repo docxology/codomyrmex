@@ -179,7 +179,7 @@ def run_code_in_docker(
             if stdin_file
             else contextlib.nullcontext()
         ) as _stdin_fh:
-            process = subprocess.Popen(  # type: ignore
+            process: subprocess.Popen[str] = subprocess.Popen(  # type: ignore
                 docker_cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

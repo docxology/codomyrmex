@@ -4,6 +4,8 @@ Unit tests for Coda.io CloudClient implementation.
 Uses strictly zero-stub tests with the Stub class.
 """
 
+from typing import Any, cast
+
 import pytest
 from _stubs import Stub
 
@@ -19,12 +21,13 @@ class TestCodaCloudClient:
         """Create a CodaClient with stubbed requests session."""
         # We don't import Session because we're using Stub
         client = CodaClient(api_token="test-token")
-        client.session = Stub()
+        stub_session = Stub()
         # Initialize session headers to avoid dict() conversion error
-        client.session.headers = {
+        stub_session.headers = {
             "Authorization": "Bearer test-token",
             "Content-Type": "application/json",
         }
+        cast("Any", client).session = stub_session
         return client
 
     def test_coda_list_resources(self, client):

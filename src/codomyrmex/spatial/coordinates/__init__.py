@@ -278,7 +278,7 @@ class Matrix4x4:
 
     def __mul__(self, other: "Matrix4x4") -> "Matrix4x4":
         """Matrix multiplication."""
-        result = [[0] * 4 for _ in range(4)]
+        result: list[list[float]] = [[0.0] * 4 for _ in range(4)]
 
         for i in range(4):
             for j in range(4):

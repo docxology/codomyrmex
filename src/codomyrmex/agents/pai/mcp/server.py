@@ -333,7 +333,7 @@ def get_skill_manifest() -> dict[str, Any]:
         Dictionary with skill metadata, tools, workflows, and knowledge scope.
     """
     # Start with static schema
-    static_tools = []
+    static_tools: list[dict[str, Any]] = []
     for t in TOOL_DEFINITIONS:
         tname = t[0]
         cat = tname.split(".")[1] if "." in tname else "general"
@@ -350,7 +350,7 @@ def get_skill_manifest() -> dict[str, Any]:
 
     # Merge dynamic tools
     dynamic_list = discover_dynamic_tools()
-    dynamic_tools = []
+    dynamic_tools: list[dict[str, Any]] = []
     for t in dynamic_list:
         name, description, handler, input_schema = t
         # Extract category from @mcp_tool metadata on the handler

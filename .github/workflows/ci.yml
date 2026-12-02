@@ -325,14 +325,102 @@ jobs:
           uv run python scripts/validate_manuscript_contract.py
           uv run python scripts/generate_manuscript_figures.py
           uv run --locked --group docs python scripts/compile_manuscript.py --check --skip-generate
-          uv run python scripts/validate_manuscript_integrity.py
+          mkdir -p output/validation
+          uv run python scripts/validate_manuscript_integrity.py --write-bibliography-audit \
+            > output/validation/offline-manuscript-integrity.json
+          cat output/validation/offline-manuscript-integrity.json
           uv run pytest -q \
             tests/unit/manuscript/test_integrity.py \
             tests/unit/manuscript/test_variable_contract.py
-          test -s output/data/manuscript_variable_manifest.json
-          test -s output/figures/figure_registry.json
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
 
-      - name: Upload offline research artifacts
+          root = Path(".")
+          required_files = [
+              "output/research/colony_kernel_offline.json",
+              "output/data/colony_kernel_coverage.json",
+              "output/data/colony_kernel_replay.json",
+              "output/data/bibliography_audit.json",
+              "output/data/manuscript_variables.json",
+              "output/data/manuscript_variable_manifest.json",
+              "output/data/manuscript_variable_registry.json",
+              "output/figures/figure_registry.json",
+              "output/manuscript/config.yaml",
+              "output/manuscript/references.bib",
+              "output/manuscript/preamble.md",
+              "output/validation/offline-manuscript-integrity.json",
+          ]
+          missing = [
+              rel
+              for rel in required_files
+              if not (root / rel).is_file() or (root / rel).stat().st_size == 0
+          ]
+
+          source_sections = sorted(
+              path.name for path in (root / "docs/manuscript").glob("[0-9]*.md")
+          )
+          if not source_sections:
+              missing.append("docs/manuscript/[0-9]*.md")
+          for name in source_sections:
+              candidate = root / "output/manuscript" / name
+              if not candidate.is_file() or candidate.stat().st_size == 0:
+                  missing.append(f"output/manuscript/{name}")
+
+          registry_path = root / "output/figures/figure_registry.json"
+          if registry_path.is_file() and registry_path.stat().st_size > 0:
+              registry = json.loads(registry_path.read_text(encoding="utf-8"))
+              figures = registry.get("figures", [])
+              if not isinstance(figures, list) or not figures:
+                  missing.append("output/figures/figure_registry.json#figures")
+              else:
+                  for entry in figures:
+                      filename = str(entry.get("filename", ""))
+                      candidate = root / "output/figures" / filename
+                      if (
+                          not filename
+                          or not candidate.is_file()
+                          or candidate.stat().st_size == 0
+                      ):
+                          missing.append(f"output/figures/{filename}")
+
+          integrity_path = root / "output/validation/offline-manuscript-integrity.json"
+          if integrity_path.is_file() and integrity_path.stat().st_size > 0:
+              receipt = json.loads(integrity_path.read_text(encoding="utf-8"))
+              if receipt.get("status") != "valid":
+                  missing.append("output/validation/offline-manuscript-integrity.json#status!=valid")
+
+          if missing:
+              raise SystemExit(
+                  "Missing or invalid required manuscript rerender inputs:\n"
+                  + "\n".join(f"- {item}" for item in missing)
+              )
+          PY
+
+      - name: Upload verified manuscript rerender inputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
+        if: success()
+        with:
+          name: manuscript-rerender-inputs
+          path: |
+            output/research/colony_kernel_offline.json
+            output/data/colony_kernel_coverage.json
+            output/data/colony_kernel_replay.json
+            output/data/bibliography_audit.json
+            output/data/manuscript_variables.json
+            output/data/manuscript_variable_manifest.json
+            output/data/manuscript_variable_registry.json
+            output/manuscript/[0-9]*.md
+            output/manuscript/preamble.md
+            output/manuscript/config.yaml
+            output/manuscript/*.bib
+            output/figures/figure_registry.json
+            output/figures/*.png
+            output/validation/offline-manuscript-integrity.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload offline research diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         if: always()
         with:
@@ -341,6 +429,9 @@ jobs:
             output/research/**
             output/data/manuscript_variable_manifest.json
             output/figures/figure_registry.json
+            output/validation/offline-manuscript-integrity.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   test-matrix:
     # Cross-platform / cross-version confirmation, on push to main and on

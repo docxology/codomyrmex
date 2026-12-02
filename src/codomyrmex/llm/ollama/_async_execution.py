@@ -386,9 +386,9 @@ class OllamaAsyncExecutionMixin:
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         # Handle any exceptions
-        final_results = []
+        final_results: list[ModelExecutionResult] = []
         for i, result in enumerate(results):
-            if isinstance(result, Exception):
+            if isinstance(result, BaseException):
                 final_results.append(
                     ModelExecutionResult(
                         model_name=model_name,

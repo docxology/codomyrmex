@@ -8,6 +8,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Kubernetes rolling rollback target binding and verification
+
+- Bind Kubernetes rolling rollback targets in `ci_cd_automation.deployment_orchestrator` to the deployment's resolved resource kind, namespace, and target name, matching historical versions by explicit image/revision metadata before executing a rollback.
+- Pin rollbacks with explicit `--to-revision` (and `--revision` where supported) rather than rolling back to an unspecified previous revision, and fail closed when revision discovery, rollout status, or post-rollback version verification cannot confirm the target state.
+
+### Hermes dispatch enforcement and stub fallback removal
+
+- Enforce configured dispatch profiles and propagate dispatch and provider errors in `agents.hermes._dispatch` and `agents.hermes.mcp_tools_pkg.execution` instead of falling back to stub delegation results.
+
+### Droid Ollama generator, checkout-root resolution, and queue retention
+
+- Replace the fake Ollama generator in `agents.droid.generators.physical_generators.tasks` with a real loopback Ollama HTTP client, and validate checkout-root resolution before acting on repository paths.
+- Remove acknowledgment-only handlers from `agents.droid.run_todo_droid` and preserve positional queue retention when tasks are processed or deferred.
+
+### Coding red-phase test scaffolds and non-converging review loop
+
+- Generate explicitly failing `pytest.fail(...)` red-phase test scaffolds in `coding.test_generator` instead of tautological passing stubs.
+- Prevent `agents.specialized.review_loop.ReviewLoop` from approving or converging without real verification execution.
+
+### Explicit sample mode for Git PNG charts
+
+- Separate synthetic sample rendering in `data_visualization.git` (`_charts.py` and `git_visualizer.py`) behind an explicit `sample=True` opt-in so real repository chart functions no longer silently emit sample PNG output when repository data is missing.
+
+### CI/CD pipeline monitoring, wallet key isolation, and CI/docs gates
+
+- Track real persisted execution state in `ci_cd_automation.PipelineMonitor` and harden the `ci_cd_automation` MCP tools (`pipeline_list`, `pipeline_run`, `build_status`) to exclude caller-supplied paths, default-deny non-dry-run MCP execution, resolve only operator-registered pipeline IDs (`CODOMYRMEX_MCP_PIPELINE_REGISTRY` + `CODOMYRMEX_MCP_ALLOWED_PIPELINES`), and map reviewed policy refusals to `ACCESS_DENIED`.
+- Add a `CODOMYRMEX_KEY_DIR` environment override to `KeyManager` and isolate zero-mock wallet tests against temporary key directories.
+- Retain verified offline manuscript rerender-input artifacts and receipts in `.github/workflows/ci.yml`, split GitHub Pages artifact upload and deployment with an honest `documentation-status` gate, pin the MkDocs workflow lockfile in `.github/workflows/docs-deploy.yml`, and fix README/AGENTS audit false positives.
+- Align `MCP_TOOL_SPECIFICATION.md` mirrors in `src/codomyrmex/` and `docs/modules/` for `testing`, `documentation`, and `git_operations` with the actual `@mcp_tool`-decorated definitions in source.
+
 ### Tests cannot reach a repository or uv project above their temp dirs
 
 - The root `tests/conftest.py` sets `GIT_CEILING_DIRECTORIES` to the temp

@@ -2,16 +2,159 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+import stat
+import sys
+import threading
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import TYPE_CHECKING, Any
 
+import pytest
 from tests.support.isolated_git import isolated_git_repo
 
 from codomyrmex.agents.hermes import mcp_tools
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from pathlib import Path
 
-    import pytest
+
+@contextmanager
+def _local_hermes_endpoint(
+    *,
+    status_code: int = 200,
+    reply_content: str = "healthy localhost response",
+    error_body: str = "provider error",
+) -> Generator[tuple[str, list[dict[str, Any]]], None, None]:
+    """Serve an isolated localhost Hermes-compatible HTTP endpoint."""
+    received: list[dict[str, Any]] = []
+
+    class _HermesEndpointHandler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(length).decode("utf-8") if length else "{}"
+            payload = json.loads(raw_body)
+            received.append({"path": self.path, "payload": payload})
+
+            if status_code >= 400:
+                body = json.dumps({"error": error_body}).encode("utf-8")
+                self.send_response(status_code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            body = json.dumps(
+                {
+                    "content": reply_content,
+                    "prompt": payload.get("prompt", ""),
+                }
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), _HermesEndpointHandler)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://{host}:{port}/v1/chat", received
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def _install_local_hermes_cli(
+    bin_dir: Path,
+    *,
+    endpoint_url: str,
+    invocation_log: Path,
+    configured: bool = True,
+) -> Path:
+    """Create a real isolated ``hermes`` CLI executable backed by localhost HTTP."""
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    cli_path = bin_dir / "hermes"
+    config_line = (
+        "OpenRouter sk-local-fixture (configured)"
+        if configured
+        else "OpenRouter (not set)"
+    )
+    script = "\n".join(
+        [
+            f"#!{sys.executable}",
+            "import json, sys, urllib.error, urllib.request",
+            f"INVOCATION_LOG = {str(invocation_log)!r}",
+            f"ENDPOINT_URL = {endpoint_url!r}",
+            "args = sys.argv[1:]",
+            "with open(INVOCATION_LOG, 'a', encoding='utf-8') as handle:",
+            "    handle.write(json.dumps(args) + '\\n')",
+            "if args and args[0] == 'version':",
+            "    print('hermes local-fixture 1.0.0')",
+            "    raise SystemExit(0)",
+            "if args and args[0] == 'config':",
+            f"    print({config_line!r})",
+            "    raise SystemExit(0)",
+            "prompt = ''",
+            "if '-q' in args:",
+            "    idx = args.index('-q')",
+            "    if idx + 1 < len(args):",
+            "        prompt = args[idx + 1]",
+            "body = json.dumps({'prompt': prompt, 'args': args}).encode('utf-8')",
+            "req = urllib.request.Request(",
+            "    ENDPOINT_URL,",
+            "    data=body,",
+            "    headers={'Content-Type': 'application/json'},",
+            "    method='POST',",
+            ")",
+            "try:",
+            "    with urllib.request.urlopen(req, timeout=5) as resp:",
+            "        data = json.loads(resp.read().decode('utf-8'))",
+            "        print(data['content'])",
+            "except urllib.error.HTTPError as exc:",
+            "    detail = exc.read().decode('utf-8', errors='replace')",
+            "    sys.stderr.write(f'HTTP {exc.code}: {detail}\\n')",
+            "    raise SystemExit(1) from exc",
+            "",
+        ]
+    )
+    cli_path.write_text(script, encoding="utf-8")
+    cli_path.chmod(cli_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return cli_path
+
+
+def _isolate_hermes_env(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    path_dir: Path,
+) -> None:
+    """Restrict PATH and credentials to isolated local test state."""
+    hermes_home = tmp_path / "hermes-home"
+    hermes_home.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("PATH", str(path_dir))
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    monkeypatch.setenv("CODOMYRMEX_HERMES_SESSION_DB", str(tmp_path / "sessions.db"))
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+    for key in (
+        "OPENROUTER_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "http_proxy",
+        "https_proxy",
+    ):
+        monkeypatch.delenv(key, raising=False)
 
 
 class TestHermesBasicTools:
@@ -239,25 +382,159 @@ class TestHermesSubagentTools:
             result = mcp_tools.hermes_list_agents()
             assert result["status"] in ("success", "error")
 
-    def test_hermes_spawn_agent(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from codomyrmex.agents.hermes.client_pkg import HermesClient
+    def test_hermes_spawn_agent_healthy_local_backend_returns_content(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        bin_dir = tmp_path / "bin"
+        invocation_log = tmp_path / "invocations.jsonl"
+        with _local_hermes_endpoint(
+            status_code=200,
+            reply_content="real localhost delegation content",
+        ) as (endpoint_url, received):
+            _install_local_hermes_cli(
+                bin_dir,
+                endpoint_url=endpoint_url,
+                invocation_log=invocation_log,
+            )
+            _isolate_hermes_env(monkeypatch, tmp_path, path_dir=bin_dir)
+            monkeypatch.chdir(tmp_path)
 
-        monkeypatch.setattr(
-            HermesClient,
-            "execute",
-            lambda *args, **kwargs: type(
-                "Mock",
-                (),
-                {
-                    "is_success": lambda: True,
-                    "content": "fake",
-                    "error": "",
-                    "metadata": {},
-                },
-            ),
+            result = mcp_tools.hermes_spawn_agent(
+                "code_reviewer",
+                "Audit error propagation",
+            )
+
+        assert result == {
+            "status": "success",
+            "role": "code_reviewer",
+            "agent": "code_reviewer",
+            "result": {
+                "task": "Audit error propagation",
+                "agent": "hermes",
+                "backend": "cli",
+                "result": "real localhost delegation content",
+            },
+        }
+        assert len(received) == 1
+        assert received[0]["payload"]["prompt"] == "Audit error propagation"
+
+    def test_hermes_spawn_agent_provider_failure_returns_error(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        bin_dir = tmp_path / "bin"
+        invocation_log = tmp_path / "invocations.jsonl"
+        with _local_hermes_endpoint(
+            status_code=503,
+            error_body="upstream backend unavailable",
+        ) as (endpoint_url, received):
+            _install_local_hermes_cli(
+                bin_dir,
+                endpoint_url=endpoint_url,
+                invocation_log=invocation_log,
+            )
+            _isolate_hermes_env(monkeypatch, tmp_path, path_dir=bin_dir)
+            monkeypatch.chdir(tmp_path)
+
+            result = mcp_tools.hermes_spawn_agent(
+                "code_reviewer",
+                "Trigger backend error",
+            )
+
+        assert len(received) == 1
+        assert result["status"] == "error"
+        assert result["role"] == "code_reviewer"
+        assert result["agent"] == "code_reviewer"
+        assert "503" in result["error"]
+        assert "upstream backend unavailable" in result["error"]
+        assert "result" not in result
+        assert "stub" not in json.dumps(result).lower()
+
+    def test_hermes_spawn_agent_unavailable_backend_returns_error_without_stub(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        empty_bin = tmp_path / "empty-bin"
+        empty_bin.mkdir()
+        _isolate_hermes_env(monkeypatch, tmp_path, path_dir=empty_bin)
+        monkeypatch.chdir(tmp_path)
+
+        result = mcp_tools.hermes_spawn_agent(
+            "code_reviewer",
+            "Run without backends",
         )
-        monkeypatch.setattr(
-            "subprocess.Popen", lambda *args, **kwargs: type("Mock", (), {"pid": 123})
+
+        assert result["status"] == "error"
+        assert result["role"] == "code_reviewer"
+        assert result["agent"] == "code_reviewer"
+        assert "No supported Hermes backend" in result["error"]
+        assert "result" not in result
+        assert "stub" not in json.dumps(result).lower()
+
+    def test_hermes_spawn_agent_construction_failure_returns_error_without_stub(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        empty_bin = tmp_path / "empty-bin"
+        empty_bin.mkdir()
+        _isolate_hermes_env(monkeypatch, tmp_path, path_dir=empty_bin)
+        blocking_file = tmp_path / "not-a-directory"
+        blocking_file.write_text("blocks mkdir parent", encoding="utf-8")
+        monkeypatch.setenv(
+            "CODOMYRMEX_HERMES_SESSION_DB",
+            str(blocking_file / "nested" / "sessions.db"),
         )
-        result = mcp_tools.hermes_spawn_agent("TestAgent", "Test prompt")
-        assert result["status"] in ("success", "error")
+        monkeypatch.chdir(tmp_path)
+
+        result = mcp_tools.hermes_spawn_agent(
+            "code_reviewer",
+            "Fail during client construction",
+        )
+
+        assert result["status"] == "error"
+        assert result["role"] == "code_reviewer"
+        assert result["agent"] == "code_reviewer"
+        assert result["error"]
+        assert "result" not in result
+        assert "stub" not in json.dumps(result).lower()
+
+    @pytest.mark.parametrize(
+        "capability_profile",
+        [
+            {},
+            {"code_reviewer": []},
+            {"code_reviewer": ["different_prefix_"]},
+            {"other_role": ["code_reviewer"]},
+        ],
+    )
+    def test_hermes_spawn_agent_nonmatching_or_empty_profile_denies_without_invocation(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capability_profile: dict[str, list[str]],
+    ) -> None:
+        bin_dir = tmp_path / "bin"
+        invocation_log = tmp_path / "invocations.jsonl"
+        with _local_hermes_endpoint(
+            status_code=200,
+            reply_content="must never be reached",
+        ) as (endpoint_url, received):
+            _install_local_hermes_cli(
+                bin_dir,
+                endpoint_url=endpoint_url,
+                invocation_log=invocation_log,
+            )
+            _isolate_hermes_env(monkeypatch, tmp_path, path_dir=bin_dir)
+            monkeypatch.chdir(tmp_path)
+
+            result = mcp_tools.hermes_spawn_agent(
+                "code_reviewer",
+                "Must be denied before construction",
+                capability_profile=capability_profile,
+            )
+
+        assert received == []
+        assert not invocation_log.exists()
+        assert result["status"] == "error"
+        assert result["role"] == "code_reviewer"
+        assert result["task"] == "Must be denied before construction"
+        assert "error" in result
+        assert "agent" not in result
+        assert "result" not in result

@@ -53,6 +53,16 @@ This security policy applies only to the `ci_cd_automation` module within the Co
    - **Threat**: Malicious health check endpoints could provide false positive results
    - **Mitigation**: Validate health check responses, implement multiple health check mechanisms, use secure endpoints
 
+## MCP Pipeline Tool Admission
+
+The MCP tools in `codomyrmex.ci_cd_automation.mcp_tools` (`pipeline_list`, `pipeline_run`, and `build_status`) do not accept caller-supplied filesystem paths (`config_path` or `workspace_dir`). Arbitrary pipeline config execution remains exclusively on the trusted local Python/CLI API (`run_pipeline()` and `PipelineManager`).
+
+- **`CODOMYRMEX_MCP_PIPELINE_REGISTRY`**: Operator-configured absolute, non-symlink JSON file mapping canonical pipeline IDs (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, no `..`) to absolute, non-symlink `.yaml`/`.yml`/`.json` pipeline definitions. Malformed registries fail closed with `PIPELINE_POLICY_INVALID`.
+- **`CODOMYRMEX_MCP_ALLOWED_PIPELINES`**: Operator-configured comma-separated list of unique exact pipeline IDs authorized for non-dry-run `pipeline_run` execution. Unset or whitespace-only configuration denies execution with `PIPELINE_EXECUTION_DISABLED`; wildcards, duplicates, empty entries, invalid IDs, or values exceeding 1024 characters invalidate the whole configuration with `PIPELINE_POLICY_INVALID`.
+- **`CODOMYRMEX_MCP_PIPELINE_WORKSPACE`**: Optional operator-configured absolute, non-symlink directory used for persisted `PipelineMonitor` metrics and pipeline execution workspaces.
+- **Parent-directory and workspace isolation**: `O_NOFOLLOW` protects only the final path component. Operators must keep the registry file, every registered pipeline config file, and **all of their parent directories** operator-owned, read-only to the MCP process, and strictly outside any MCP-writable workspace or working directory. When `CODOMYRMEX_MCP_PIPELINE_WORKSPACE` is configured, registry or config files resolving inside that workspace are rejected with `PIPELINE_POLICY_INVALID`.
+- **Output and error disclosure**: Every policy check rereads the host environment on each invocation and maps reviewed policy refusals to `ACCESS_DENIED` on raw `MCPServer` dispatch. MCP responses omit `config_path` and `workspace_dir` fields, and unexpected internal exceptions are logged server-side and returned as generic error messages (never raw `str(exc)`). However, authorized `pipeline_run` executions intentionally return the registered pipeline's `job.output`, `job.error`, and configuration validation messages, and `build_status` returns persisted `recent_failures` messages from `PipelineMonitor`; operators must treat stdout/stderr of authorized pipelines as caller-visible and avoid emitting secrets or sensitive host paths from registered commands.
+
 ## Best Practices for Using This Module
 
 - Always use the latest stable version of the module.

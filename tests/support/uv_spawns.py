@@ -28,7 +28,7 @@ import subprocess
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
@@ -130,10 +130,10 @@ class UvSpawnGuard:
             guard._inspect(args, keyword)
             original(popen_self, args, *positional, **keyword)
 
-        subprocess.Popen.__init__ = patched  # type: ignore[method-assign]
+        cast("Any", subprocess.Popen).__init__ = patched
 
     def uninstall(self) -> None:
-        subprocess.Popen.__init__ = self._original_init  # type: ignore[method-assign]
+        cast("Any", subprocess.Popen).__init__ = self._original_init
 
     def _inspect(self, args: Any, keyword: dict[str, Any]) -> None:
         try:

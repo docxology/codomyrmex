@@ -62,9 +62,9 @@ except ImportError as _exc:
     def _not_available(*args, **kwargs):
         raise ImportError(f"model_evaluation module is not available: {_import_error}")
 
-    create_default_scorer = _not_available  # type: ignore
+    create_default_scorer = _not_available
 
-    analyze_quality = _not_available  # type: ignore
+    analyze_quality = _not_available
 
 # Metrics module (classification/regression evaluation)
 from .metrics import (

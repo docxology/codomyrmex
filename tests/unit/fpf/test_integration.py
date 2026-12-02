@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
 
-from codomyrmex.fpf import FPFClient, FPFExtractor, FPFIndexer, FPFParser
+from codomyrmex.fpf import FPFClient, FPFExtractor, FPFParser
+from codomyrmex.fpf.analysis.indexer import FPFIndexer
 
 
 @pytest.fixture

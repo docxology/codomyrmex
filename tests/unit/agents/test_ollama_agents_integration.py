@@ -52,7 +52,7 @@ def _get_installed_ollama_models() -> list[str]:
 
 _INSTALLED_MODELS = _get_installed_ollama_models()
 # Prefer smallest model for speed (sorted by name, :1b < :latest)
-_TEST_MODEL = sorted(_INSTALLED_MODELS)[0] if _INSTALLED_MODELS else None
+_TEST_MODEL = min(_INSTALLED_MODELS) if _INSTALLED_MODELS else None
 
 
 @pytest.mark.skipif(

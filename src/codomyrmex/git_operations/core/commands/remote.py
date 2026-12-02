@@ -126,7 +126,7 @@ def remove_remote(remote_name: str, repository_path: str | None = None) -> bool:
 
 
 @mcp_tool(name="git_list_remotes")
-def list_remotes(repository_path: str | None = None) -> list[dict[str, str]]:
+def list_remotes(repository_path: str | None = None) -> list[dict[str, str | None]]:
     """list all remote repositories."""
     if repository_path is None:
         repository_path = os.getcwd()
@@ -143,7 +143,7 @@ def list_remotes(repository_path: str | None = None) -> list[dict[str, str]]:
             timeout=_GIT_TIMEOUT,
         )
 
-        remotes = []
+        remotes: list[dict[str, str | None]] = []
         seen_remotes = set()
         for line in result.stdout.strip().split("\n"):
             if line.strip():

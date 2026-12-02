@@ -20,7 +20,7 @@ import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +117,9 @@ def retry(
                     time.sleep(actual_delay)
                     delay *= backoff_factor
 
-            raise last_exc  # type: ignore[misc]
+            if last_exc is not None:
+                raise last_exc
+            raise RuntimeError(f"Retry loop exhausted with max_attempts={max_attempts}")
 
         wrapper._retry_config = {
             "max_attempts": max_attempts,
@@ -126,7 +128,7 @@ def retry(
             "backoff_factor": backoff_factor,
             "jitter": jitter,
         }
-        return wrapper  # type: ignore[return-value]
+        return cast("F", wrapper)
 
     return decorator
 

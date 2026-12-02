@@ -206,33 +206,17 @@ class PipelineManager(
         Returns:
             Pipeline: Updated pipeline with execution results
         """
-        # Create event loop if one doesn't exist
         try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # If loop is running, we need to handle differently
-
-                def run_async():
-
-                    new_loop = asyncio.new_event_loop()
-                    asyncio.set_event_loop(new_loop)
-                    try:
-                        return new_loop.run_until_complete(
-                            self.run_pipeline_async(pipeline_name, variables)
-                        )
-                    finally:
-                        new_loop.close()
-
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(run_async)
-                    return future.result(timeout=7200)  # 2 hour timeout
-            else:
-                return loop.run_until_complete(
-                    self.run_pipeline_async(pipeline_name, variables)
-                )
+            asyncio.get_running_loop()
         except RuntimeError:
-            # No event loop, create one
             return asyncio.run(self.run_pipeline_async(pipeline_name, variables))
+
+        def _run_in_thread() -> Pipeline:
+            return asyncio.run(self.run_pipeline_async(pipeline_name, variables))
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(_run_in_thread)
+            return future.result(timeout=7200)  # 2 hour timeout
 
     def get_pipeline_status(self, pipeline_name: str) -> Pipeline | None:
         """Get current status of a pipeline."""

@@ -18,7 +18,7 @@ Zero-mock policy: all tests use real objects and tmp_path for filesystem.
 """
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -647,7 +647,7 @@ class TestScanReport:
 
 
 class TestPipelineMonitorMetricsFlow:
-    """Test the full start -> record -> finish monitoring lifecycle."""
+    """Test the full start -> record -> finish monitoring lifecycle and persistence."""
 
     @pytest.mark.unit
     def test_full_monitoring_lifecycle(self, tmp_path):
@@ -671,6 +671,18 @@ class TestPipelineMonitorMetricsFlow:
         assert metrics.error_count == 2  # 1 failed stage + 1 failed job
         assert metrics.success_rate == 50.0  # 2 out of 4 jobs succeeded
 
+        # Metrics record persisted to disk and reflected accurately in generated report
+        persisted_path = tmp_path / "pipeline_metrics" / f"metrics_{exec_id}.json"
+        assert persisted_path.is_file()
+        report = monitor.generate_report(exec_id, ReportType.EXECUTION)
+        assert report.pipeline_name == "ci-main"
+        assert report.stages_executed == 3
+        assert report.jobs_executed == 4
+        assert report.jobs_passed == 3
+        assert report.jobs_failed == 1
+        assert report.jobs_skipped == 0
+        assert len(report.errors) == 2
+
     @pytest.mark.unit
     def test_record_to_nonexistent_execution_is_noop(self, tmp_path):
         monitor = PipelineMonitor(workspace_dir=str(tmp_path))
@@ -685,29 +697,314 @@ class TestPipelineMonitorMetricsFlow:
             monitor.finish_monitoring("nonexistent-id")
 
     @pytest.mark.unit
+    def test_generate_report_unknown_execution_raises(self, tmp_path):
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        with pytest.raises(CodomyrmexError, match="No execution metrics found"):
+            monitor.generate_report("unknown-exec-999", ReportType.EXECUTION)
+
+        with pytest.raises(CodomyrmexError, match="No execution metrics found"):
+            generate_pipeline_reports(
+                execution_id="unknown-exec-999",
+                report_types=[ReportType.EXECUTION],
+                workspace_dir=str(tmp_path),
+            )
+
+    @pytest.mark.unit
     def test_generate_pipeline_reports_convenience(self, tmp_path):
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        exec_id = monitor.start_monitoring("release-ci")
+        monitor.record_stage_completion(exec_id, "build", success=True)
+        monitor.record_stage_completion(exec_id, "verify", success=True)
+        monitor.record_job_completion(exec_id, "wheel", success=True)
+        monitor.record_job_completion(
+            exec_id, "optional_bench", success=True, skipped=True
+        )
+        monitor.record_warning(exec_id, "Cache miss on dependency layer")
+        monitor.finish_monitoring(
+            exec_id,
+            status="completed",
+            artifacts=["dist/app.whl"],
+        )
+
+        # Fresh monitor inside generate_pipeline_reports loads persisted metrics
         reports = generate_pipeline_reports(
-            execution_id="exec-999",
-            report_types=[ReportType.EXECUTION, ReportType.PERFORMANCE],
+            execution_id=exec_id,
+            report_types=[
+                ReportType.EXECUTION,
+                ReportType.PERFORMANCE,
+                ReportType.QUALITY,
+                ReportType.COMPLIANCE,
+                ReportType.SUMMARY,
+            ],
             workspace_dir=str(tmp_path),
         )
-        assert "execution" in reports
-        assert "performance" in reports
-        assert isinstance(reports["execution"], PipelineReport)
+        assert set(reports.keys()) == {
+            "execution",
+            "performance",
+            "quality",
+            "compliance",
+            "summary",
+        }
+        exec_report = reports["execution"]
+        assert isinstance(exec_report, PipelineReport)
+        assert exec_report.pipeline_name == "release-ci"
+        assert exec_report.stages_executed == 2
+        assert exec_report.jobs_executed == 2
+        assert exec_report.jobs_passed == 1
+        assert exec_report.jobs_failed == 0
+        assert exec_report.jobs_skipped == 1
+        assert exec_report.artifacts_created == ["dist/app.whl"]
+        assert exec_report.warnings == ["Cache miss on dependency layer"]
+        assert exec_report.metrics["report_type"] == "execution"
+        assert reports["performance"].metrics["report_type"] == "performance"
+        assert reports["performance"].metrics["avg_job_duration"] is not None
+        assert reports["compliance"].metrics["has_warnings"] is True
+        assert reports["compliance"].metrics["has_errors"] is False
+
+        report_file = tmp_path / "pipeline_reports" / f"report_{exec_id}.json"
+        assert report_file.is_file()
+        saved = json.loads(report_file.read_text(encoding="utf-8"))
+        assert saved["pipeline_name"] == "release-ci"
+        assert saved["artifacts_created"] == ["dist/app.whl"]
 
     @pytest.mark.unit
-    def test_monitor_pipeline_health_convenience(self, tmp_path):
-        health = monitor_pipeline_health("main-ci", workspace_dir=str(tmp_path))
-        assert health["pipeline_name"] == "main-ci"
-        assert "status" in health
-
-    @pytest.mark.unit
-    def test_metrics_summary(self, tmp_path):
+    def test_success_rate_clamped_to_zero_when_errors_exceed_jobs(self, tmp_path):
         monitor = PipelineMonitor(workspace_dir=str(tmp_path))
-        summary = monitor.get_metrics_summary(days=30)
-        assert summary["period_days"] == 30
-        assert "total_executions" in summary
-        assert "trending_metrics" in summary
+        exec_id = monitor.start_monitoring("fragile-ci")
+        monitor.record_stage_completion(
+            exec_id, "prepare", success=False, error_message="missing env"
+        )
+        monitor.record_stage_completion(
+            exec_id, "build", success=False, error_message="compile error"
+        )
+        monitor.record_job_completion(
+            exec_id, "unit", success=False, error_message="exit 1"
+        )
+
+        metrics = monitor.finish_monitoring(exec_id, status="failed")
+        assert metrics.error_count == 3
+        assert metrics.job_count == 1
+        assert metrics.success_rate == 0.0
+
+        report = monitor.generate_report(exec_id)
+        assert report.jobs_passed == 0
+        assert report.jobs_failed == 1
+        assert any("missing env" in err for err in report.errors)
+        assert any("exit 1" in err for err in report.errors)
+
+    @pytest.mark.unit
+    def test_rapid_start_monitoring_produces_unique_ids(self, tmp_path):
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        ids = [monitor.start_monitoring("rapid-ci") for _ in range(5)]
+        assert len(set(ids)) == 5
+        assert all("rapid-ci" in eid for eid in ids)
+
+        for eid in ids:
+            monitor.record_job_completion(eid, "step", success=True)
+            monitor.finish_monitoring(eid)
+
+        persisted = list(
+            (tmp_path / "pipeline_metrics").glob("metrics_rapid-ci_*.json")
+        )
+        assert len(persisted) == 5
+
+    @pytest.mark.unit
+    def test_monitor_pipeline_health_convenience_and_states(self, tmp_path):
+        # Unknown when no executions recorded
+        unknown = monitor_pipeline_health("main-ci", workspace_dir=str(tmp_path))
+        assert unknown["pipeline_name"] == "main-ci"
+        assert unknown["status"] == "unknown"
+        assert unknown["last_execution"] is None
+        assert unknown["success_rate"] == 0.0
+        assert unknown["average_duration"] == 0.0
+        assert unknown["active_executions"] == 0
+        assert unknown["recent_failures"] == []
+
+        # Running when only active executions exist
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        active_id = monitor.start_monitoring("main-ci")
+        running = monitor.get_pipeline_health("main-ci")
+        assert running["status"] == "running"
+        assert running["active_executions"] == 1
+        assert running["last_execution"] is not None
+
+        # Healthy once finished cleanly (verified from a fresh monitor instance)
+        monitor.record_stage_completion(active_id, "build", success=True)
+        monitor.record_job_completion(active_id, "compile", success=True)
+        monitor.finish_monitoring(active_id, status="completed")
+
+        healthy = monitor_pipeline_health("main-ci", workspace_dir=str(tmp_path))
+        assert healthy["status"] == "healthy"
+        assert healthy["success_rate"] == 100.0
+        assert healthy["active_executions"] == 0
+        assert healthy["recent_failures"] == []
+
+        # Degraded when a subsequent execution partially fails (50% rate -> avg 75%)
+        degraded_id = monitor.start_monitoring("main-ci")
+        monitor.record_job_completion(degraded_id, "compile", success=True)
+        monitor.record_job_completion(degraded_id, "lint", success=False)
+        monitor.finish_monitoring(degraded_id, status="completed")
+
+        degraded = monitor_pipeline_health("main-ci", workspace_dir=str(tmp_path))
+        assert degraded["status"] == "degraded"
+        assert degraded["success_rate"] == 75.0
+        assert len(degraded["recent_failures"]) == 1
+        assert degraded["recent_failures"][0]["execution_id"] == degraded_id
+
+        # Unhealthy when latest execution fails with 0% success
+        failed_id = monitor.start_monitoring("main-ci")
+        monitor.record_job_completion(failed_id, "compile", success=False)
+        monitor.finish_monitoring(failed_id, status="failed")
+
+        unhealthy = monitor_pipeline_health("main-ci", workspace_dir=str(tmp_path))
+        assert unhealthy["status"] == "unhealthy"
+        assert len(unhealthy["recent_failures"]) == 2
+        assert unhealthy["recent_failures"][0]["execution_id"] == failed_id
+
+    @pytest.mark.unit
+    def test_metrics_summary_empty_window_and_trends(self, tmp_path):
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        empty = monitor.get_metrics_summary(days=30)
+        assert empty["period_days"] == 30
+        assert empty["total_executions"] == 0
+        assert empty["successful_executions"] == 0
+        assert empty["failed_executions"] == 0
+        assert empty["average_success_rate"] == 0.0
+        assert empty["average_duration"] == 0.0
+        assert empty["most_active_pipeline"] is None
+        assert empty["trending_metrics"] == {
+            "performance": "insufficient_data",
+            "reliability": "insufficient_data",
+        }
+
+        # Persist real records across time: 1 outside 7-day window + 4 inside window
+        now = datetime.now()
+        records = [
+            {
+                "execution_id": "legacy_old_1",
+                "pipeline_name": "legacy-ci",
+                "status": "completed",
+                "start_time": (now - timedelta(days=15, seconds=20)).isoformat(),
+                "end_time": (now - timedelta(days=15)).isoformat(),
+                "total_duration": 20.0,
+                "stage_count": 1,
+                "stages_passed": 1,
+                "stages_failed": 0,
+                "job_count": 1,
+                "jobs_passed": 1,
+                "jobs_failed": 0,
+                "jobs_skipped": 0,
+                "success_rate": 100.0,
+                "error_count": 0,
+                "warning_count": 0,
+                "artifacts_created": [],
+                "errors": [],
+                "warnings": [],
+            },
+            {
+                "execution_id": "app_1",
+                "pipeline_name": "app-ci",
+                "status": "failed",
+                "start_time": (now - timedelta(days=4, seconds=60)).isoformat(),
+                "end_time": (now - timedelta(days=4)).isoformat(),
+                "total_duration": 60.0,
+                "stage_count": 1,
+                "stages_passed": 0,
+                "stages_failed": 1,
+                "job_count": 2,
+                "jobs_passed": 1,
+                "jobs_failed": 1,
+                "jobs_skipped": 0,
+                "success_rate": 0.0,
+                "error_count": 2,
+                "warning_count": 0,
+                "artifacts_created": [],
+                "errors": ["Stage 'test' failed", "Job 'pytest' failed"],
+                "warnings": [],
+            },
+            {
+                "execution_id": "app_2",
+                "pipeline_name": "app-ci",
+                "status": "completed",
+                "start_time": (now - timedelta(days=3, seconds=40)).isoformat(),
+                "end_time": (now - timedelta(days=3)).isoformat(),
+                "total_duration": 40.0,
+                "stage_count": 1,
+                "stages_passed": 1,
+                "stages_failed": 0,
+                "job_count": 2,
+                "jobs_passed": 1,
+                "jobs_failed": 1,
+                "jobs_skipped": 0,
+                "success_rate": 50.0,
+                "error_count": 1,
+                "warning_count": 0,
+                "artifacts_created": [],
+                "errors": ["Job 'lint' failed"],
+                "warnings": [],
+            },
+            {
+                "execution_id": "app_3",
+                "pipeline_name": "app-ci",
+                "status": "completed",
+                "start_time": (now - timedelta(days=2, seconds=20)).isoformat(),
+                "end_time": (now - timedelta(days=2)).isoformat(),
+                "total_duration": 20.0,
+                "stage_count": 1,
+                "stages_passed": 1,
+                "stages_failed": 0,
+                "job_count": 2,
+                "jobs_passed": 2,
+                "jobs_failed": 0,
+                "jobs_skipped": 0,
+                "success_rate": 100.0,
+                "error_count": 0,
+                "warning_count": 0,
+                "artifacts_created": [],
+                "errors": [],
+                "warnings": [],
+            },
+            {
+                "execution_id": "docs_1",
+                "pipeline_name": "docs-ci",
+                "status": "completed",
+                "start_time": (now - timedelta(days=1, seconds=10)).isoformat(),
+                "end_time": (now - timedelta(days=1)).isoformat(),
+                "total_duration": 10.0,
+                "stage_count": 1,
+                "stages_passed": 1,
+                "stages_failed": 0,
+                "job_count": 1,
+                "jobs_passed": 1,
+                "jobs_failed": 0,
+                "jobs_skipped": 0,
+                "success_rate": 100.0,
+                "error_count": 0,
+                "warning_count": 0,
+                "artifacts_created": [],
+                "errors": [],
+                "warnings": [],
+            },
+        ]
+        for rec in records:
+            metrics_file = (
+                tmp_path / "pipeline_metrics" / f"metrics_{rec['execution_id']}.json"
+            )
+            metrics_file.write_text(json.dumps(rec), encoding="utf-8")
+
+        fresh_monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        summary = fresh_monitor.get_metrics_summary(days=7)
+        assert summary["period_days"] == 7
+        assert summary["total_executions"] == 4
+        assert summary["successful_executions"] == 2
+        assert summary["failed_executions"] == 2
+        assert summary["average_success_rate"] == 62.5
+        assert summary["average_duration"] == 32.5
+        assert summary["most_active_pipeline"] == "app-ci"
+        assert summary["trending_metrics"] == {
+            "performance": "improving",
+            "reliability": "improving",
+        }
 
 
 # ===========================================================================

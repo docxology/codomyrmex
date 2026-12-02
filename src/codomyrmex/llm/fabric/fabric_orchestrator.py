@@ -119,7 +119,7 @@ class FabricOrchestrator:
 
         try:
             # Extract metrics from results history
-            pattern_stats = {}
+            pattern_stats: dict[str, dict[str, Any]] = {}
             for result in results_history:
                 pattern = result["pattern"]
                 if pattern not in pattern_stats:

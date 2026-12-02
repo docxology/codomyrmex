@@ -283,9 +283,9 @@ async def test_server_rate_limit_rejects():
         handler=lambda _: {"ok": True},
     )
     # First call consumes the single token
-    await server._call_tool({"name": "dummy", "arguments": {}})  # type: ignore
+    await server._call_tool({"name": "dummy", "arguments": {}})
     # Second call should be rate-limited
-    result = await server._call_tool({"name": "dummy", "arguments": {}})  # type: ignore
+    result = await server._call_tool({"name": "dummy", "arguments": {}})
     assert result.get("isError") is True
     content = result["content"][0]["text"]
     assert "RATE_LIMITED" in content

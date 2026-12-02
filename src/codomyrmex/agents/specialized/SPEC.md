@@ -4,14 +4,14 @@
 
 ## Overview
 
-Autonomous code improvement pipeline and iterative review loop for detecting anti-patterns, proposing fixes with confidence-gated approval, generating regression tests, and converging on code quality through repeated generate-test-review cycles.
+Autonomous code improvement pipeline and generate-scaffold-review loop for detecting anti-patterns, proposing fixes with confidence-gated approval, and generating red-phase test scaffolds with static structural review.
 
 ## Architecture
 
 Two independent but complementary workflows:
 
 1. **Improvement Pipeline**: `AntiPatternDetector` -> fix generator -> test generator -> review verdict. Configurable via `ImprovementConfig` safety limits.
-2. **Review Loop**: `CodeGenerator` -> `TestGenerator` -> quality scoring -> re-generate if below threshold. Converges when review score >= approval_threshold.
+2. **Review Loop**: `CodeGenerator` -> `TestGenerator` -> static structural review (no arbitrary code execution). Does not award score or claim convergence from unexecuted test scaffolds, and halts when deterministic regeneration repeats unchanged artifacts.
 
 ## Key Classes
 
@@ -40,7 +40,7 @@ Two independent but complementary workflows:
 
 | Method | Parameters | Returns | Description |
 |--------|-----------|---------|-------------|
-| `run` | `spec: str` | `ReviewLoopResult` | Generate-test-review until convergence or max_iterations |
+| `run` | `spec: str` | `ReviewLoopResult` | Generate code and red-phase scaffolds, run static review, and halt without claiming convergence from unexecuted scaffolds |
 
 ### `ImprovementConfig`
 

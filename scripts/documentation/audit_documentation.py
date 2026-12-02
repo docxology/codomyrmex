@@ -6,6 +6,7 @@ and reports on coverage and quality (stub detection).
 """
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -76,7 +77,7 @@ class DocumentationAudit(ScriptBase):
         """Generate a markdown report."""
         report_lines = [
             "# Documentation Audit Report",
-            f"**Date**: {os.popen('date').read().strip()}",
+            f"**Date**: {subprocess.run(['date'], capture_output=True, text=True, check=False).stdout.strip()}",
             f"**Target**: {self.target_dir}",
             "",
             "## Summary",

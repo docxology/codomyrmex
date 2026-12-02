@@ -102,7 +102,7 @@ class MCPServer:
         # When provided, _call_tool dispatches to the injected function
         # instead of the default registry-based execution path.
         if call_tool_fn is not None:
-            self._call_tool = call_tool_fn  # type: ignore
+            self._call_tool = call_tool_fn
 
         # Rate limiter
         from codomyrmex.model_context_protocol.reliability.rate_limiter import (
@@ -405,7 +405,7 @@ class MCPServer:
         if not handler:
             raise ValueError(f"Unknown method: {method}")
 
-        return await handler(params)  # type: ignore
+        return await handler(params)
 
     async def _initialize(self, params: dict[str, Any]) -> dict[str, Any]:
         """Handle initialize."""
@@ -590,6 +590,25 @@ class MCPServer:
             if isinstance(policy_code, str) and policy_code in {
                 "DELEGATED_URL_DISABLED",
                 "DELEGATED_URL_POLICY_INVALID",
+            }:
+                error_code = MCPErrorCode.ACCESS_DENIED
+                error_module = policy_code
+        elif (
+            tool_name
+            in {
+                "codomyrmex.pipeline_run",
+                "codomyrmex.pipeline_list",
+                "codomyrmex.build_status",
+            }
+            and err_type == "ToolResultError"
+            and isinstance(details, dict)
+        ):
+            policy_code = details.get("error_code")
+            if isinstance(policy_code, str) and policy_code in {
+                "PIPELINE_EXECUTION_DISABLED",
+                "PIPELINE_REGISTRY_DISABLED",
+                "PIPELINE_POLICY_INVALID",
+                "PIPELINE_NOT_REGISTERED",
             }:
                 error_code = MCPErrorCode.ACCESS_DENIED
                 error_module = policy_code

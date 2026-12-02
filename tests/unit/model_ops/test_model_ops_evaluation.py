@@ -278,8 +278,8 @@ class TestQualityReport:
             "Python is a versatile programming language used worldwide.",
             context="programming language",
         )
-        assert report.weakest_dimension in QualityDimension
-        assert report.strongest_dimension in QualityDimension
+        assert isinstance(report.weakest_dimension, QualityDimension)
+        assert isinstance(report.strongest_dimension, QualityDimension)
 
     @pytest.mark.unit
     def test_quality_report_empty_has_no_weakest(self):

@@ -126,9 +126,9 @@ class WorkerAgent(CollaborativeAgent):
             *[execute_with_semaphore(task) for task in tasks], return_exceptions=True
         )
 
-        final_results = []
+        final_results: list[TaskResult] = []
         for i, result in enumerate(results):
-            if isinstance(result, Exception):
+            if isinstance(result, BaseException):
                 final_results.append(
                     TaskResult(
                         task_id=tasks[i].id,

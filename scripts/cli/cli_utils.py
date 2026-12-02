@@ -56,7 +56,7 @@ def get_terminal_size() -> tuple[int, int]:
 def print_table(
     headers: list[str | int | float],
     rows: list[list[str | int | float]],
-    widths: None | list[int] = None,
+    widths: list[int] | None = None,
 ) -> None:
     """Print formatted table."""
     if not widths:
@@ -65,7 +65,7 @@ def print_table(
             for i in range(len(headers))
         ]
 
-    header_row = "".join(h.ljust(w) for h, w in zip(headers, widths, strict=False))
+    header_row = "".join(str(h).ljust(w) for h, w in zip(headers, widths, strict=False))
     print(header_row)
     print("-" * sum(widths))
     for row in rows:
