@@ -35,7 +35,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -58,12 +58,16 @@ jobs:
 
       - name: Check for documentation changes
         id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ] || [ "${{ github.ref }}" == "refs/heads/main" ]; then
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$GIT_REF" == "refs/heads/main" ]]; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             # Check if documentation files have changed in PR
-            if git diff --name-only origin/main...HEAD | grep -E "(README\.md|docs/|CHANGELOG\.md|API_SPECIFICATION\.md|MCP_TOOL_SPECIFICATION\.md|USAGE_EXAMPLES\.md|documentation/)" > /dev/null; then
+            if git diff --name-only origin/main...HEAD | grep -E "(README\.md|docs/|CHANGELOG\.md|API_SPECIFICATION\.md|MCP_TOOL_SPECIFICATION\.md|USAGE_EXAMPLES\.md|documentation/|^\.github/workflows/documentation\.yml$)" > /dev/null; then
               echo "docs=true" >> "$GITHUB_OUTPUT"
             else
               echo "docs=false" >> "$GITHUB_OUTPUT"
@@ -263,17 +267,18 @@ jobs:
 
       - name: Test documentation build
         run: |
+          set -euo pipefail
           cd src/codomyrmex/documentation
           echo "🔍 Testing documentation build..."
 
-          # Check if build directory exists and contains files
-          if [[ -d "build" ]] && [[ -n "$(find build -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+          # Check if build directory exists, contains files, and includes index.html
+          if [[ -d "build" ]] && [[ -f "build/index.html" ]] && [[ -n "$(find build -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
             echo "✅ Documentation build successful"
             echo "📊 Build size: $(du -sh build | cut -f1)"
             echo "📁 Build contents:"
             find build -maxdepth 1 -print
           else
-            echo "❌ Documentation build failed or empty"
+            echo "❌ Documentation build failed, empty, or missing build/index.html"
             exit 1
           fi
 
@@ -283,36 +288,32 @@ jobs:
           name: documentation-build
           path: src/codomyrmex/documentation/build/
 
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # actions/upload-pages-artifact@v5.0.0
+        with:
+          path: src/codomyrmex/documentation/build
+
   deploy-documentation:
     name: Deploy Documentation
     runs-on: ubuntu-latest
-    needs: [validate-documentation, build-documentation]
-    if: |
+    needs: [validate-documentation, build-documentation, link-checker]
+    if: >-
+      github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.validate-documentation.outputs.docs-changed == 'true' &&
-      github.event_name == 'push'
+      needs.build-documentation.result == 'success' &&
+      needs.link-checker.result == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      contents: read
       pages: write
       id-token: write
 
     steps:
-      - name: Download documentation build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
-        with:
-          name: documentation-build
-          path: ./build
-
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # actions/configure-pages@v6.0.0
-
-      - name: Upload to GitHub Pages
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # actions/upload-pages-artifact@v5.0.0
-        with:
-          path: ./build
 
       - name: Deploy to GitHub Pages
         id: deployment
@@ -417,65 +418,106 @@ jobs:
     name: Documentation Status
     runs-on: ubuntu-latest
     needs:
-      [validate-documentation, aggregate-documentation, build-documentation, link-checker]
+      - validate-documentation
+      - aggregate-documentation
+      - build-documentation
+      - link-checker
+      - documentation-pr-preview
+      - deploy-documentation
     if: always()
     steps:
       - name: Check Documentation Status
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+          DOCS_CHANGED: ${{ needs.validate-documentation.outputs.docs-changed }}
+          SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          VALIDATION_RESULT: ${{ needs.validate-documentation.result }}
+          AGGREGATE_RESULT: ${{ needs.aggregate-documentation.result }}
+          BUILD_RESULT: ${{ needs.build-documentation.result }}
+          LINK_RESULT: ${{ needs.link-checker.result }}
+          PR_PREVIEW_RESULT: ${{ needs.documentation-pr-preview.result }}
+          DEPLOY_RESULT: ${{ needs.deploy-documentation.result }}
         run: |
-          echo "## Documentation Workflow Status" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
 
-          if [[ "${{ needs.validate-documentation.result }}" == "success" ]]; then
-            echo "✅ **Validation**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Validation**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          format_status() {
+            local label="$1"
+            local result="$2"
+            local skip_reason="$3"
+            case "$result" in
+              success)
+                echo "✅ **${label}**: Passed"
+                ;;
+              skipped)
+                echo "⏭️  **${label}**: Skipped (${skip_reason})"
+                ;;
+              cancelled)
+                echo "⚠️  **${label}**: Cancelled"
+                ;;
+              *)
+                echo "❌ **${label}**: Failed (${result})"
+                ;;
+            esac
+          }
+
+          {
+            echo "## Documentation Workflow Status"
+            echo ""
+            format_status "Validation" "$VALIDATION_RESULT" "unexpected"
+            format_status "Aggregation" "$AGGREGATE_RESULT" "no doc changes"
+            format_status "Build" "$BUILD_RESULT" "no doc changes"
+            format_status "Rendered links" "$LINK_RESULT" "no documentation build"
+            format_status "PR build artifact" "$PR_PREVIEW_RESULT" "not a same-repo doc PR"
+            format_status "Pages deployment" "$DEPLOY_RESULT" "not a push to main"
+            echo ""
+            echo "**Event**: ${EVENT_NAME} (\`${GIT_REF}\`)"
+            echo "**Docs Changed**: ${DOCS_CHANGED}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          check_job() {
+            local name="$1"
+            local result="$2"
+            local required="$3"
+            if [[ "$required" == "true" ]]; then
+              if [[ "$result" != "success" ]]; then
+                echo "❌ Required job '${name}' did not succeed: ${result}"
+                return 1
+              fi
+            else
+              if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+                echo "❌ Optional job '${name}' failed: ${result}"
+                return 1
+              fi
+            fi
+            return 0
+          }
+
+          docs_required="false"
+          if [[ "$DOCS_CHANGED" == "true" ]]; then
+            docs_required="true"
           fi
 
-          if [[ "${{ needs.aggregate-documentation.result }}" == "success" ]]; then
-            echo "✅ **Aggregation**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.aggregate-documentation.result }}" == "skipped" ]]; then
-            echo "⏭️  **Aggregation**: Skipped (no doc changes)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Aggregation**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          pr_preview_required="false"
+          if [[ "$EVENT_NAME" == "pull_request" && "$DOCS_CHANGED" == "true" && "$SAME_REPO_PR" == "true" ]]; then
+            pr_preview_required="true"
           fi
 
-          if [[ "${{ needs.build-documentation.result }}" == "success" ]]; then
-            echo "✅ **Build**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.build-documentation.result }}" == "skipped" ]]; then
-            echo "⏭️  **Build**: Skipped (no doc changes)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Build**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          deploy_required="false"
+          if [[ "$EVENT_NAME" == "push" && "$GIT_REF" == "refs/heads/main" ]]; then
+            deploy_required="true"
           fi
 
-          if [[ "${{ needs.link-checker.result }}" == "success" ]]; then
-            echo "✅ **Rendered links**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.link-checker.result }}" == "skipped" ]]; then
-            echo "⏭️  **Rendered links**: Skipped (no documentation build)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Rendered links**: Failed" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          failed=0
+          check_job "validate-documentation" "$VALIDATION_RESULT" "true" || failed=1
+          check_job "aggregate-documentation" "$AGGREGATE_RESULT" "$docs_required" || failed=1
+          check_job "build-documentation" "$BUILD_RESULT" "$docs_required" || failed=1
+          check_job "link-checker" "$LINK_RESULT" "$docs_required" || failed=1
+          check_job "documentation-pr-preview" "$PR_PREVIEW_RESULT" "$pr_preview_required" || failed=1
+          check_job "deploy-documentation" "$DEPLOY_RESULT" "$deploy_required" || failed=1
 
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Docs Changed**: ${{ needs.validate-documentation.outputs.docs-changed }}" >> "$GITHUB_STEP_SUMMARY"
-
-          validation_result="${{ needs.validate-documentation.result }}"
-          aggregate_result="${{ needs.aggregate-documentation.result }}"
-          build_result="${{ needs.build-documentation.result }}"
-          if [[ "$validation_result" != "success" ]]; then
-            echo "❌ Documentation validation failed: $validation_result"
+          if [[ "$failed" -ne 0 ]]; then
             exit 1
           fi
-          if [[ "$aggregate_result" != "success" && "$aggregate_result" != "skipped" ]]; then
-            echo "❌ Documentation aggregation failed: $aggregate_result"
-            exit 1
-          fi
-          if [[ "$build_result" != "success" && "$build_result" != "skipped" ]]; then
-            echo "❌ Documentation build failed: $build_result"
-            exit 1
-          fi
-          link_result="${{ needs.link-checker.result }}"
-          if [[ "$link_result" != "success" && "$link_result" != "skipped" ]]; then
-            echo "❌ Rendered documentation link check failed: $link_result"
-            exit 1
-          fi
+
           echo "✅ Documentation status gate passed."
