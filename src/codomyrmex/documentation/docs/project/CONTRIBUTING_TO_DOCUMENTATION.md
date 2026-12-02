@@ -225,6 +225,6 @@ Thank you for helping to improve the Codomyrmex documentation!
 ## Navigation Links
 
 - **Parent**: [Project Overview](../README.md)
-- **Module Index**: [All Agents](../../AGENTS.md)
+- **Documentation package**: [Agent guidance](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/AGENTS.md)
 - **Documentation**: [Reference Guides](../../docs/README.md)
 - **Home**: [Root README](../../../README.md)
