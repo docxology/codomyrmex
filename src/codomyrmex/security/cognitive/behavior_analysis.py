@@ -99,9 +99,7 @@ class BehaviorAnalyzer:
 
         # Build baseline from history
         historical_login_hours = [
-            entry.get("login_hour")
-            for entry in history
-            if entry.get("login_hour") is not None
+            hour for entry in history if (hour := entry.get("login_hour")) is not None
         ]
         historical_locations = {
             entry.get("location") for entry in history if entry.get("location")

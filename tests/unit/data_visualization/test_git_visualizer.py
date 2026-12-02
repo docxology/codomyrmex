@@ -9,11 +9,16 @@ Zero-mock policy: all tests use real objects and tmp_path for filesystem.
 """
 
 import importlib.util
+import inspect
 import os
+import shutil
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from PIL import Image
+from tests.support.git_temp_repository import create_repository
 from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
 
 # Matplotlib must be available (it's a core dependency of data_visualization)
@@ -34,6 +39,51 @@ from codomyrmex.data_visualization.git.git_visualizer import (
     create_git_tree_png,
     visualize_git_repository,
 )
+
+_GIT_AVAILABLE = shutil.which("git") is not None
+
+
+def _read_png_metadata(path: Path) -> dict[str, str]:
+    """Read PNG text metadata written alongside a rendered Matplotlib figure."""
+    with Image.open(path) as img:
+        img.load()
+        return {str(k): str(v) for k, v in img.info.items()}
+
+
+def _render_svg_text(render_fn, svg_path: Path) -> tuple[bool, str]:
+    """Render via *render_fn* into *svg_path* with plain SVG text nodes."""
+    with mpl.rc_context({"svg.fonttype": "none"}):
+        result = render_fn(svg_path)
+    content = svg_path.read_text(encoding="utf-8") if svg_path.exists() else ""
+    return result, content
+
+
+def _commit_file(repo: Path, filename: str, content: str, message: str) -> str:
+    """Write *filename* inside *repo*, commit it, and return the full commit hash."""
+    (repo / filename).write_text(content, encoding="utf-8")
+    subprocess.run(
+        ["git", "add", filename],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    subprocess.run(
+        ["git", "commit", "-m", message],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    rev = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return rev.stdout.strip()
+
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -236,16 +286,203 @@ class TestVisualizeGitTreePng:
         assert result is True
         assert out.exists()
         assert out.stat().st_size > 0
+        meta = _read_png_metadata(out)
+        assert meta["Title"] == "Test Tree"
+        assert meta["SampleData"] == "false"
+        assert meta["Source"] == "explicit"
 
-    def test_with_sample_data_fallback(self, visualizer, tmp_path):
-        """When neither repository_path nor branches/commits given, uses sample data."""
-        out = tmp_path / "sample_tree.png"
+    def test_sample_parameter_is_keyword_only(self, visualizer):
+        param = inspect.signature(visualizer.visualize_git_tree_png).parameters[
+            "sample"
+        ]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is False
+
+    def test_absent_inputs_return_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """Without real inputs or sample=True, no sample chart is emitted."""
+        out = tmp_path / "absent_tree.png"
         result = visualizer.visualize_git_tree_png(
-            title="Sample Fallback",
+            title="Should Not Emit",
+            output_path=str(out),
+        )
+        assert result is False
+        assert not out.exists()
+
+    def test_empty_explicit_inputs_return_false_without_writing_file(
+        self, visualizer, sample_branches, sample_commits, tmp_path
+    ):
+        """Empty or partial explicit lists must fail rather than emit sample data."""
+        cases = [
+            ([], []),
+            (sample_branches, []),
+            ([], sample_commits),
+            (sample_branches, None),
+            (None, sample_commits),
+        ]
+        for idx, (branches, commits) in enumerate(cases):
+            out = tmp_path / f"empty_{idx}.png"
+            result = visualizer.visualize_git_tree_png(
+                branches=branches,
+                commits=commits,
+                output_path=str(out),
+            )
+            assert result is False
+            assert not out.exists()
+
+    def test_ambiguous_sample_and_real_inputs_rejected(
+        self, visualizer, sample_branches, sample_commits, tmp_path
+    ):
+        """Combining sample=True with real inputs or mixing repo and lists fails."""
+        cases = [
+            {"repository_path": str(tmp_path), "sample": True},
+            {"branches": sample_branches, "sample": True},
+            {"commits": sample_commits, "sample": True},
+            {"branches": [], "commits": [], "sample": True},
+            {
+                "repository_path": str(tmp_path),
+                "branches": sample_branches,
+                "commits": sample_commits,
+            },
+        ]
+        for idx, kwargs in enumerate(cases):
+            out = tmp_path / f"ambiguous_{idx}.png"
+            result = visualizer.visualize_git_tree_png(
+                output_path=str(out),
+                **kwargs,
+            )
+            assert result is False
+            assert not out.exists()
+
+    def test_invalid_absent_or_inaccessible_repo_returns_false(
+        self, visualizer, tmp_path
+    ):
+        """Non-git, missing, empty-string, or unreadable repo paths leave no file."""
+        non_git = tmp_path / "plain_dir"
+        non_git.mkdir()
+        missing = tmp_path / "does_not_exist"
+
+        for idx, repo_path in enumerate([str(non_git), str(missing), "   "]):
+            out = tmp_path / f"bad_repo_{idx}.png"
+            result = visualizer.visualize_git_tree_png(
+                repository_path=repo_path,
+                output_path=str(out),
+            )
+            assert result is False
+            assert not out.exists()
+
+        if os.name != "nt" and os.geteuid() != 0:
+            locked = tmp_path / "unreadable_dir"
+            locked.mkdir()
+            locked.chmod(0o000)
+            try:
+                out = tmp_path / "locked_repo.png"
+                result = visualizer.visualize_git_tree_png(
+                    repository_path=str(locked),
+                    output_path=str(out),
+                )
+                assert result is False
+                assert not out.exists()
+            finally:
+                locked.chmod(0o755)
+
+    @pytest.mark.skipif(not _GIT_AVAILABLE, reason="git executable required")
+    def test_empty_git_repo_returns_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """An initialized Git repository with zero commits emits no chart."""
+        empty_repo = create_repository(
+            tmp_path / "empty_repo", initial_commit=False, root=tmp_path
+        )
+        out = tmp_path / "empty_repo_tree.png"
+        result = visualizer.visualize_git_tree_png(
+            repository_path=str(empty_repo),
+            output_path=str(out),
+        )
+        assert result is False
+        assert not out.exists()
+
+    @pytest.mark.skipif(not _GIT_AVAILABLE, reason="git executable required")
+    def test_real_temp_repo_renders_truthful_labels(self, visualizer, tmp_path):
+        """A real temporary Git repository renders its actual branch and commit data."""
+        repo = create_repository(
+            tmp_path / "real_repo", initial_commit=True, root=tmp_path
+        )
+        subprocess.run(
+            ["git", "checkout", "-b", "release/v2"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        commit_hash = _commit_file(
+            repo, "feature.txt", "real content\n", "Ship release chart"
+        )
+
+        out = tmp_path / "real_repo_tree.png"
+        result = visualizer.visualize_git_tree_png(
+            repository_path=str(repo),
+            title="Release History",
             output_path=str(out),
         )
         assert result is True
         assert out.exists()
+        assert out.stat().st_size > 0
+
+        meta = _read_png_metadata(out)
+        assert meta["Title"] == "Release History"
+        assert meta["Source"] == "repository"
+        assert meta["SampleData"] == "false"
+
+        svg_ok, svg_text = _render_svg_text(
+            lambda target: visualizer.visualize_git_tree_png(
+                repository_path=str(repo),
+                title="Release History",
+                output_path=str(target),
+            ),
+            tmp_path / "real_repo_tree.svg",
+        )
+        assert svg_ok is True
+        assert "Release History" in svg_text
+        assert "release/v2" in svg_text
+        assert commit_hash[:8] in svg_text
+        assert "Ship release chart" in svg_text
+        assert "SAMPLE DATA" not in svg_text
+        assert "Sample commit" not in svg_text
+
+    def test_explicit_sample_mode_renders_visible_sample_label_with_custom_title(
+        self, visualizer, tmp_path
+    ):
+        """sample=True without real inputs marks the figure clearly even with a custom title."""
+        out = tmp_path / "sample_tree.png"
+        result = visualizer.visualize_git_tree_png(
+            title="Quarterly Roadmap",
+            output_path=str(out),
+            sample=True,
+        )
+        assert result is True
+        assert out.exists()
+        assert out.stat().st_size > 0
+
+        meta = _read_png_metadata(out)
+        assert "SAMPLE" in meta["Title"].upper()
+        assert "Quarterly Roadmap" in meta["Title"]
+        assert meta["Source"] == "sample"
+        assert meta["SampleData"] == "true"
+
+        svg_ok, svg_text = _render_svg_text(
+            lambda target: visualizer.visualize_git_tree_png(
+                title="Quarterly Roadmap",
+                output_path=str(target),
+                sample=True,
+            ),
+            tmp_path / "sample_tree.svg",
+        )
+        assert svg_ok is True
+        assert "[SAMPLE DATA] Quarterly Roadmap" in svg_text
+        assert "SAMPLE DATA" in svg_text
+        assert "Sample commit 1" in svg_text
 
     def test_no_output_path_still_succeeds(
         self, visualizer, sample_branches, sample_commits
@@ -369,30 +606,190 @@ class TestVisualizeCommitActivityPng:
         )
         assert result is True
 
-    def test_with_sample_fallback(self, visualizer, tmp_path):
-        """When no commits provided, uses sample data."""
-        out = tmp_path / "fallback_activity.png"
+    def test_sample_parameter_is_keyword_only(self, visualizer):
+        param = inspect.signature(visualizer.visualize_commit_activity_png).parameters[
+            "sample"
+        ]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is False
+
+    def test_absent_inputs_return_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """Without real inputs or sample=True, no activity chart is emitted."""
+        out = tmp_path / "absent_activity.png"
         result = visualizer.visualize_commit_activity_png(
-            title="Fallback Activity",
+            title="Should Not Emit",
             output_path=str(out),
             days_back=7,
         )
-        assert result is True
+        assert result is False
+        assert not out.exists()
 
-    def test_no_valid_dates_returns_false(self, visualizer):
-        """When all dates are unparseable, returns False."""
+    def test_explicit_sample_mode_renders_visible_sample_label_with_custom_title(
+        self, visualizer, tmp_path
+    ):
+        """sample=True without real inputs emits a clearly sample-labelled activity chart."""
+        out = tmp_path / "sample_activity.png"
+        result = visualizer.visualize_commit_activity_png(
+            title="Engineering Velocity",
+            output_path=str(out),
+            days_back=7,
+            sample=True,
+        )
+        assert result is True
+        assert out.exists()
+        assert out.stat().st_size > 0
+
+        meta = _read_png_metadata(out)
+        assert "SAMPLE" in meta["Title"].upper()
+        assert "Engineering Velocity" in meta["Title"]
+        assert meta["Source"] == "sample"
+        assert meta["SampleData"] == "true"
+
+        svg_ok, svg_text = _render_svg_text(
+            lambda target: visualizer.visualize_commit_activity_png(
+                title="Engineering Velocity",
+                output_path=str(target),
+                days_back=7,
+                sample=True,
+            ),
+            tmp_path / "sample_activity.svg",
+        )
+        assert svg_ok is True
+        assert "[SAMPLE DATA] Engineering Velocity" in svg_text
+        assert "SAMPLE DATA" in svg_text
+
+    def test_no_valid_dates_returns_false(self, visualizer, tmp_path):
+        """When all dates are unparseable, returns False without writing a file."""
         commits = [
             {"hash": "xxx", "message": "bad date", "date": "not-a-date"},
             {"hash": "yyy", "message": "no date"},
         ]
-        result = visualizer.visualize_commit_activity_png(commits=commits)
+        out = tmp_path / "bad_dates.png"
+        result = visualizer.visualize_commit_activity_png(
+            commits=commits,
+            output_path=str(out),
+        )
         assert result is False
+        assert not out.exists()
 
-    def test_empty_commits_uses_sample_fallback(self, visualizer):
-        """Empty commit list evaluates as falsy, so sample data is used instead."""
-        result = visualizer.visualize_commit_activity_png(commits=[])
-        # Empty list is falsy, so the method falls through to sample data generation
+    def test_empty_commits_returns_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """Empty commit list must return False and must not substitute sample data."""
+        out = tmp_path / "empty_commits.png"
+        result = visualizer.visualize_commit_activity_png(
+            commits=[],
+            output_path=str(out),
+        )
+        assert result is False
+        assert not out.exists()
+
+    def test_ambiguous_sample_and_real_inputs_rejected(
+        self, visualizer, sample_commits, tmp_path
+    ):
+        """Combining sample=True with real inputs or mixing repo and commits fails."""
+        cases = [
+            {"repository_path": str(tmp_path), "sample": True},
+            {"commits": sample_commits, "sample": True},
+            {"commits": [], "sample": True},
+            {"repository_path": str(tmp_path), "commits": sample_commits},
+        ]
+        for idx, kwargs in enumerate(cases):
+            out = tmp_path / f"ambiguous_activity_{idx}.png"
+            result = visualizer.visualize_commit_activity_png(
+                output_path=str(out),
+                **kwargs,
+            )
+            assert result is False
+            assert not out.exists()
+
+    def test_invalid_or_absent_repo_returns_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """Non-git, missing, or blank repo path fails and writes no PNG."""
+        non_git = tmp_path / "not_git"
+        non_git.mkdir()
+        missing = tmp_path / "missing_repo"
+
+        for idx, repo_path in enumerate([str(non_git), str(missing), ""]):
+            out = tmp_path / f"bad_activity_repo_{idx}.png"
+            result = visualizer.visualize_commit_activity_png(
+                repository_path=repo_path,
+                output_path=str(out),
+            )
+            assert result is False
+            assert not out.exists()
+
+        if os.name != "nt" and os.geteuid() != 0:
+            locked = tmp_path / "unreadable_activity_dir"
+            locked.mkdir()
+            locked.chmod(0o000)
+            try:
+                out = tmp_path / "locked_activity.png"
+                result = visualizer.visualize_commit_activity_png(
+                    repository_path=str(locked),
+                    output_path=str(out),
+                )
+                assert result is False
+                assert not out.exists()
+            finally:
+                locked.chmod(0o755)
+
+    @pytest.mark.skipif(not _GIT_AVAILABLE, reason="git executable required")
+    def test_empty_git_repo_returns_false_without_writing_file(
+        self, visualizer, tmp_path
+    ):
+        """An initialized Git repository with no commits emits no activity chart."""
+        empty_repo = create_repository(
+            tmp_path / "empty_activity_repo", initial_commit=False, root=tmp_path
+        )
+        out = tmp_path / "empty_repo_activity.png"
+        result = visualizer.visualize_commit_activity_png(
+            repository_path=str(empty_repo),
+            output_path=str(out),
+        )
+        assert result is False
+        assert not out.exists()
+
+    @pytest.mark.skipif(not _GIT_AVAILABLE, reason="git executable required")
+    def test_real_temp_repo_renders_truthful_activity(self, visualizer, tmp_path):
+        """A real temporary Git repository renders its actual commit count and title."""
+        repo = create_repository(
+            tmp_path / "activity_repo", initial_commit=True, root=tmp_path
+        )
+        _commit_file(repo, "notes.txt", "second commit\n", "Add release notes")
+
+        out = tmp_path / "real_activity.png"
+        result = visualizer.visualize_commit_activity_png(
+            repository_path=str(repo),
+            title="Actual Activity",
+            output_path=str(out),
+            days_back=10,
+        )
         assert result is True
+        assert out.exists()
+        assert out.stat().st_size > 0
+
+        meta = _read_png_metadata(out)
+        assert meta["Title"] == "Actual Activity"
+        assert meta["Source"] == "repository"
+        assert meta["SampleData"] == "false"
+
+        svg_ok, svg_text = _render_svg_text(
+            lambda target: visualizer.visualize_commit_activity_png(
+                repository_path=str(repo),
+                title="Actual Activity",
+                output_path=str(target),
+                days_back=10,
+            ),
+            tmp_path / "real_activity.svg",
+        )
+        assert svg_ok is True
+        assert "Actual Activity" in svg_text
+        assert "Total: 2 commits" in svg_text
+        assert "SAMPLE DATA" not in svg_text
 
     def test_no_output_path_succeeds(self, visualizer, sample_commits):
         result = visualizer.visualize_commit_activity_png(
@@ -789,10 +1186,56 @@ class TestConvenienceFunctions:
         assert result is True
         assert out.exists()
 
-    def test_create_git_tree_png_default(self, tmp_path):
-        out = tmp_path / "conv_default.png"
+    def test_create_git_tree_png_sample_is_keyword_only(self):
+        param = inspect.signature(create_git_tree_png).parameters["sample"]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is False
+
+    def test_create_git_tree_png_without_inputs_returns_false(self, tmp_path):
+        out = tmp_path / "conv_absent.png"
         result = create_git_tree_png(output_path=str(out))
+        assert result is False
+        assert not out.exists()
+
+    def test_create_git_tree_png_explicit_sample(self, tmp_path):
+        out = tmp_path / "conv_sample.png"
+        result = create_git_tree_png(
+            output_path=str(out),
+            title="Wrapper Demo",
+            sample=True,
+        )
         assert result is True
+        assert out.exists()
+        meta = _read_png_metadata(out)
+        assert meta["Source"] == "sample"
+        assert meta["SampleData"] == "true"
+        assert "SAMPLE" in meta["Title"].upper()
+        assert "Wrapper Demo" in meta["Title"]
+
+        svg_ok, svg_text = _render_svg_text(
+            lambda target: create_git_tree_png(
+                output_path=str(target),
+                title="Wrapper Demo",
+                sample=True,
+            ),
+            tmp_path / "conv_sample.svg",
+        )
+        assert svg_ok is True
+        assert "[SAMPLE DATA] Wrapper Demo" in svg_text
+        assert "SAMPLE DATA" in svg_text
+
+    def test_create_git_tree_png_rejects_ambiguous_sample(
+        self, sample_branches, sample_commits, tmp_path
+    ):
+        out = tmp_path / "conv_ambiguous.png"
+        result = create_git_tree_png(
+            branches=sample_branches,
+            commits=sample_commits,
+            output_path=str(out),
+            sample=True,
+        )
+        assert result is False
+        assert not out.exists()
 
     def test_create_git_tree_mermaid_with_data(
         self, sample_branches, sample_commits, tmp_path

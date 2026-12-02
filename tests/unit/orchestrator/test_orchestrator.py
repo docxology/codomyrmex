@@ -555,6 +555,7 @@ class TestInputOutputMappingBetweenSteps:
 
         await wf.run()
 
+        assert received_results is not None
         assert "first" in received_results
         assert received_results["first"].value == {"key": "value_from_first"}
 

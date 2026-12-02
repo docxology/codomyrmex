@@ -48,6 +48,7 @@ requires_statsd_server = pytest.mark.skipif(
 @pytest.mark.skipif(not HAS_PROMETHEUS, reason="prometheus_client not installed")
 def test_prometheus_exporter_initialization():
     """Test PrometheusExporter wrapper — creation only, no server start."""
+    assert PrometheusExporter is not None
     exporter = PrometheusExporter(port=9999)
     assert exporter.port == 9999
     assert not exporter._server_started
@@ -58,6 +59,7 @@ def test_prometheus_exporter_initialization():
 @requires_statsd_server
 def test_statsd_client_lifecycle():
     """Test StatsDClient lifecycle with a real StatsD server."""
+    assert StatsDClient is not None
     with StatsDClient(host="localhost", port=8125, prefix="test") as client:
         # These send real UDP packets — the server may or may not be listening
         client.incr("counter.name")

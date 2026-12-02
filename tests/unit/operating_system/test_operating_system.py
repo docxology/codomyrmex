@@ -340,7 +340,7 @@ class TestDataModels:
         from codomyrmex.operating_system.base import OSProviderBase
 
         with pytest.raises(TypeError):
-            OSProviderBase()
+            OSProviderBase()  # ty: ignore[abstract-class-instantiation]
 
 
 # ===================================================================

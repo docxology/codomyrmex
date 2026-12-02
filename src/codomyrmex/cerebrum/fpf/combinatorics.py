@@ -50,7 +50,7 @@ class FPFCombinatoricsAnalyzer(
             self.spec = self.fpf_client.fetch_and_load()
 
         # Initialize CEREBRUM
-        if FPFAnalyzer is None:
+        if FPFAnalyzer is None or TermAnalyzer is None:
             raise ImportError(
                 "networkx is required for FPFCombinatoricsAnalyzer — install it with: uv sync --extra cerebrum"
             )

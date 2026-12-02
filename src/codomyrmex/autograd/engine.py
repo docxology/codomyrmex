@@ -197,7 +197,7 @@ class Tensor:
         _op: str = "",
     ) -> None:
         if isinstance(data, np.ndarray):
-            self.data = data.astype(np.float64)  # type: ignore
+            self.data = data.astype(np.float64)
         else:
             self.data = np.array(data, dtype=np.float64)
         self.requires_grad = requires_grad
@@ -236,6 +236,8 @@ class Tensor:
         out = Tensor(self.data * other.data, _children=(self, other), _op="*")
 
         def _backward() -> None:
+            if out.grad is None:
+                return
             if self.grad is None:
                 self.grad = np.zeros_like(self.data)
             if other.grad is None:
@@ -256,6 +258,8 @@ class Tensor:
         out = Tensor(self.data @ other.data, _children=(self, other), _op="@")
 
         def _backward() -> None:
+            if out.grad is None:
+                return
             if self.grad is None:
                 self.grad = np.zeros_like(self.data)
             if other.grad is None:

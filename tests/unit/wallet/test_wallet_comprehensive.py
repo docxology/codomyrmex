@@ -28,7 +28,7 @@ from codomyrmex.wallet.wallet import Wallet
 @pytest.fixture(autouse=True)
 def isolated_temp_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate the default key directory used by each wallet test."""
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setenv("CODOMYRMEX_KEY_DIR", str(tmp_path))
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +180,24 @@ class TestWalletManager:
             assert address.startswith("0x")
             sig = wallet_mgr.sign_message("u1", b"test")
             assert len(sig) == 32
+
+    def test_env_key_dir_isolation_and_explicit_override(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        env_dir = tmp_path / "env_keys"
+        explicit_dir = tmp_path / "explicit_keys"
+        monkeypatch.setenv("CODOMYRMEX_KEY_DIR", str(env_dir))
+
+        default_mgr = WalletManager()
+        default_mgr.create_wallet("u_env")
+        assert default_mgr.key_manager.key_dir == env_dir
+        assert (env_dir / "wallet_u_env_private.key").is_file()
+
+        explicit_mgr = WalletManager(storage_path=explicit_dir)
+        explicit_mgr.create_wallet("u_explicit")
+        assert explicit_mgr.key_manager.key_dir == explicit_dir
+        assert (explicit_dir / "wallet_u_explicit_private.key").is_file()
+        assert not (env_dir / "wallet_u_explicit_private.key").exists()
 
 
 # ---------------------------------------------------------------------------

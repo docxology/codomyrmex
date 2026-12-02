@@ -33,7 +33,7 @@ class TestVLMConfig:
     def test_frozen_immutable(self):
         cfg = VLMConfig()
         with pytest.raises((AttributeError, TypeError)):
-            cfg.model_name = "other"  # type: ignore[misc]
+            cfg.model_name = "other"  # ty: ignore[invalid-assignment]
 
     def test_equality(self):
         a = VLMConfig(model_name="llava")
@@ -107,7 +107,7 @@ class TestBoundingBox:
     def test_frozen_immutable(self):
         bb = BoundingBox(x=0.1)
         with pytest.raises((AttributeError, TypeError)):
-            bb.x = 0.9  # type: ignore[misc]
+            bb.x = 0.9  # ty: ignore[invalid-assignment]
 
     def test_equality(self):
         a = BoundingBox(x=0.1, y=0.2, width=0.3, height=0.4)

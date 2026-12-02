@@ -439,7 +439,10 @@ class TestErrorIntegration:
 
         # Should not raise when logging
         logger.error(str(error))
-        logger.exception(error)
+        try:
+            raise error
+        except CodomyrmexError:
+            logger.exception("Captured error")
 
     def test_error_json_serialization(self):
         """Test that error dictionaries can be JSON serialized."""

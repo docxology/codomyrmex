@@ -12,6 +12,7 @@ import tempfile
 import weakref
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 # Hypothesis seeds NumPy's RNG when available; on some Python/NumPy combos that
 # import chain fails (e.g. ImportError: cannot import name randbits). Property
@@ -70,7 +71,7 @@ def _tracking_base_event_loop_init(self, *args, **kwargs):
     _CREATED_LOOPS.add(self)
 
 
-asyncio.BaseEventLoop.__init__ = _tracking_base_event_loop_init  # type: ignore[method-assign]
+cast("Any", asyncio.BaseEventLoop).__init__ = _tracking_base_event_loop_init
 
 
 def _patch_hypothesis_is_local_module_file() -> None:

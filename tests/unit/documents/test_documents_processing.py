@@ -1,6 +1,7 @@
 """Unit tests for document processing -- parsing, validation, transformation, search, and chunking."""
 
 import contextlib
+from typing import Any
 
 import pytest
 
@@ -16,6 +17,21 @@ from codomyrmex.documents.models.document import (
     Document,
     DocumentFormat,
 )
+
+convert_document: Any = None
+merge_documents: Any = None
+split_document: Any = None
+format_document: Any = None
+extract_metadata: Any = None
+update_metadata: Any = None
+get_document_version: Any = None
+InMemoryIndex: Any = None
+create_index: Any = None
+index_document: Any = None
+search_documents: Any = None
+search_index: Any = None
+QueryBuilder: Any = None
+build_query: Any = None
 
 with contextlib.suppress(ImportError):
     from codomyrmex.documents.transformation.converter import (

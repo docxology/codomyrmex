@@ -32,7 +32,7 @@ class MetricsCollector:
 
     def get_language_stats(self) -> dict[str, dict[str, Any]]:
         """Get statistics grouped by programming language."""
-        language_stats = {}
+        language_stats: dict[str, dict[str, Any]] = {}
 
         for metric in self.metrics:
             language = metric.get("language", "unknown")

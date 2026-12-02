@@ -130,6 +130,10 @@ class FPFClient:
         """
         self.parser = FPFParser()
         self.extractor = FPFExtractor()
+        if FPFIndexer is None or FPFVisualizer is None:
+            raise ImportError(
+                "Optional dependencies required for FPFClient are not installed"
+            )
         self.indexer = FPFIndexer()
         self.fetcher = FPFFetcher()
         self.exporter = FPFExporter()

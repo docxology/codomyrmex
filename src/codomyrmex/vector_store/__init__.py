@@ -26,7 +26,7 @@ with contextlib.suppress(ImportError):
 try:
     from .chroma import ChromaVectorStore
 except ImportError:
-    ChromaVectorStore = None  # type: ignore
+    ChromaVectorStore = None
 
 
 def cli_commands():

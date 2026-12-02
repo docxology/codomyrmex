@@ -27,7 +27,7 @@ suite = generator.from_source(Path("src/auth.py").read_text(), module_name="auth
 Path("tests/test_auth.py").write_text(suite.render())
 ```
 
-`TestGenerator` parses the source with `ast` and emits one stub per public function, class and public method (`# TODO` plus `assert True`). It does not call an LLM; the agent replaces each stub body with real assertions against real implementations.
+`TestGenerator` parses the source with `ast` and emits one explicitly failing Red-phase scaffold per public top-level function, class instantiation, and public method (`# TODO` plus `pytest.fail(...)` naming the target). It does not call an LLM or guess behavior assertions; each generated case fails when run under pytest until an agent replaces the scaffold body with real assertions against real implementations.
 
 ### Test Execution
 
@@ -141,7 +141,7 @@ Test execution, test generation and coverage are not exposed as MCP tools. Futur
 | **OBSERVE** | Scan existing test suites to assess current coverage, identify untested modules, and detect test quality gaps. `pytest --cov` provides the quantitative baseline. |
 | **THINK** | Evaluate which test strategies (unit, integration, property-based, fuzz) are needed based on the task's ISC. Determine coverage thresholds and marker categories. |
 | **PLAN** | Structure the test plan: which modules need new tests, which existing tests need updating, what fixtures are required, and what the coverage delta target is. |
-| **BUILD** | `coding.test_generator.TestGenerator` scaffolds test stubs from source analysis. AI agents write tests BEFORE implementation (TDD). Generated tests must fail initially (Red phase). |
+| **BUILD** | `coding.test_generator.TestGenerator` scaffolds explicitly failing test stubs (`pytest.fail(...)`) from source analysis. AI agents replace scaffolds with real assertions BEFORE implementation (TDD). Unimplemented scaffolds fail initially (Red phase) and do not constitute verification. |
 | **EXECUTE** | pytest executes the test suite. `Fuzzer` runs fuzz campaigns. Property tests verify invariants across generated inputs. |
 | **VERIFY** | **Primary phase.** Compare test results against ISC: pass rate, coverage percentage, no regressions, no security marker failures. This is the hill-climbing gate — failure here loops back to BUILD. |
 | **LEARN** | Capture test result trends, flaky test patterns, coverage progression, and generator effectiveness into `agentic_memory` for future test strategy optimization. |

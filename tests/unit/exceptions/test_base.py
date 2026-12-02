@@ -164,11 +164,8 @@ class TestCodomyrmexErrorToDict:
 class TestCodomyrmexErrorSubclassing:
     """Subclasses inherit construction, __str__, and to_dict behaviour."""
 
-    def setup_method(self):
-        class ChildError(CodomyrmexError):
-            pass
-
-        self.ChildError = ChildError
+    class ChildError(CodomyrmexError):
+        pass
 
     def test_subclass_error_code_defaults_to_subclass_name(self):
         err = self.ChildError("sub")
@@ -192,7 +189,7 @@ class TestCodomyrmexErrorSubclassing:
         assert err.to_dict()["error_type"] == "ChildError"
 
     def test_deep_subclass_chain(self):
-        class GrandChildError(self.ChildError):
+        class GrandChildError(TestCodomyrmexErrorSubclassing.ChildError):
             pass
 
         err = GrandChildError("deep")

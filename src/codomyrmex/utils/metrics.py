@@ -37,16 +37,21 @@ class MetricValue:
 class MetricsCollector:
     """Collect and aggregate metrics from modules."""
 
-    _instance = None
+    _instance: "MetricsCollector | None" = None
+    _metrics: dict[str, list[MetricValue]]
+    _counters: dict[str, float]
+    _gauges: dict[str, float]
+    _histograms: dict[str, list[float]]
+    _lock: threading.Lock
 
     def __new__(cls):
         """New."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
-            cls._instance._metrics: dict[str, list[MetricValue]] = {}
-            cls._instance._counters: dict[str, float] = {}
-            cls._instance._gauges: dict[str, float] = {}
-            cls._instance._histograms: dict[str, list[float]] = {}
+            cls._instance._metrics = {}
+            cls._instance._counters = {}
+            cls._instance._gauges = {}
+            cls._instance._histograms = {}
             cls._instance._lock = threading.Lock()
         return cls._instance
 

@@ -1,9 +1,8 @@
 # Documentation MCP tools
 
-The implemented tools are
-`codomyrmex.generate_module_docs` and
-`codomyrmex.audit_rasp_compliance`. Older build/environment tool names are not
-part of the current MCP surface.
+The implemented tools are `codomyrmex.generate_module_docs`,
+`codomyrmex.audit_rasp_compliance`, and `codomyrmex.generate_documentation`.
+Older build/environment tool names are not part of the current MCP surface.
 
 ## `codomyrmex.generate_module_docs`
 
@@ -35,6 +34,22 @@ The optional `module_name` selects one validated package; omission scans
 
 The audit is read-only. It checks Python packages for README, AGENTS, SPEC, and
 PAI. It does not replace the repository-level README/AGENTS or MkDocs gates.
+
+## `codomyrmex.generate_documentation`
+
+Defined in
+[`scripts/auto_generate_docs.py`](../../../src/codomyrmex/documentation/scripts/auto_generate_docs.py).
+Regenerates `README.md` and `AGENTS.md` for one or all modules under
+`<repo_root>/src/codomyrmex`.
+
+| Input | Type | Default | Behavior |
+| :--- | :--- | :---: | :--- |
+| `repo_root` | string or null | `null` | Repository root directory; defaults to `Path.cwd()` |
+| `module_name` | string or null | `null` | Specific module under `src/codomyrmex`, or all modules when omitted |
+
+Returns `0` when at least one module is generated, or `1` otherwise. The
+top-level wrapper runs with `dry_run=False` and writes `README.md` and
+`AGENTS.md` directly.
 
 ## Source
 

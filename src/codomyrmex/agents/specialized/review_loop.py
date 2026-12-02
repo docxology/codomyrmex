@@ -1,7 +1,7 @@
-"""Generate → test → review → fix cycle for autonomous coding.
+"""Generate → scaffold → static review cycle for coding specs.
 
-Orchestrates code generation, test generation, and review
-until convergence.
+Orchestrates code generation, red-phase test scaffolding, and static review.
+Generated scaffolds do not execute tests and cannot establish verification.
 """
 
 from __future__ import annotations
@@ -18,13 +18,13 @@ logger = get_logger(__name__)
 
 @dataclass
 class ReviewResult:
-    """Result of a code review iteration.
+    """Result of a static code review iteration.
 
     Attributes:
         iteration: Iteration number.
-        approved: Whether the code was approved.
-        issues: Issues found.
-        score: Quality score (0-1).
+        approved: Whether the code was approved by executed verification.
+        issues: Issues and verification blockers found.
+        score: Static structural score (0-1), excluding unexecuted scaffolds.
     """
 
     iteration: int = 0
@@ -38,10 +38,10 @@ class ReviewLoopResult:
     """Complete result of the review loop.
 
     Attributes:
-        converged: Whether the loop converged (approval reached).
-        iterations: Total iterations.
+        converged: Whether the loop converged with verified approval.
+        iterations: Total iterations executed.
         final_code: Final code bundle.
-        final_tests: Final test suite.
+        final_tests: Final generated test scaffold suite.
         reviews: All review results.
     """
 
@@ -61,13 +61,18 @@ class ReviewLoopResult:
 
 
 class ReviewLoop:
-    """Autonomous generate → test → review cycle.
+    """Generate → scaffold → static review cycle.
+
+    Produces a code bundle and red-phase test scaffolds, then performs static
+    structural checks without executing arbitrary generated code. Because test
+    scaffolds are unimplemented and unexecuted, a run cannot claim verification
+    or converge from scaffolds alone.
 
     Usage::
 
         loop = ReviewLoop(max_iterations=5)
         result = loop.run("Create a calculator with add and multiply")
-        assert result.converged
+        assert not result.converged
     """
 
     def __init__(
@@ -81,60 +86,66 @@ class ReviewLoop:
         self._test_generator = TestGenerator()
 
     def run(self, spec: str) -> ReviewLoopResult:
-        """Run the generate-test-review loop.
+        """Run the generate-scaffold-review loop.
 
         Args:
             spec: Task specification.
 
         Returns:
-            ``ReviewLoopResult`` with convergence status.
+            ``ReviewLoopResult`` with review history and convergence status.
         """
         result = ReviewLoopResult()
+        if self._max_iterations <= 0:
+            return result
+
         code = self._generator.generate(spec)
+        tests = self._test_generator.from_source(code.source)
+        previous_state: tuple[str, str] | None = None
 
         for i in range(self._max_iterations):
-            # Generate tests for current code
-            tests = self._test_generator.from_source(code.source)
-
-            # Review
             review = self._review(code, tests, i + 1)
             result.reviews.append(review)
+            result.iterations = i + 1
+            result.final_code = code
+            result.final_tests = tests
 
             if review.approved:
                 result.converged = True
-                result.iterations = i + 1
-                result.final_code = code
-                result.final_tests = tests
                 logger.info("Review loop converged", extra={"iterations": i + 1})
                 return result
 
-            # Improve: each iteration increases quality score
-            # In a real system this would re-generate code
-            code = self._generator.generate(spec)
+            current_state = (code.source, tests.render())
+            if i + 1 >= self._max_iterations:
+                break
 
-        result.iterations = self._max_iterations
-        result.final_code = code
-        result.final_tests = self._test_generator.from_source(code.source)
+            next_code = self._generator.generate(spec)
+            next_tests = self._test_generator.from_source(next_code.source)
+            next_state = (next_code.source, next_tests.render())
+            if next_state in (current_state, previous_state):
+                logger.info(
+                    "Review loop halted: regeneration produced unchanged artifacts",
+                    extra={"iterations": result.iterations},
+                )
+                break
+
+            previous_state = current_state
+            code = next_code
+            tests = next_tests
+
         return result
 
     def _review(
         self, code: CodeBundle, tests: TestSuite, iteration: int
     ) -> ReviewResult:
-        """Simulate code review with quality scoring."""
+        """Perform static structural review without faking test execution."""
         issues: list[str] = []
         score = 0.0
 
         # Check: has functions or classes
-        if code.functions:
+        if code.functions or code.classes:
             score += 0.3
         else:
-            issues.append("No functions generated")
-
-        # Check: has tests
-        if tests.test_count > 0:
-            score += 0.3
-        else:
-            issues.append("No tests generated")
+            issues.append("No functions or classes generated")
 
         # Check: code compiles
         try:
@@ -149,11 +160,21 @@ class ReviewLoop:
         else:
             issues.append("Code too short")
 
+        # Scaffolds are unimplemented and not executed: never award verification
+        # score or approve solely on static generation output.
+        if tests.test_count == 0:
+            issues.append("No test scaffolds generated; tests were not executed")
+        else:
+            issues.append(
+                f"Generated {tests.test_count} unimplemented test scaffold(s); "
+                "tests were not executed and cannot satisfy verification"
+            )
+
         return ReviewResult(
             iteration=iteration,
-            approved=score >= self._approval_threshold,
+            approved=False,
             issues=issues,
-            score=score,
+            score=round(score, 4),
         )
 
 

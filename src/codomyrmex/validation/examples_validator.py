@@ -20,7 +20,7 @@ from codomyrmex.utils.cli_helpers import (
     print_section,
 )
 
-logger = get_logger(__name__) if get_logger else None
+logger = get_logger(__name__)
 
 
 class ValidationSeverity(StrEnum):

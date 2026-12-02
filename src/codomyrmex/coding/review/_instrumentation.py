@@ -7,7 +7,7 @@ from contextlib import nullcontext
 try:
     from codomyrmex.performance import monitor_performance, performance_context
 except ImportError:
-    performance_context = nullcontext  # type: ignore
+    performance_context = nullcontext
 
     def monitor_performance(*args, **kwargs):
         """Return a transparent decorator when performance support is absent."""

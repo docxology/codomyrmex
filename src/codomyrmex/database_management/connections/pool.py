@@ -3,7 +3,7 @@
 import queue
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Generic, TypeVar
 
@@ -120,7 +120,7 @@ class ConnectionPool(Generic[T]):
         self._pool.put(conn)
 
     @contextmanager
-    def connection(self) -> Iterator[Connection[T]]:
+    def connection(self) -> Generator[Connection[T], None, None]:
         """Context manager for connection checkout."""
         conn = self.acquire()
         try:

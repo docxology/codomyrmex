@@ -1,6 +1,7 @@
 """Integration tests for the ci_cd_automation module."""
 
 import asyncio
+import json
 import os
 import shutil
 import subprocess
@@ -46,6 +47,7 @@ from codomyrmex.ci_cd_automation.pipeline.pipeline_monitor import (
     PipelineReport,
     ReportType,
 )
+from codomyrmex.exceptions import CodomyrmexError
 
 # -------------------------------------------------------------------------
 # GitHub Actions API tests -- require GITHUB_TOKEN (real API calls)
@@ -758,69 +760,115 @@ class TestWorkflowDispatching:
 class TestPipelineMonitor:
     """Test cases for pipeline monitoring functionality."""
 
-    def setup_method(self):
-        """Setup for each test method."""
-        self.monitor = PipelineMonitor()
-
-    def test_start_monitoring(self):
+    def test_start_monitoring(self, tmp_path):
         """Test starting pipeline monitoring."""
-        execution_id = self.monitor.start_monitoring("test_pipeline")
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        execution_id = monitor.start_monitoring("test_pipeline")
 
         assert execution_id is not None
         assert "test_pipeline" in execution_id
-        assert execution_id in self.monitor._active_metrics
+        assert execution_id in monitor._active_metrics
 
-    def test_record_stage_completion(self):
+    def test_record_stage_completion(self, tmp_path):
         """Test recording stage completion."""
-        execution_id = self.monitor.start_monitoring("test_pipeline")
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        execution_id = monitor.start_monitoring("test_pipeline")
 
-        self.monitor.record_stage_completion(execution_id, "build", True)
-        self.monitor.record_stage_completion(execution_id, "test", False)
+        monitor.record_stage_completion(execution_id, "build", True)
+        monitor.record_stage_completion(execution_id, "test", False)
 
-        metrics = self.monitor._active_metrics[execution_id]
+        metrics = monitor._active_metrics[execution_id]
         assert metrics.stage_count == 2
         assert metrics.error_count == 1
 
-    def test_record_job_completion(self):
+    def test_record_job_completion(self, tmp_path):
         """Test recording job completion."""
-        execution_id = self.monitor.start_monitoring("test_pipeline")
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        execution_id = monitor.start_monitoring("test_pipeline")
 
-        self.monitor.record_job_completion(execution_id, "job1", True)
-        self.monitor.record_job_completion(execution_id, "job2", True)
-        self.monitor.record_job_completion(execution_id, "job3", False)
+        monitor.record_job_completion(execution_id, "job1", True)
+        monitor.record_job_completion(execution_id, "job2", True)
+        monitor.record_job_completion(execution_id, "job3", False)
 
-        metrics = self.monitor._active_metrics[execution_id]
+        metrics = monitor._active_metrics[execution_id]
         assert metrics.job_count == 3
         assert metrics.error_count == 1
 
-    def test_finish_monitoring(self):
-        """Test finishing pipeline monitoring."""
-        execution_id = self.monitor.start_monitoring("test_pipeline")
+    def test_finish_monitoring(self, tmp_path):
+        """Test finishing pipeline monitoring and persisting metrics."""
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        execution_id = monitor.start_monitoring("test_pipeline")
 
-        self.monitor.record_job_completion(execution_id, "job1", True)
-        self.monitor.record_job_completion(execution_id, "job2", True)
+        monitor.record_job_completion(execution_id, "job1", True)
+        monitor.record_job_completion(execution_id, "job2", True)
 
-        metrics = self.monitor.finish_monitoring(execution_id, "completed")
+        metrics = monitor.finish_monitoring(execution_id, "completed")
 
         assert metrics.pipeline_name == "test_pipeline"
         assert metrics.job_count == 2
         assert metrics.success_rate == 100.0
-        assert execution_id not in self.monitor._active_metrics
+        assert execution_id not in monitor._active_metrics
+        assert (
+            tmp_path / "pipeline_metrics" / f"metrics_{execution_id}.json"
+        ).is_file()
 
     def test_generate_report(self, tmp_path):
-        """Test report generation."""
+        """Test report generation from real recorded execution data."""
         monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        execution_id = monitor.start_monitoring("build_pipeline")
+        monitor.record_stage_completion(execution_id, "build", True)
+        monitor.record_stage_completion(execution_id, "test", True)
+        monitor.record_job_completion(execution_id, "compile", True)
+        monitor.record_job_completion(
+            execution_id, "unit", False, error_message="assertion failed"
+        )
+        monitor.finish_monitoring(execution_id, "completed", artifacts=["build.tar.gz"])
 
-        report = monitor.generate_report("test_execution", ReportType.EXECUTION)
+        # Fresh monitor reads persisted execution record from disk
+        fresh_monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        report = fresh_monitor.generate_report(execution_id, ReportType.EXECUTION)
 
         assert isinstance(report, PipelineReport)
-        assert report.execution_id == "test_execution"
-        assert report.stages_executed > 0
+        assert report.pipeline_name == "build_pipeline"
+        assert report.execution_id == execution_id
+        assert report.stages_executed == 2
+        assert report.jobs_executed == 2
+        assert report.jobs_passed == 1
+        assert report.jobs_failed == 1
+        assert report.artifacts_created == ["build.tar.gz"]
+        assert any("assertion failed" in err for err in report.errors)
 
-    def test_get_pipeline_health(self):
-        """Test getting pipeline health status."""
-        health = self.monitor.get_pipeline_health("test_pipeline")
+        report_path = tmp_path / "pipeline_reports" / f"report_{execution_id}.json"
+        assert report_path.is_file()
+        persisted = json.loads(report_path.read_text(encoding="utf-8"))
+        assert persisted["pipeline_name"] == "build_pipeline"
+        assert persisted["jobs_failed"] == 1
 
-        assert "pipeline_name" in health
-        assert "status" in health
-        assert "success_rate" in health
+    def test_generate_report_missing_execution_raises(self, tmp_path):
+        """Test that requesting a report for an unknown execution fails loudly."""
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        with pytest.raises(CodomyrmexError, match="No execution metrics found"):
+            monitor.generate_report("missing_execution", ReportType.EXECUTION)
+
+    def test_get_pipeline_health(self, tmp_path):
+        """Test getting real pipeline health status before and after execution."""
+        monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+
+        initial = monitor.get_pipeline_health("test_pipeline")
+        assert initial["pipeline_name"] == "test_pipeline"
+        assert initial["status"] == "unknown"
+        assert initial["last_execution"] is None
+        assert initial["success_rate"] == 0.0
+
+        exec_id = monitor.start_monitoring("test_pipeline")
+        monitor.record_stage_completion(exec_id, "build", True)
+        monitor.record_job_completion(exec_id, "compile", True)
+        monitor.finish_monitoring(exec_id, "completed")
+
+        fresh_monitor = PipelineMonitor(workspace_dir=str(tmp_path))
+        health = fresh_monitor.get_pipeline_health("test_pipeline")
+        assert health["pipeline_name"] == "test_pipeline"
+        assert health["status"] == "healthy"
+        assert health["success_rate"] == 100.0
+        assert health["last_execution"] is not None
+        assert health["recent_failures"] == []

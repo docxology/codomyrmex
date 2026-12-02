@@ -323,9 +323,12 @@ class TestTracer:
 
     def test_span_context_manager_records_exception(self):
         t = Tracer("test")
+        captured_span = None
         with pytest.raises(RuntimeError), t.span("failing_op") as s:
+            captured_span = s
             raise RuntimeError("test error")
-        assert s.status == SpanStatus.ERROR
+        assert captured_span is not None
+        assert captured_span.status == SpanStatus.ERROR
 
     def test_span_context_manager_calls_on_span_end(self):
         completed = []

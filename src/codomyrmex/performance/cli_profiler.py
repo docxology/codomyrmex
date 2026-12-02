@@ -66,8 +66,7 @@ class CLIProfiler:
         """
         # Remove from cache if present
         was_cached = module_name in sys.modules
-        if was_cached:
-            cached_mod = sys.modules.pop(module_name, None)
+        cached_mod = sys.modules.pop(module_name, None) if was_cached else None
 
         start = time.monotonic()
         try:

@@ -112,9 +112,9 @@ class ClaudeIntegrationAdapter(AgentIntegrationAdapter):
         finally:
             # Restore original parameters
             if original_max_tokens is not None:
-                self.agent.max_tokens = original_max_tokens  # type: ignore
+                self.agent.max_tokens = original_max_tokens
             if original_temperature is not None:
-                self.agent.temperature = original_temperature  # type: ignore
+                self.agent.temperature = original_temperature
 
         if not response.is_success():
             self.logger.error(
