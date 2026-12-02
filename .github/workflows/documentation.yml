@@ -63,7 +63,7 @@ jobs:
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             # Check if documentation files have changed in PR
-            if git diff --name-only origin/main...HEAD | grep -E "(README\.md|docs/|CHANGELOG\.md|API_SPECIFICATION\.md|MCP_TOOL_SPECIFICATION\.md|USAGE_EXAMPLES\.md|documentation/)" > /dev/null; then
+            if git diff --name-only origin/main...HEAD | grep -E "(README\.md|docs/|CHANGELOG\.md|API_SPECIFICATION\.md|MCP_TOOL_SPECIFICATION\.md|USAGE_EXAMPLES\.md|documentation/|^\.github/workflows/documentation\.yml$)" > /dev/null; then
               echo "docs=true" >> "$GITHUB_OUTPUT"
             else
               echo "docs=false" >> "$GITHUB_OUTPUT"
@@ -160,6 +160,12 @@ jobs:
 
           # Create modules directory if it doesn't exist
           mkdir -p docs/modules
+          : > docs/source-origins.tsv
+          copy_doc() {
+            local source=$1 destination=$2
+            cp "$source" "$destination"
+            printf '%s\t%s\n' "$destination" "$source" >> docs/source-origins.tsv
+          }
 
           # Copy documentation from each module
           for module_dir in ../*/; do
@@ -177,38 +183,40 @@ jobs:
 
             # Copy main documentation files
             if [[ -f "${module_dir}/README.md" ]]; then
-              cp "${module_dir}/README.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}README.md" "docs/modules/$module_name/README.md"
             fi
 
             if [[ -f "${module_dir}/CHANGELOG.md" ]]; then
-              cp "${module_dir}/CHANGELOG.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}CHANGELOG.md" "docs/modules/$module_name/CHANGELOG.md"
             fi
 
             if [[ -f "${module_dir}/API_SPECIFICATION.md" ]]; then
-              cp "${module_dir}/API_SPECIFICATION.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}API_SPECIFICATION.md" "docs/modules/$module_name/API_SPECIFICATION.md"
             fi
 
             if [[ -f "${module_dir}/MCP_TOOL_SPECIFICATION.md" ]]; then
-              cp "${module_dir}/MCP_TOOL_SPECIFICATION.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}MCP_TOOL_SPECIFICATION.md" "docs/modules/$module_name/MCP_TOOL_SPECIFICATION.md"
             fi
 
             if [[ -f "${module_dir}/USAGE_EXAMPLES.md" ]]; then
-              cp "${module_dir}/USAGE_EXAMPLES.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}USAGE_EXAMPLES.md" "docs/modules/$module_name/USAGE_EXAMPLES.md"
             fi
 
             if [[ -f "${module_dir}/SECURITY.md" ]]; then
-              cp "${module_dir}/SECURITY.md" "docs/modules/$module_name/"
+              copy_doc "${module_dir}SECURITY.md" "docs/modules/$module_name/SECURITY.md"
             fi
 
             # Copy docs directory if it exists
             if [[ -d "${module_dir}/docs" ]]; then
-              cp -r "${module_dir}/docs" "docs/modules/$module_name/"
+              cp -r "${module_dir}docs" "docs/modules/$module_name/"
+              printf '%s\t%s\n' "docs/modules/$module_name/docs/" "${module_dir}docs/" \
+                >> docs/source-origins.tsv
             fi
 
             # Copy tests documentation if it exists
             if [[ -d "${module_dir}/tests" ]] && [[ -f "${module_dir}/tests/README.md" ]]; then
               mkdir -p "docs/modules/$module_name/tests"
-              cp "${module_dir}/tests/README.md" "docs/modules/$module_name/tests/"
+              copy_doc "${module_dir}tests/README.md" "docs/modules/$module_name/tests/README.md"
             fi
 
             echo "✅ Completed processing: $module_name"
@@ -328,46 +336,88 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
         with:
           name: documentation-build
-          path: ./build
-
-      - name: Start local server
-        run: |
-          cd build
-          python -m http.server 8000 &
-          sleep 5
+          path: ${{ runner.temp }}/documentation-link-preview/codomyrmex
 
       - name: Install link checker
         run: |
           npm install -g broken-link-checker@0.7.8
 
       - name: Check internal links
+        id: check-links
+        shell: bash
+        env:
+          PREVIEW_ROOT: ${{ runner.temp }}/documentation-link-preview
         run: |
-          echo "🔗 Checking documentation links..."
+          : > link-checker.log
+          port_file=$(mktemp)
+          python3 - "$PREVIEW_ROOT" "$port_file" > link-preview-server.log 2>&1 <<'PYTHON' &
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+          from pathlib import Path
+          from sys import argv
+
+          handler = partial(SimpleHTTPRequestHandler, directory=argv[1])
+          with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+              Path(argv[2]).write_text(str(server.server_port))
+              server.serve_forever()
+          PYTHON
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+            rm -f "$port_file"
+          }
+          trap cleanup EXIT
+          for attempt in {1..50}; do
+            if [[ -s "$port_file" ]]; then
+              break
+            fi
+            kill -0 "$server_pid"
+            sleep 0.1
+          done
+          port=$(cat "$port_file")
+          if [[ ! "$port" =~ ^[0-9]+$ ]]; then
+            echo "Documentation preview did not report a port"
+            exit 1
+          fi
+          url="http://127.0.0.1:$port/codomyrmex/"
+          curl --fail --silent --show-error --noproxy 127.0.0.1 \
+            --max-time 5 "$url" > /dev/null
           # Keep the link checker on the hard-gate path.  The repository-level
           # validator remains authoritative for Markdown source links; this
           # second check covers links as rendered by the documentation site.
-          blc http://localhost:8000 --recursive --exclude-external --filter-level 3 \
+          blc "$url" --recursive --exclude-external --filter-level 3 \
             2>&1 | tee link-checker.log
 
       - name: Generate link report
+        if: ${{ !cancelled() }}
+        env:
+          LINK_CHECK_OUTCOME: ${{ steps.check-links.outcome }}
         run: |
           {
             echo "# Link Check Report"
             echo ""
-            echo "Checked at: $(date)"
+            echo "Preview path: /codomyrmex/"
+            echo "Checker step outcome: $LINK_CHECK_OUTCOME"
             echo ""
             echo '```text'
-            cat link-checker.log
+            if [ -f link-checker.log ]; then
+              cat link-checker.log
+            else
+              echo "The rendered link checker did not start."
+            fi
             echo '```'
           } > link-report.md
 
       - name: Upload link check report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         with:
           name: link-check-report
           path: |
             link-report.md
             link-checker.log
+            link-preview-server.log
 
   documentation-pr-preview:
     name: Documentation Build Artifact
@@ -450,7 +500,7 @@ jobs:
           if [[ "${{ needs.link-checker.result }}" == "success" ]]; then
             echo "✅ **Rendered links**: Passed" >> "$GITHUB_STEP_SUMMARY"
           elif [[ "${{ needs.link-checker.result }}" == "skipped" ]]; then
-            echo "⏭️  **Rendered links**: Skipped (no documentation build)" >> "$GITHUB_STEP_SUMMARY"
+            echo "⏭️  **Rendered links**: Skipped (see build status above)" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "❌ **Rendered links**: Failed" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -474,7 +524,8 @@ jobs:
             exit 1
           fi
           link_result="${{ needs.link-checker.result }}"
-          if [[ "$link_result" != "success" && "$link_result" != "skipped" ]]; then
+          docs_changed="${{ needs.validate-documentation.outputs.docs-changed }}"
+          if [[ "$link_result" != "success" && ! ( "$link_result" == "skipped" && "$docs_changed" == "false" ) ]]; then
             echo "❌ Rendered documentation link check failed: $link_result"
             exit 1
           fi

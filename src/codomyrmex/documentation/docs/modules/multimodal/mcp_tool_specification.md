@@ -2,7 +2,7 @@
 
 ## Overview
 
-Image generation via Google AI SDK. Auto-discovered from [`mcp_tools.py`](mcp_tools.py). Category: `multimodal`.
+Image generation via Google AI SDK. Auto-discovered from [`mcp_tools.py`](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/multimodal/mcp_tools.py). Category: `multimodal`.
 
 ## Tool: `multimodal_generate_image`
 
@@ -24,4 +24,5 @@ No parameters. Verifies backend import availability.
 ## Navigation
 
 - **Parent**: [codomyrmex](../README.md)
-- **Project root**: [README.md](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
