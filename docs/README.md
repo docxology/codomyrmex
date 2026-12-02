@@ -1,10 +1,10 @@
 # Codomyrmex Documentation
 
-**Version**: v1.3.0 | **Status**: Active | **Last Updated**: December 2026
+**Version**: v1.3.1 | **Status**: Active | **Last Updated**: December 2026
 
 ## Overview
 
-Repository-browser documentation index and MkDocs source tree for the Codomyrmex modular Python workspace (`src/codomyrmex/`, including agent integration packages under `src/codomyrmex/agents/`).
+Repository-browser documentation index and MkDocs source tree for the Codomyrmex modular Python workspace. The [repository inventory](reference/inventory.md#current-values) gives the current top-level module, production decorator, and agent package counts. See the [agent package guides](agents/README.md) for individual integrations.
 
 Volatile workspace counts (top-level modules, agent packages, `@mcp_tool` decorators, runtime MCP manifest entries, collected tests, workflows, and Markdown files) are maintained as dated snapshots in [reference/inventory.md](reference/inventory.md) rather than duplicated here; refresh them from the current checkout with `uv run --locked --all-groups --all-extras python scripts/doc_inventory.py` (add `--manifest --pytest` for runtime manifest and pytest collection totals). Quality, coverage, and verification claims apply only to the specific gate, dependency profile, and evidence surface named by the referenced page; test collection counts are not execution pass counts, and historical release records keep their point-in-time figures.
 
