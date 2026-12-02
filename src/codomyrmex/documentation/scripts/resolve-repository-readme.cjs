@@ -1,4 +1,4 @@
-const { existsSync, readFileSync, statSync } = require('node:fs');
+const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
 const path = require('node:path');
 
 const github = 'https://github.com/docxology/codomyrmex/blob/main/';
@@ -54,7 +54,16 @@ function createReadmeLinkResolver(siteRoot) {
       const destination = path.resolve(path.dirname(source), match[1], 'README.md');
       const relative = path.relative(repoRoot, destination).split(path.sep).join('/');
       if (referenceReadmes.has(relative) && statSync(destination, {throwIfNoEntry: false})?.isFile()) {
-        return github + relative + (match[2] ?? '');
+        // The renderer can use either document when filenames differ only by case.
+        const filename = path.basename(renderedFile);
+        const folded = filename.toLowerCase();
+        const caseCollision = readdirSync(path.dirname(renderedFile))
+          .some((name) => name !== filename && name.toLowerCase() === folded);
+        if (!caseCollision) {
+          return github + relative + (match[2] ?? '');
+        }
+        console.warn(`Markdown link ${JSON.stringify(url)} in ${sourceFilePath} has a case-colliding document path.`);
+        return undefined;
       }
     }
 
