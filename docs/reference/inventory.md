@@ -6,7 +6,7 @@ Single source of truth for counts used in documentation and marketing copy. **Re
 
 Counts were refreshed on macOS arm64 with Python 3.11.18 using the locked
 complete `--all-extras --group docs --dev` dependency profile. Relative to the
-2026-11-04 snapshot, this adds 201 collected tests (including rollback revision
+2026-11-04 snapshot, this adds 219 collected tests (including rollback revision
 binding, Hermes zero-mock boundary, droid Ollama generator, red-phase scaffold,
 Git chart sample isolation, pipeline monitor/MCP, and docs-audit tests) and
 three Markdown documents under `docs/verification/`. These are local inventory
@@ -38,7 +38,7 @@ Hermes exposes a **separate** MCP surface (CLI + integration tools). See [docs/a
 | `mcp_tools.py` files (non-test) | 154 |
 | Runtime MCP tools | 622 (PAI merged manifest in the complete locked dependency profile; other launcher profiles are enumerated at startup) |
 | Production `@mcp_tool` decorators | 632 |
-| Pytest tests collected | 37,449 (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --manifest --pytest`; collection completed without errors) |
+| Pytest tests collected | 37,467 (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --manifest --pytest`; collection completed without errors) |
 | GitHub Actions workflow files (`.github/workflows/*.yml`) | 37 |
 | Markdown files under `docs/` | 1,221 (`find docs -name '*.md' -type f \| wc -l`) |
 

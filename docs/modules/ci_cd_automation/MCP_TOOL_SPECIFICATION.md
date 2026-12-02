@@ -17,65 +17,60 @@ This document defines the Model Context Protocol (MCP) tools exposed by the `ci_
 
 ### `pipeline_list`
 
-**Description**: Discover and list configured CI/CD pipeline files (`*.yaml`, `*.yml`, `*.json`) in a workspace directory (and its `.pipelines` subdirectory when present).
+**Description**: List operator-registered CI/CD pipelines from `CODOMYRMEX_MCP_PIPELINE_REGISTRY` and report whether each ID is explicitly authorized for non-dry-run execution via `CODOMYRMEX_MCP_ALLOWED_PIPELINES`. Does not accept caller-supplied filesystem paths or return host file paths.
 **Category**: `ci_cd_automation`
 
-**Parameters**:
-
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `workspace_dir` | `str \| None` | No | `None` | Workspace directory to scan for pipeline configuration files (defaults to current working directory). |
+**Parameters**: None
 
 **Returns**: `dict[str, Any]`
 
-- On success: `{"status": "success", "workspace_dir": <str>, "count": <int>, "pipelines": [{"name": <str>, "description": <str>, "status": <str>, "stages": <int>, "jobs": <int>, "config_path": <str>}, ...]}` (`pipelines` is `[]` when no pipeline configs exist).
-- On error: `{"status": "error", "message": <str>, ...}` (for example, when `workspace_dir` does not exist).
+- On success: `{"status": "success", "registry_configured": <bool>, "count": <int>, "pipelines": [{"name": <str>, "description": <str>, "status": <str>, "stages": <int>, "jobs": <int>, "execution_authorized": <bool>}, ...]}` (`pipelines` is `[]` and `registry_configured` is `False` when no operator registry is configured).
+- On invalid operator policy: `{"status": "error", "error_code": "PIPELINE_POLICY_INVALID", "message": <str>}`.
 
 ---
 
 ### `pipeline_run`
 
-**Description**: Load, validate, and optionally execute a named CI/CD pipeline from a YAML or JSON configuration file.
+**Description**: Validate or execute an operator-registered CI/CD pipeline by ID (`destructive=True`). Caller-selected config paths are never accepted over MCP; arbitrary `config_path` execution stays strictly on the trusted local Python/CLI API (`run_pipeline` / `PipelineManager`). Non-dry-run execution is denied by default unless the host operator registers the pipeline in `CODOMYRMEX_MCP_PIPELINE_REGISTRY` and explicitly lists its exact ID in `CODOMYRMEX_MCP_ALLOWED_PIPELINES`.
 **Category**: `ci_cd_automation`
 
 **Parameters**:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `pipeline_name` | `str` | Yes | -- | Name of the pipeline defined in `config_path`. |
-| `dry_run` | `bool` | No | `False` | When `True`, validates the configuration via `validate_pipeline_config()` without executing commands. |
-| `config_path` | `str \| None` | No | `None` | Path to a YAML or JSON pipeline configuration file. Required; returns `status="error"` if omitted or missing. |
+| `pipeline_name` | `str` | Yes | -- | Canonical ID (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, no `..`) of a pipeline registered in `CODOMYRMEX_MCP_PIPELINE_REGISTRY`. |
+| `dry_run` | `bool` | No | `False` | When `True`, validates the operator-registered configuration via `validate_pipeline_config()` without executing stage commands. |
 
 **Returns**: `dict[str, Any]`
 
-- When `dry_run=True` and valid: `{"status": "success", "dry_run": True, "pipeline": <str>, "config_path": <str>, "valid": True, "stages": <int>, "jobs": <int>, "stage_names": [<str>, ...], "message": <str>}`.
-- When `dry_run=False` and pipeline succeeds: `{"status": "success", "dry_run": False, "pipeline": <str>, "pipeline_status": "success", "config_path": <str>, "duration": <float>, "stages": [{"name": <str>, "status": <str>, "jobs": [{"name": <str>, "status": <str>, "output": <str>, "error": <str>}]}]}`.
-- On missing config, validation failure, or failed pipeline execution: `{"status": "error", "pipeline": <str>, "message": <str>, ...}` (including `errors` on validation failure and `pipeline_status`/`stages` on execution failure).
+- When `dry_run=True` and valid: `{"status": "success", "dry_run": True, "pipeline": <str>, "valid": True, "stages": <int>, "jobs": <int>, "stage_names": [<str>, ...], "message": <str>}`.
+- When `dry_run=False`, explicitly authorized by the operator, and pipeline succeeds: `{"status": "success", "dry_run": False, "pipeline": <str>, "pipeline_status": "success", "duration": <float>, "stages": [{"name": <str>, "status": <str>, "jobs": [{"name": <str>, "status": <str>, "output": <str>, "error": <str>}]}]}`.
+- On policy denial, unregistered pipeline, validation failure, or failed pipeline execution: `{"status": "error", "pipeline": <str>, "message": <str>, ...}` (including stable `error_code` values `PIPELINE_EXECUTION_DISABLED`, `PIPELINE_REGISTRY_DISABLED`, `PIPELINE_POLICY_INVALID`, or `PIPELINE_NOT_REGISTERED` mapped to `ACCESS_DENIED` by raw `MCPServer` dispatch, `errors` on validation failure, and `pipeline_status`/`stages` on execution failure).
 
 ---
 
 ### `build_status`
 
-**Description**: Retrieve persisted health and status metrics for a named CI/CD pipeline via `monitor_pipeline_health()`.
+**Description**: Retrieve persisted health and status metrics for a named CI/CD pipeline via `monitor_pipeline_health()`, scoped to `CODOMYRMEX_MCP_PIPELINE_WORKSPACE` (or the server working directory when unset). Does not accept caller-supplied filesystem paths.
 **Category**: `ci_cd_automation`
 
 **Parameters**:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `pipeline_name` | `str` | No | `"build"` | Name of the pipeline to check. |
-| `workspace_dir` | `str \| None` | No | `None` | Workspace directory containing persisted `pipeline_metrics/` records (defaults to current working directory). |
+| `pipeline_name` | `str` | No | `"build"` | Canonical ID of the pipeline to check. |
 
 **Returns**: `dict[str, Any]`
 
 - On success: `{"status": "success", "pipeline": <str>, "health": {"pipeline_name": <str>, "status": <str>, "last_execution": <str | None>, "success_rate": <float>, "average_duration": <float>, "active_executions": <int>, "recent_failures": [<dict>, ...]}}`.
-- On error: `{"status": "error", "pipeline": <str>, "message": <str>}`.
+- On invalid pipeline ID or operator workspace configuration: `{"status": "error", "pipeline": <str>, "error_code": "PIPELINE_POLICY_INVALID", "message": <str>}`.
 
 ## Integration Notes
 
 - **Auto-discovered**: Yes (via `@mcp_tool` in `mcp_tools.py`)
-- **Dependencies**: `PipelineManager`, `validate_pipeline_config`, `run_pipeline`, `monitor_pipeline_health`
-- For Python API details, see `README.md` and `API_SPECIFICATION.md`.
+- **Operator environment controls**: `CODOMYRMEX_MCP_PIPELINE_REGISTRY` (absolute non-symlink JSON `{pipeline_id: abs_config_path}`), `CODOMYRMEX_MCP_ALLOWED_PIPELINES` (comma-separated exact pipeline IDs authorized for `dry_run=False`), `CODOMYRMEX_MCP_PIPELINE_WORKSPACE` (optional absolute non-symlink directory for persisted metrics/execution)
+- **Dependencies**: `PipelineManager`, `validate_pipeline_config`, `monitor_pipeline_health`
+- For trusted local Python API details (including arbitrary `config_path` execution), see `README.md`, `SECURITY.md`, and `API_SPECIFICATION.md`.
 
 ## Navigation Links
 

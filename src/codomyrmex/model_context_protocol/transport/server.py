@@ -593,6 +593,25 @@ class MCPServer:
             }:
                 error_code = MCPErrorCode.ACCESS_DENIED
                 error_module = policy_code
+        elif (
+            tool_name
+            in {
+                "codomyrmex.pipeline_run",
+                "codomyrmex.pipeline_list",
+                "codomyrmex.build_status",
+            }
+            and err_type == "ToolResultError"
+            and isinstance(details, dict)
+        ):
+            policy_code = details.get("error_code")
+            if isinstance(policy_code, str) and policy_code in {
+                "PIPELINE_EXECUTION_DISABLED",
+                "PIPELINE_REGISTRY_DISABLED",
+                "PIPELINE_POLICY_INVALID",
+                "PIPELINE_NOT_REGISTERED",
+            }:
+                error_code = MCPErrorCode.ACCESS_DENIED
+                error_module = policy_code
         return MCPToolError(
             code=error_code,
             message=err_msg,

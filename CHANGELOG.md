@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### CI/CD pipeline monitoring, wallet key isolation, and CI/docs gates
 
-- Track real persisted execution state in `ci_cd_automation.PipelineMonitor` and repair the `ci_cd_automation` MCP tool implementations and specifications.
+- Track real persisted execution state in `ci_cd_automation.PipelineMonitor` and harden the `ci_cd_automation` MCP tools (`pipeline_list`, `pipeline_run`, `build_status`) to exclude caller-supplied paths, default-deny non-dry-run MCP execution, resolve only operator-registered pipeline IDs (`CODOMYRMEX_MCP_PIPELINE_REGISTRY` + `CODOMYRMEX_MCP_ALLOWED_PIPELINES`), and map reviewed policy refusals to `ACCESS_DENIED`.
 - Add a `CODOMYRMEX_KEY_DIR` environment override to `KeyManager` and isolate zero-mock wallet tests against temporary key directories.
 - Retain verified offline manuscript rerender-input artifacts and receipts in `.github/workflows/ci.yml`, split GitHub Pages artifact upload and deployment with an honest `documentation-status` gate, pin the MkDocs workflow lockfile in `.github/workflows/docs-deploy.yml`, and fix README/AGENTS audit false positives.
 - Align `MCP_TOOL_SPECIFICATION.md` mirrors in `src/codomyrmex/` and `docs/modules/` for `testing`, `documentation`, and `git_operations` with the actual `@mcp_tool`-decorated definitions in source.
