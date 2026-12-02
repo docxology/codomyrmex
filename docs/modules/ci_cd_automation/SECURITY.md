@@ -53,6 +53,15 @@ This security policy applies only to the `ci_cd_automation` module within the Co
    - **Threat**: Malicious health check endpoints could provide false positive results
    - **Mitigation**: Validate health check responses, implement multiple health check mechanisms, use secure endpoints
 
+## MCP Pipeline Tool Admission
+
+The MCP tools in `codomyrmex.ci_cd_automation.mcp_tools` (`pipeline_list`, `pipeline_run`, and `build_status`) do not accept caller-supplied filesystem paths (`config_path` or `workspace_dir`). Arbitrary pipeline config execution remains exclusively on the trusted local Python/CLI API (`run_pipeline()` and `PipelineManager`).
+
+- **`CODOMYRMEX_MCP_PIPELINE_REGISTRY`**: Operator-configured absolute, non-symlink JSON file mapping canonical pipeline IDs (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, no `..`) to absolute, non-symlink `.yaml`/`.yml`/`.json` pipeline definitions. Malformed registries fail closed with `PIPELINE_POLICY_INVALID`.
+- **`CODOMYRMEX_MCP_ALLOWED_PIPELINES`**: Operator-configured comma-separated list of unique exact pipeline IDs authorized for non-dry-run `pipeline_run` execution. Unset or whitespace-only configuration denies execution with `PIPELINE_EXECUTION_DISABLED`; wildcards, duplicates, empty entries, invalid IDs, or values exceeding 1024 characters invalidate the whole configuration with `PIPELINE_POLICY_INVALID`.
+- **`CODOMYRMEX_MCP_PIPELINE_WORKSPACE`**: Optional operator-configured absolute, non-symlink directory used for persisted `PipelineMonitor` metrics and pipeline execution workspaces.
+- Every policy check rereads the host environment on each invocation, avoids disclosing internal host file paths in MCP responses, and maps reviewed policy refusals to `ACCESS_DENIED` on raw `MCPServer` dispatch.
+
 ## Best Practices for Using This Module
 
 - Always use the latest stable version of the module.
