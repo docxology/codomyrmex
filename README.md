@@ -2,7 +2,7 @@
 <p align="center">
   <a href="https://github.com/docxology/codomyrmex/actions/workflows/documentation.yml"><img src="https://github.com/docxology/codomyrmex/actions/workflows/documentation.yml/badge.svg" alt="Documentation"></a>
   <br>
-  <img src="https://img.shields.io/badge/Codomyrmex-v1.3.0-blue?style=for-the-badge" alt="Version">
+  <a href="https://github.com/docxology/codomyrmex/releases/latest"><img src="https://img.shields.io/github/v/release/docxology/codomyrmex?label=Codomyrmex&amp;style=for-the-badge" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Modules-132-green?style=for-the-badge" alt="Modules">
   <img src="https://img.shields.io/badge/MCP_Runtime-622-orange?style=for-the-badge" alt="MCP runtime tools">
   <img src="https://img.shields.io/badge/Zero--Mock-policy-brightgreen?style=for-the-badge" alt="Zero Mock policy">
