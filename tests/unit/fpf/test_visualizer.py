@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from codomyrmex.fpf import FPFSpec, FPFVisualizer, Pattern, PatternStatus
+from codomyrmex.fpf import FPFSpec, Pattern, PatternStatus
+from codomyrmex.fpf.visualization.visualizer import FPFVisualizer
 
 
 @pytest.mark.unit

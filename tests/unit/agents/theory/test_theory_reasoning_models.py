@@ -69,7 +69,7 @@ class TestReasoningModelABC:
 
     def test_cannot_instantiate_directly(self):
         with pytest.raises(TypeError):
-            ReasoningModel("x", ReasoningType.SYMBOLIC)
+            ReasoningModel("x", ReasoningType.SYMBOLIC)  # ty: ignore[abstract-class-instantiation]
 
 
 # ===========================================================================

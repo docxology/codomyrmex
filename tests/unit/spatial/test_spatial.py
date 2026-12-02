@@ -414,7 +414,7 @@ class TestWorldModelABC:
         from codomyrmex.spatial.world_models import WorldModel
 
         with pytest.raises(TypeError):
-            WorldModel()
+            WorldModel()  # ty: ignore[abstract-class-instantiation]
 
     def test_world_model_subclass_must_implement_update(self):
         """Subclass missing update() should also raise TypeError."""
@@ -424,7 +424,7 @@ class TestWorldModelABC:
             pass  # Missing update()
 
         with pytest.raises(TypeError):
-            IncompleteModel()
+            IncompleteModel()  # ty: ignore[abstract-class-instantiation]
 
     def test_concrete_subclass_can_be_instantiated(self):
         """Subclass implementing update() should instantiate successfully."""

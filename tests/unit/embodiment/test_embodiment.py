@@ -13,7 +13,7 @@ import pytest
 try:
     import websockets
 except ImportError:
-    websockets = None  # type: ignore
+    websockets = None
 
 from codomyrmex.embodiment.bridge import EmbodimentBridge
 from codomyrmex.embodiment.telemetry import SensorPayload, TelemetryStream

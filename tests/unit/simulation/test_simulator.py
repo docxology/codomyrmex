@@ -159,7 +159,7 @@ class TestAgentBase:
     def test_agent_cannot_instantiate_abstract(self):
         """Cannot instantiate Agent directly."""
         with pytest.raises(TypeError):
-            Agent(agent_id="raw")
+            Agent(agent_id="raw")  # ty: ignore[abstract-class-instantiation]
 
 
 # ---------------------------------------------------------------------------

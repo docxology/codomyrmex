@@ -16,8 +16,8 @@ try:
         CircuitState,
         RetryPolicy,
         circuit_breaker,
-        retry,
     )
+    from codomyrmex.api.circuit_breaker.decorators import retry
 except ImportError:
     pytest.skip(
         "api extra not installed; run: uv sync --extra api", allow_module_level=True

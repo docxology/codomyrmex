@@ -219,7 +219,7 @@ class TestBaseLockAbstract:
 
     def test_cannot_instantiate(self):
         with pytest.raises(TypeError):
-            BaseLock("abstract-lock")
+            BaseLock("abstract-lock")  # ty: ignore[abstract-class-instantiation]
 
 
 # ============================================================================
@@ -318,7 +318,7 @@ class TestBaseSemaphoreAbstract:
 
     def test_cannot_instantiate(self):
         with pytest.raises(TypeError):
-            BaseSemaphore(value=1)
+            BaseSemaphore(value=1)  # ty: ignore[abstract-class-instantiation]
 
 
 # ============================================================================

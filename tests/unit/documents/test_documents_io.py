@@ -3,6 +3,7 @@
 import contextlib
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -19,6 +20,22 @@ from codomyrmex.documents.models.document import (
     Document,
     DocumentFormat,
 )
+
+read_markdown: Any = None
+write_markdown: Any = None
+read_json: Any = None
+write_json: Any = None
+read_yaml: Any = None
+write_yaml: Any = None
+read_text: Any = None
+write_text: Any = None
+read_html: Any = None
+strip_html_tags: Any = None
+write_html: Any = None
+read_xml: Any = None
+write_xml: Any = None
+read_csv: Any = None
+write_csv: Any = None
 
 with contextlib.suppress(ImportError):
     from codomyrmex.documents.formats.markdown_handler import (
