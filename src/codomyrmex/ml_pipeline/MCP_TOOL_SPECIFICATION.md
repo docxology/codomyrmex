@@ -3,7 +3,7 @@
 ## Overview
 
 Two stateless, non-actuating receipt tools, auto-discovered from
-[`mcp_tools.py`](mcp_tools.py). Neither tool validates, persists, looks up, or
+[`mcp_tools.py`](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/ml_pipeline/mcp_tools.py). Neither tool validates, persists, looks up, or
 executes a pipeline.
 
 ## Tool: `ml_pipeline_create`

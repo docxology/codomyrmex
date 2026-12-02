@@ -22,6 +22,6 @@ through the shared MCP tool registry
 
 ## Navigation
 
-- **Source tools**: [mcp_tools.py](mcp_tools.py)
+- **Source tools**: [mcp_tools.py](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/preprocessing/mcp_tools.py)
 - **Module SPEC**: [SPEC.md](SPEC.md)
 - **Docs overview**: [../../../docs/modules/preprocessing/README.md](../../../docs/modules/preprocessing/README.md)
