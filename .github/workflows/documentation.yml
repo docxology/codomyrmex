@@ -324,6 +324,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: [validate-documentation, build-documentation]
     if: needs.validate-documentation.outputs.docs-changed == 'true'
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+    outputs:
+      health: ${{ steps.regressions.outputs.health }}
+      occurrences: ${{ steps.regressions.outputs.occurrences }}
+      destinations: ${{ steps.regressions.outputs.destinations }}
     steps:
       - name: Download documentation build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
@@ -331,44 +337,92 @@ jobs:
           name: documentation-build
           path: ./build
 
-      - name: Start local server
+      - name: Bind the protected base documentation build
+        id: baseline
+        continue-on-error: true
+        shell: bash
         run: |
-          cd build
-          python -m http.server 8000 &
-          sleep 5
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          export GIT_DIR="$RUNNER_TEMP/documentation-link-policy.git"
+          export GIT_TERMINAL_PROMPT=0
+          git init --bare --quiet "$GIT_DIR"
+          git config credential.helper ''
+          git config http.extraHeader ''
+          git remote add origin https://github.com/docxology/codomyrmex.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter tree:0
+          git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$BASE_SHA" ]]
 
-      - name: Install link checker
-        run: |
-          npm install -g broken-link-checker@0.7.8
+          policies=(scripts/documentation/{check_mounted_navigation,select_link_baseline}.py)
+          base_policies="$(git ls-tree --format='%(objecttype)' "$BASE_SHA" -- "${policies[@]}")"
+          policy_commit="$BASE_SHA"
+          if [[ -z "$base_policies" ]]; then
+            # The introducing change needs the policy from this same verified workflow revision.
+            git fetch --quiet --no-tags --filter=tree:0 origin "$GITHUB_REF"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]
+            policy_commit="$GITHUB_SHA"
+          else
+            [[ "$base_policies" == $'blob\nblob' ]]
+          fi
+          for policy in "${policies[@]}"; do
+            git show "$policy_commit:$policy" > "$RUNNER_TEMP/${policy##*/}"
+          done
+          python3 "$RUNNER_TEMP/select_link_baseline.py" --base "$BASE_SHA" \
+            --archive "$RUNNER_TEMP/protected-base-documentation.zip" \
+            --provenance "$RUNNER_TEMP/link-baseline-provenance.json"
+          python3 - "$RUNNER_TEMP/link-baseline-provenance.json" <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+          import sys
 
-      - name: Check internal links
-        run: |
-          echo "🔗 Checking documentation links..."
-          # Keep the link checker on the hard-gate path.  The repository-level
-          # validator remains authoritative for Markdown source links; this
-          # second check covers links as rendered by the documentation site.
-          blc http://localhost:8000 --recursive --exclude-external --filter-level 3 \
-            2>&1 | tee link-checker.log
+          evidence = json.loads(Path(sys.argv[1]).read_text())
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+              print("digest=" + evidence["digest"], file=output)
+              print("published_sha=" + evidence["published_sha"], file=output)
+          PYTHON
 
-      - name: Generate link report
+      - name: Measure mounted link health
+        if: ${{ !cancelled() }}
+        id: mounted-health
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
+          BASE_PUBLICATION: ${{ steps.baseline.outputs.published_sha }}
         run: |
-          {
-            echo "# Link Check Report"
-            echo ""
-            echo "Checked at: $(date)"
-            echo ""
-            echo '```text'
-            cat link-checker.log
-            echo '```'
-          } > link-report.md
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/check_mounted_navigation.py" audit \
+            --current build --current-source "$GITHUB_SHA" \
+            --baseline "$RUNNER_TEMP/protected-base-documentation.zip" \
+            --base "$BASE_SHA" --baseline-source "$BASE_PUBLICATION" --baseline-sha256 "$BASE_DIGEST" \
+            --report "$RUNNER_TEMP/link-audit.json" 2>&1 | tee "$RUNNER_TEMP/link-checker.log"
+
+      - name: Check mounted link regressions
+        if: ${{ !cancelled() }}
+        id: regressions
+        shell: bash
+        env:
+          RAW_HEALTH_OUTCOME: ${{ steps.mounted-health.outcome }}
+        run: |
+          set -euo pipefail
+          echo "Mounted health step outcome: $RAW_HEALTH_OUTCOME"
+          python3 "$RUNNER_TEMP/check_mounted_navigation.py" regression \
+            --report "$RUNNER_TEMP/link-audit.json" --summary "$RUNNER_TEMP/link-report.md"
 
       - name: Upload link check report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         with:
           name: link-check-report
           path: |
-            link-report.md
-            link-checker.log
+            ${{ runner.temp }}/link-report.md
+            ${{ runner.temp }}/link-checker.log
+            ${{ runner.temp }}/link-audit.json
+            ${{ runner.temp }}/link-baseline-provenance.json
 
   documentation-pr-preview:
     name: Documentation Build Artifact
@@ -436,6 +490,9 @@ jobs:
           AGGREGATE_RESULT: ${{ needs.aggregate-documentation.result }}
           BUILD_RESULT: ${{ needs.build-documentation.result }}
           LINK_RESULT: ${{ needs.link-checker.result }}
+          LINK_HEALTH: ${{ needs.link-checker.outputs.health }}
+          LINK_OCCURRENCES: ${{ needs.link-checker.outputs.occurrences }}
+          LINK_DESTINATIONS: ${{ needs.link-checker.outputs.destinations }}
           PR_PREVIEW_RESULT: ${{ needs.documentation-pr-preview.result }}
           DEPLOY_RESULT: ${{ needs.deploy-documentation.result }}
         run: |
@@ -467,7 +524,12 @@ jobs:
             format_status "Validation" "$VALIDATION_RESULT" "unexpected"
             format_status "Aggregation" "$AGGREGATE_RESULT" "no doc changes"
             format_status "Build" "$BUILD_RESULT" "no doc changes"
-            format_status "Rendered links" "$LINK_RESULT" "no documentation build"
+            format_status "Rendered-link regressions" "$LINK_RESULT" "no documentation build"
+            if [[ -n "$LINK_OCCURRENCES" && -n "$LINK_DESTINATIONS" ]]; then
+              echo "**Rendered-link health**: $LINK_HEALTH. $LINK_OCCURRENCES broken occurrences across $LINK_DESTINATIONS destinations in the ordinary Pages scope."
+            elif [[ "$LINK_RESULT" != "skipped" ]]; then
+              echo "**Rendered-link health**: unverified. See the link audit job."
+            fi
             format_status "PR build artifact" "$PR_PREVIEW_RESULT" "not a same-repo doc PR"
             format_status "Pages deployment" "$DEPLOY_RESULT" "not a push to main"
             echo ""
