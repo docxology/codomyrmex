@@ -276,7 +276,7 @@ code = engine.render(python_template, {
 - `codomyrmex.exceptions` for error handling
 
 ### Related Modules
-- [`documentation`](../documentation/API_SPECIFICATION.md) - Documentation generation
+- [`documentation`](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/API_SPECIFICATION.md) - Documentation generation
 - [`deployment`](../deployment/API_SPECIFICATION.md) - Code generation
 - [`module_template`](../module_template/API_SPECIFICATION.md) - Module scaffolding
 
