@@ -28,7 +28,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/data_visualization/](../../../../data_visualization/)
+- **Source**: [src/codomyrmex/data_visualization/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/data_visualization)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

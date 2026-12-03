@@ -29,7 +29,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/search/](../../../../search/)
+- **Source**: [src/codomyrmex/search/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/search)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
