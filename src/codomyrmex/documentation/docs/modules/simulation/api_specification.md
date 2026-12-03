@@ -124,4 +124,5 @@ This module follows the general versioning strategy of the Codomyrmex project. A
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
 - **Parent Directory**: [codomyrmex](../README.md)
-- **Repository Root**: [../../../README.md](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
