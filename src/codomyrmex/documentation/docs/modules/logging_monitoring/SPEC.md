@@ -27,7 +27,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/logging_monitoring/](../../../../logging_monitoring/)
+- **Source**: [src/codomyrmex/logging_monitoring/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/logging_monitoring)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

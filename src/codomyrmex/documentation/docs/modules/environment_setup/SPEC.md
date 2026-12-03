@@ -18,7 +18,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/environment_setup/](../../../../environment_setup/)
+- **Source**: [src/codomyrmex/environment_setup/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/environment_setup)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

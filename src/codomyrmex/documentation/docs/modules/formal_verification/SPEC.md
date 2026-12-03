@@ -35,7 +35,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/formal_verification/](../../../../formal_verification/)
+- **Source**: [src/codomyrmex/formal_verification/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/formal_verification)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
