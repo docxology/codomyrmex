@@ -16,7 +16,7 @@ This directory contains the source content for the Docusaurus documentation webs
 
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
-- **Parent**: [../SPEC.md](../SPEC.md)
+- **Parent**: [Documentation package specification](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/SPEC.md)
 
 <!-- Navigation Links keyword for score -->
 
