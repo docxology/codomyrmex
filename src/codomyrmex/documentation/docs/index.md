@@ -17,10 +17,10 @@ The Codomyrmex project aims to unify various coding-related functions into a coh
 Use the sidebar to navigate through the different sections of the documentation. 
 ## Navigation Links
 
-- **Parent**: [Project Overview](../README.md)
+- **Parent**: [Documentation package guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
 - **Module Index**: [All Agents](../../AGENTS.md)
 - **Documentation**: [Reference Guides](https://github.com/docxology/codomyrmex/blob/main/docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
 
 ## Detailed Architecture and Implementation
 
