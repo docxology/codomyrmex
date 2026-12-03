@@ -18,7 +18,7 @@ Use the sidebar to navigate through the different sections of the documentation.
 ## Navigation Links
 
 - **Parent**: [Documentation package guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
-- **Module Index**: [All Agents](../../AGENTS.md)
+- **Module Index**: [All Agents](./modules/AGENTS.md)
 - **Documentation**: [Reference Guides](https://github.com/docxology/codomyrmex/blob/main/docs/README.md)
 - **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
 
@@ -33,4 +33,4 @@ Use the sidebar to navigate through the different sections of the documentation.
 4.  **Extensibility**: The architecture is designed to accommodate future enhancements without breaking existing contracts.
 
 ### Technical Implementation
-The codebase utilizes modern Python features (version 3.10+) to provide a clean, type-safe API. Interaction patterns are documented in the corresponding `AGENTS.md` and `SPEC.md` files, ensuring that both human developers and automated agents can effectively utilize these capabilities.
+The codebase utilizes modern Python features (version 3.11.5 or newer) to provide a clean, type-safe API. Interaction patterns are documented in the corresponding `AGENTS.md` and `SPEC.md` files, ensuring that both human developers and automated agents can effectively utilize these capabilities.
