@@ -64,7 +64,7 @@ flowchart TD
 (Outline potential future enhancements or areas of development for this module.) 
 ## Navigation Links
 
-- **Parent**: [Project Overview](../README.md)
+- **Parent**: [Project Overview](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
 - **Module Index**: [All Agents](../../AGENTS.md)
 - **Documentation**: [Reference Guides](../../../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
