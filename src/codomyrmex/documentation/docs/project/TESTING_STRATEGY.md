@@ -104,4 +104,4 @@ This project-wide strategy provides a baseline, and modules may extend it with m
 - **Parent**: [Project Overview](../README.md)
 - **Documentation package**: [Agent guidance](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/AGENTS.md)
 - **Documentation**: [Reference Guides](../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
