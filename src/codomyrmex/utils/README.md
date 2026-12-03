@@ -33,7 +33,7 @@ The implementation file is named `retry_sync.py` so a `retry` **submodule** cann
 ## Navigation
 
 - **Parent**: [codomyrmex](../README.md)
-- **Project root**: [../../../README.md](../../../README.md)
+- **Project root**: [Repository README](https://github.com/docxology/codomyrmex/blob/main/README.md)
 
 ## Related Documents
 
