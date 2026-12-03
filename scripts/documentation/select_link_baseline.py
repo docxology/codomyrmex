@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -21,6 +22,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 JOB_URL = re.compile(rf"https://github\.com/{REPOSITORY}/actions/runs/(\d+)/job/(\d+)")
 NEXT_PAGE = re.compile(r'<([^>]+)>;\s*rel="next"')
+ARCHIVE_STORAGE_SUFFIXES = (".blob.core.windows.net", ".githubusercontent.com")
 MODULE_DOCS = {
     "README.md", "CHANGELOG.md", "API_SPECIFICATION.md", "MCP_TOOL_SPECIFICATION.md",
     "USAGE_EXAMPLES.md", "SECURITY.md",
@@ -35,28 +37,44 @@ class BaselineError(ValueError):
     """The protected baseline could not be authenticated."""
 
 
-class PublicGitHubRedirect(HTTPRedirectHandler):
+class GitHubArchiveRedirect(HTTPRedirectHandler):
     """Only follow the archive redirect to approved HTTPS storage domains."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urlsplit(newurl)
         if (
-            not urlsplit(req.full_url).path.endswith("/zip")
+            not re.fullmatch(rf"{re.escape(API_ROOT)}/actions/artifacts/[1-9][0-9]*/zip", req.full_url)
             or target.scheme != "https"
             or target.username is not None
-            or not (target.hostname or "").endswith((".blob.core.windows.net", ".githubusercontent.com"))
+            or not (target.hostname or "").endswith(ARCHIVE_STORAGE_SUFFIXES)
         ):
-            raise BaselineError("GitHub redirected outside the expected public archive transport")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+            raise BaselineError("GitHub redirected outside the expected archive transport")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None:
+            redirected.remove_header("Authorization")
+        return redirected
 
 
-def public_request(url):
-    request = Request(url, headers={
+def api_request(url):
+    return Request(url, headers={
         "User-Agent": "Codomyrmex mounted documentation check",
         "Accept": "application/vnd.github+json",
         "Cache-Control": "no-cache",
     })
-    return build_opener(PublicGitHubRedirect()).open(request, timeout=30)
+
+
+def public_request(url):
+    return build_opener(GitHubArchiveRedirect()).open(api_request(url), timeout=30)
+
+
+def archive_request(artifact, token):
+    if type(artifact) is not int or artifact < 1:
+        raise BaselineError("The selected artifact has no valid GitHub identifier")
+    if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", token):
+        raise BaselineError("GitHub Actions read credentials are unavailable for the protected archive")
+    request = api_request(f"{API_ROOT}/actions/artifacts/{artifact}/zip")
+    request.add_unredirected_header("Authorization", f"Bearer {token}")
+    return build_opener(GitHubArchiveRedirect()).open(request, timeout=30)
 
 
 def timestamp(row):
@@ -218,14 +236,13 @@ def select(base, get=api, ancestry=first_parent, changes=changed_paths):
     return {"protected_sha": base, "first_parent_distance": distance} | authenticate(get, deployment, status)
 
 
-def download(binding, target):
+def download(binding, target, token):
     with tempfile.TemporaryDirectory(dir=target.parent, prefix="link-baseline-") as temp:
         archive = Path(temp) / "artifact.zip"
-        endpoint = f'{API_ROOT}/actions/artifacts/{binding["artifact"]}/zip'
         remaining = binding["bytes"]
         digest = hashlib.sha256()
         try:
-            with public_request(endpoint) as response, archive.open("xb") as output:
+            with archive_request(binding["artifact"], token) as response, archive.open("xb") as output:
                 while part := response.read(min(remaining + 1, 256 * 1024)):
                     remaining -= len(part)
                     if remaining < 0:
@@ -233,9 +250,9 @@ def download(binding, target):
                     digest.update(part)
                     output.write(part)
         except HTTPError as error:
-            raise BaselineError(f"The selected public archive could not be downloaded (HTTP {error.code})") from None
+            raise BaselineError(f"The selected protected archive could not be downloaded (HTTP {error.code})") from None
         except (OSError, URLError):
-            raise BaselineError("The selected public archive could not be downloaded") from None
+            raise BaselineError("The selected protected archive could not be downloaded") from None
         if remaining != 0:
             raise BaselineError("The selected published archive could not be downloaded in full")
         if "sha256:" + digest.hexdigest() != binding["digest"]:
@@ -244,6 +261,7 @@ def download(binding, target):
 
 
 def main():
+    archive_token = os.environ.pop("DOCUMENTATION_ARCHIVE_TOKEN", "")
     parser = argparse.ArgumentParser(description="Select an authenticated protected Pages baseline.")
     parser.add_argument("--base", required=True)
     parser.add_argument("--archive", type=Path)
@@ -252,7 +270,7 @@ def main():
     try:
         binding = select(args.base)
         if args.archive:
-            download(binding, args.archive)
+            download(binding, args.archive, archive_token)
         args.provenance.write_text(json.dumps(binding, indent=2) + "\n")
         print(json.dumps(binding, indent=2))
     except (OSError, subprocess.CalledProcessError, KeyError, TypeError, ValueError) as error:
