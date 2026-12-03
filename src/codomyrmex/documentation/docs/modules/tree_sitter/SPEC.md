@@ -29,7 +29,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/tree_sitter/](../../../../tree_sitter/)
+- **Source**: [src/codomyrmex/tree_sitter/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/tree_sitter)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
