@@ -12,5 +12,5 @@ figure pipeline references.
   registries are generated, never hand-authored here.
 
 ## Navigation
-- Source: [../../../../manuscript/](../../../../manuscript/)
+- Source: [../../../../manuscript/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/manuscript)
 - Module index: [../README.md](../README.md)
