@@ -29,7 +29,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/events/](../../../../events/)
+- **Source**: [src/codomyrmex/events/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/events)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

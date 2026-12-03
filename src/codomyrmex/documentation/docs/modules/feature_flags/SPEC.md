@@ -18,7 +18,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/feature_flags/](../../../../feature_flags/)
+- **Source**: [src/codomyrmex/feature_flags/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/feature_flags)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

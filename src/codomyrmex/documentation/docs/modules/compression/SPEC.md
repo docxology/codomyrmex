@@ -30,7 +30,7 @@ def decompress_file(input_path: str, output_path: str | None = None,
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/compression/](../../../../compression/)
+- **Source**: [src/codomyrmex/compression/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/compression)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
