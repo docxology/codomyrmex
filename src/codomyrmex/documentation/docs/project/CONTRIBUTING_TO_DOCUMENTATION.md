@@ -6,7 +6,7 @@ sidebar_label: 'Contributing to Documentation'
 
 Thank you for your interest in contributing to the Codomyrmex project documentation! High-quality documentation is crucial for making the project accessible, understandable, and easy to use for everyone.
 
-This guide provides conventions and best practices for writing and structuring documentation content. For instructions on how to set up the Docusaurus environment locally, build the site, or the overall contribution workflow (Git, PRs), please refer to the [main project `CONTRIBUTING.md`](../../../../../docs/project/contributing.md) and the [`documentation` module's `README.md`](../../../README.md).
+This guide provides conventions and best practices for writing and structuring documentation content. For instructions on how to set up the Docusaurus environment locally, build the site, or the overall contribution workflow (Git, PRs), please refer to the [main project `CONTRIBUTING.md`](./contributing.md) and the [`documentation` module's `README.md`](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md).
 
 ## Guiding Principles
 
@@ -227,4 +227,4 @@ Thank you for helping to improve the Codomyrmex documentation!
 - **Parent**: [Project Overview](../README.md)
 - **Documentation package**: [Agent guidance](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/AGENTS.md)
 - **Documentation**: [Reference Guides](../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
