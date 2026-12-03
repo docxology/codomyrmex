@@ -291,4 +291,5 @@ This module follows the general versioning strategy of the Codomyrmex project. M
 - **Parent**: [Project Overview](../README.md)
 - **Module Index**: [All Agents](../../AGENTS.md)
 - **Documentation**: [Reference Guides](../../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)

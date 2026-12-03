@@ -47,4 +47,4 @@ print(f"Kept {stats['unique_documents']}/{stats['total_documents']}")
 
 - **Parent Directory**: [codomyrmex](../README.md)
 - **Documentation**: [SPEC.md](SPEC.md) | [API_SPECIFICATION.md](API_SPECIFICATION.md) | [PAI.md](PAI.md) | [AGENTS.md](AGENTS.md) | [MCP_TOOL_SPECIFICATION.md](MCP_TOOL_SPECIFICATION.md)
-- **Project Root**: [../../../README.md](../../../README.md)
+- **Project Root**: [Repository README](https://github.com/docxology/codomyrmex/blob/main/README.md)
