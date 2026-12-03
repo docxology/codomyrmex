@@ -588,4 +588,5 @@ No API versioning. Single version served by `WebsiteServer`.
 - **Parent**: [Website README](./README.md)
 - **Module Index**: [All Modules](../../AGENTS.md)
 - **Documentation**: [Reference Guides](../../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Repository**: [Project overview](https://github.com/docxology/codomyrmex/blob/main/README.md)
+- **Documentation module**: [Documentation module guide](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
