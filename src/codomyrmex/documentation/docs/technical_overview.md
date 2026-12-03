@@ -65,6 +65,6 @@ flowchart TD
 ## Navigation Links
 
 - **Parent**: [Project Overview](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/README.md)
-- **Module Index**: [All Agents](../../AGENTS.md)
-- **Documentation**: [Reference Guides](../../../../docs/README.md)
+- **Module Index**: [All Agents](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/AGENTS.md)
+- **Documentation**: [Reference Guides](https://github.com/docxology/codomyrmex/blob/main/docs/README.md)
 - **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)

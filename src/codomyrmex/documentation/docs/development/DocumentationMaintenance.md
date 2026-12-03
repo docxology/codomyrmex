@@ -273,6 +273,6 @@ By integrating validation into the development workflow, we prevent documentatio
 ## Navigation Links
 
 - **Parent**: [Project Overview](../README.md)
-- **Module Index**: [All Agents](../../AGENTS.md)
+- **Module Index**: [All Agents](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/AGENTS.md)
 - **Documentation**: [Reference Guides](../../docs/README.md)
 - **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
