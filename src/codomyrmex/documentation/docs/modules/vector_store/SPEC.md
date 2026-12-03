@@ -28,7 +28,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/vector_store/](../../../../vector_store/)
+- **Source**: [src/codomyrmex/vector_store/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/vector_store)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
