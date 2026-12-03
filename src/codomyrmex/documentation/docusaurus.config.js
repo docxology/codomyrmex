@@ -1,3 +1,5 @@
+const createReadmeLinkResolver = require('./scripts/resolve-repository-readme.cjs');
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'Codomyrmex Documentation',
@@ -13,7 +15,7 @@ const config = {
   onBrokenLinks: 'warn',
   markdown: {
     hooks: {
-      onBrokenMarkdownLinks: 'warn',
+      onBrokenMarkdownLinks: createReadmeLinkResolver(__dirname),
     },
   },
 
