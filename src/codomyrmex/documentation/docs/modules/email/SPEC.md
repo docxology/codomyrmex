@@ -34,7 +34,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/email/](../../../../email/)
+- **Source**: [src/codomyrmex/email/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/email)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
