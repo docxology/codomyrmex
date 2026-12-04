@@ -18,7 +18,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/graph_rag/](../../../../graph_rag/)
+- **Source**: [src/codomyrmex/graph_rag/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/graph_rag)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
