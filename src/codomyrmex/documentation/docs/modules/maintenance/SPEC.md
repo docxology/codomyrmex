@@ -28,7 +28,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/maintenance/](../../../../maintenance/)
+- **Source**: [src/codomyrmex/maintenance/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/maintenance)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
