@@ -253,4 +253,4 @@ result = execute_workflow("config_deployment", {
 - **Parent**: [Project Overview](../README.md)
 - **Module Index**: [All Agents](../../AGENTS.md)
 - **Documentation**: [Reference Guides](../../../docs/README.md)
-- **Home**: [Root README](../../../README.md)
+- **Home**: [Root README](https://github.com/docxology/codomyrmex/blob/main/README.md)
