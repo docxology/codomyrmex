@@ -253,4 +253,4 @@ codomyrmex git commit -m "Add feature"
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
 - **Parent Directory**: [codomyrmex](../README.md)
-- **Repository Root**: [../../../README.md](../../../README.md)
+- **Repository Root**: [../../../README.md](https://github.com/docxology/codomyrmex/blob/main/README.md)
