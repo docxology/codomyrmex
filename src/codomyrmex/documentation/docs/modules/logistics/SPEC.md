@@ -99,7 +99,7 @@ class ResourceManager:
 
 - [extended_readme.md](extended_readme.md) -- Module overview
 - [AGENTS.md](AGENTS.md) -- Agent coordination
-- [Source Module](../../../../logistics/)
+- [Source Module](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/logistics)
 
 ## Related Documents
 

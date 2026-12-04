@@ -17,7 +17,7 @@
 
 ## Navigation
 
-- **Source**: [tests/](../../../../../tests/)
+- **Source**: [tests/](https://github.com/docxology/codomyrmex/tree/main/tests)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
