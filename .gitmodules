@@ -14,6 +14,3 @@
 [submodule "src/codomyrmex/agents/mission_control/app"]
 	path = src/codomyrmex/agents/mission_control/app
 	url = https://github.com/builderz-labs/mission-control.git
-[submodule "src/codomyrmex/agents/open_gauss"]
-	path = src/codomyrmex/agents/open_gauss
-	url = https://github.com/docxology/OpenGauss.git
