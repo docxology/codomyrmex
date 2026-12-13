@@ -7,9 +7,23 @@ Architecture:
 - Greedy autoregressive generation
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, TypedDict
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from codomyrmex.neural.attention import MultiHeadAttention
+    from codomyrmex.neural.layers import FeedForward, LayerNorm
+
+
+class _SLMBlock(TypedDict):
+    attn: MultiHeadAttention | _InlineMultiHeadAttention
+    ffn: FeedForward | _InlineFeedForward
+    ln1: LayerNorm | _InlineLayerNorm
+    ln2: LayerNorm | _InlineLayerNorm
 
 
 @dataclass
@@ -68,12 +82,12 @@ class SLM:
             from codomyrmex.neural.attention import MultiHeadAttention
             from codomyrmex.neural.layers import FeedForward, LayerNorm
         except ImportError:
-            MultiHeadAttention = _InlineMultiHeadAttention  # type: ignore
-            FeedForward = _InlineFeedForward  # type: ignore
-            LayerNorm = _InlineLayerNorm  # type: ignore
+            MultiHeadAttention = _InlineMultiHeadAttention
+            FeedForward = _InlineFeedForward
+            LayerNorm = _InlineLayerNorm
 
         # Transformer blocks
-        self.blocks = []
+        self.blocks: list[_SLMBlock] = []
         for _ in range(c.n_layers):
             self.blocks.append(
                 {

@@ -29,7 +29,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/terminal_interface/](../../../../terminal_interface/)
+- **Source**: [src/codomyrmex/terminal_interface/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/terminal_interface)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

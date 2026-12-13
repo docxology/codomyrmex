@@ -46,7 +46,7 @@ class TestThinkingAgent:
         agent = ThinkingAgent()
         request = AgentRequest(prompt="Explain dependency injection")
         response = agent.execute(request)
-        assert response.is_success
+        assert response.is_success()
         assert len(response.content) > 0
         assert response.execution_time is not None
         assert response.execution_time > 0

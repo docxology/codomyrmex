@@ -2,7 +2,7 @@
 
 import contextlib
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -61,7 +61,7 @@ class PlatformContext:
         self.metrics = PlatformMetrics()
 
     @contextlib.contextmanager
-    def measure_inference(self) -> Iterator[None]:
+    def measure_inference(self) -> Generator[None, None, None]:
         """Context manager tracking exact LLM generation elapsed time."""
         self.metrics.inference_started_at = time.time()
         try:

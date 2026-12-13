@@ -7,6 +7,7 @@ documentation templates, and dynamic content.
 
 # Shared schemas for cross-module interop
 import contextlib
+from typing import TYPE_CHECKING
 
 with contextlib.suppress(ImportError):
     from codomyrmex.validation.schemas import Result, ResultStatus
@@ -27,10 +28,13 @@ except ImportError as e:
     logger.debug("Optional templating submodule 'loaders' not available: %s", e)
 
 # Try to import from existing modules, but don't fail if they don't exist
-try:
+if TYPE_CHECKING:
     from codomyrmex.exceptions import CodomyrmexError
-except ImportError:
-    CodomyrmexError = Exception  # type: ignore
+else:
+    try:
+        from codomyrmex.exceptions import CodomyrmexError
+    except ImportError:
+        CodomyrmexError = Exception
 
 Template = None
 TemplateEngine = None

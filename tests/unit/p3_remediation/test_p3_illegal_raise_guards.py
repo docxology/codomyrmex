@@ -89,7 +89,7 @@ class TestAsyncRetryIllegalRaiseGuard:
 # ── api.circuit_breaker.retry ──────────────────────────────────────────
 
 try:
-    from codomyrmex.api.circuit_breaker import retry as cb_retry
+    from codomyrmex.api.circuit_breaker.decorators import retry as cb_retry
 
     CB_AVAILABLE = True
 except ImportError:

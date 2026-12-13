@@ -36,6 +36,8 @@ def demo_storage(config: CloudConfig):
     if config.has_provider(CloudProvider.AWS):
         print_info("Found AWS credentials. Testing S3Client...")
         try:
+            if S3Client is None:
+                raise RuntimeError("S3Client is not available")
             s3 = S3Client()
             buckets = s3.list_buckets()
             print_success(f"  AWS S3 Buckets found: {len(buckets)}")
@@ -50,6 +52,8 @@ def demo_storage(config: CloudConfig):
     if config.has_provider(CloudProvider.GCP):
         print_info("Found GCP credentials. Testing GCSClient...")
         try:
+            if GCSClient is None:
+                raise RuntimeError("GCSClient is not available")
             gcs = GCSClient()
             buckets = gcs.list_buckets()
             print_success(f"  GCP GCS Buckets found: {len(buckets)}")

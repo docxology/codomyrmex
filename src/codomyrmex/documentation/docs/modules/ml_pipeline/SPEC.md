@@ -37,4 +37,4 @@ uv run pytest tests/unit/ml_pipeline/ -q
 - **Agent Guidance**: [AGENTS.md](AGENTS.md)
 - **API Specification**: [api_specification.md](api_specification.md)
 - **MCP Tools**: [mcp_tool_specification.md](mcp_tool_specification.md)
-- **Source Specification**: [../../../../ml_pipeline/SPEC.md](../../../../ml_pipeline/SPEC.md)
+- **Source Specification**: [../../../../ml_pipeline/SPEC.md](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/ml_pipeline/SPEC.md)

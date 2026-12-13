@@ -205,14 +205,14 @@ class TestEmailProviderABC:
 
     def test_cannot_instantiate_directly(self):
         with pytest.raises(TypeError):
-            EmailProvider()
+            EmailProvider()  # ty: ignore[abstract-class-instantiation]
 
     def test_subclass_without_methods_raises(self):
         class IncompleteProvider(EmailProvider):
             pass
 
         with pytest.raises(TypeError):
-            IncompleteProvider()
+            IncompleteProvider()  # ty: ignore[abstract-class-instantiation]
 
     def test_batch_get_messages_uses_get_message(self):
         """Test the default batch_get_messages implementation via a concrete provider."""

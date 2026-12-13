@@ -409,13 +409,30 @@ class TestGitVisualizer:
         assert "main" in viz.colors
 
     def test_git_tree_png_with_sample_data(self, tmp_path):
+        from PIL import Image
+
         from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
 
         viz = GitVisualizer()
-        output = str(tmp_path / "git_tree.png")
-        result = viz.visualize_git_tree_png(title="Test Tree", output_path=output)
+        output = tmp_path / "git_tree.png"
+        result = viz.visualize_git_tree_png(
+            title="Test Tree", output_path=str(output), sample=True
+        )
         assert result is True
-        assert Path(output).exists()
+        assert output.exists()
+        with Image.open(output) as img:
+            img.load()
+            assert img.info.get("SampleData") == "true"
+            assert "SAMPLE" in str(img.info.get("Title", "")).upper()
+
+    def test_git_tree_png_without_inputs_returns_false(self, tmp_path):
+        from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
+
+        viz = GitVisualizer()
+        output = tmp_path / "missing_inputs_tree.png"
+        result = viz.visualize_git_tree_png(title="Test Tree", output_path=str(output))
+        assert result is False
+        assert not output.exists()
 
     def test_git_tree_mermaid_with_sample_data(self, tmp_path):
         from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
@@ -428,13 +445,32 @@ class TestGitVisualizer:
         assert content  # non-empty string
 
     def test_commit_activity_png(self, tmp_path):
+        from PIL import Image
+
         from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
 
         viz = GitVisualizer()
-        output = str(tmp_path / "activity.png")
-        result = viz.visualize_commit_activity_png(title="Activity", output_path=output)
+        output = tmp_path / "activity.png"
+        result = viz.visualize_commit_activity_png(
+            title="Activity", output_path=str(output), sample=True
+        )
         assert result is True
-        assert Path(output).exists()
+        assert output.exists()
+        with Image.open(output) as img:
+            img.load()
+            assert img.info.get("SampleData") == "true"
+            assert "SAMPLE" in str(img.info.get("Title", "")).upper()
+
+    def test_commit_activity_png_without_inputs_returns_false(self, tmp_path):
+        from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
+
+        viz = GitVisualizer()
+        output = tmp_path / "missing_inputs_activity.png"
+        result = viz.visualize_commit_activity_png(
+            title="Activity", output_path=str(output)
+        )
+        assert result is False
+        assert not output.exists()
 
     def test_repository_summary_png(self, tmp_path):
         from codomyrmex.data_visualization.git.git_visualizer import GitVisualizer
@@ -467,14 +503,29 @@ class TestGitVisualizer:
         assert all("hash" in c and "message" in c for c in commits)
 
     def test_convenience_functions(self, tmp_path):
+        from PIL import Image
+
         from codomyrmex.data_visualization.git.git_visualizer import (
             create_git_tree_mermaid,
             create_git_tree_png,
         )
 
-        png_output = str(tmp_path / "conv_tree.png")
-        result = create_git_tree_png(output_path=png_output, title="Conv PNG")
+        absent_output = tmp_path / "conv_absent.png"
+        assert (
+            create_git_tree_png(output_path=str(absent_output), title="Conv PNG")
+            is False
+        )
+        assert not absent_output.exists()
+
+        png_output = tmp_path / "conv_tree.png"
+        result = create_git_tree_png(
+            output_path=str(png_output), title="Conv PNG", sample=True
+        )
         assert result is True
+        assert png_output.exists()
+        with Image.open(png_output) as img:
+            img.load()
+            assert img.info.get("SampleData") == "true"
 
         mmd_output = str(tmp_path / "conv_tree.mmd")
         content = create_git_tree_mermaid(output_path=mmd_output, title="Conv Mermaid")

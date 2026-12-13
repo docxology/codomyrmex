@@ -27,7 +27,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/relations/](../../../../relations/)
+- **Source**: [src/codomyrmex/relations/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/relations)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

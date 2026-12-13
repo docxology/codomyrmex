@@ -96,13 +96,10 @@ __all__ = [
     "SessionStatus",
     # Task & scheduling
     "Task",
-    "Task",
     "TaskOrchestrator",
     "TaskPriority",
     "TaskResource",
     "TaskResult",
-    "TaskResult",
-    "TaskStatus",
     "TaskStatus",
     "WorkflowExecution",
     # Core classes

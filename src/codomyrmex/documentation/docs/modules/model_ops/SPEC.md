@@ -27,7 +27,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/model_ops/](../../../../model_ops/)
+- **Source**: [src/codomyrmex/model_ops/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/model_ops)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

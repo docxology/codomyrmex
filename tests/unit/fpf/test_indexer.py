@@ -2,7 +2,8 @@
 
 import pytest
 
-from codomyrmex.fpf import FPFIndexer, FPFSpec, Pattern, PatternStatus
+from codomyrmex.fpf import FPFSpec, Pattern, PatternStatus
+from codomyrmex.fpf.analysis.indexer import FPFIndexer
 
 
 @pytest.mark.unit

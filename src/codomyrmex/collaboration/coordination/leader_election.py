@@ -164,7 +164,7 @@ class BullyElection(LeaderElection):
             self._record_result(failure)
             return failure
 
-        leader = sorted(healthy_agents, key=self._priority_fn, reverse=True)[0]
+        leader = max(healthy_agents, key=self._priority_fn)
         result = ElectionResult(
             leader_id=leader.agent_id,
             success=True,

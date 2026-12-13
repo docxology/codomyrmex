@@ -25,12 +25,12 @@ try:
     )
 except ImportError:
     # Fallback if ide module not available
-    IDEClient = object  # type: ignore
-    IDEError = Exception  # type: ignore
-    ConnectionError = Exception  # type: ignore
-    CommandExecutionError = Exception  # type: ignore
-    SessionError = Exception  # type: ignore
-    ArtifactError = Exception  # type: ignore
+    IDEClient = object
+    IDEError = Exception
+    ConnectionError = Exception
+    CommandExecutionError = Exception
+    SessionError = Exception
+    ArtifactError = Exception
 
 
 @dataclass

@@ -58,7 +58,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/git_operations/](../../../../git_operations/)
+- **Source**: [src/codomyrmex/git_operations/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/git_operations)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

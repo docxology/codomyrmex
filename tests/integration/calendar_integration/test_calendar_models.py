@@ -47,6 +47,7 @@ def test_calendar_event_model():
 )
 def test_google_calendar_auth_error():
     """Test that GoogleCalendar raises CalendarAuthError without credentials."""
+    assert GoogleCalendar is not None
     with pytest.raises(CalendarAuthError):
         GoogleCalendar()
 
@@ -73,6 +74,7 @@ def test_google_calendar_live_integration():
     except Exception:
         pytest.fail("Explicit live Google Calendar credentials were unavailable")
 
+    assert GoogleCalendar is not None
     provider = GoogleCalendar(credentials=creds)
 
     try:

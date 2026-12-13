@@ -25,7 +25,7 @@ suite = generator.from_source(Path("src/auth.py").read_text(), module_name="auth
 Path("tests/test_auth.py").write_text(suite.render())
 ```
 
-`TestGenerator` parses the source with `ast` and emits one stub per public function, class and public method (`# TODO` plus `assert True`). It does not call an LLM; the agent replaces each stub body with real assertions.
+`TestGenerator` parses the source with `ast` and emits one explicitly failing Red-phase scaffold per public top-level function, class instantiation, and public method (`# TODO` plus `pytest.fail(...)` naming the target). It does not call an LLM or guess behavior assertions; each generated case fails when run under pytest until an agent replaces the scaffold body with real assertions.
 
 ### Test Execution
 

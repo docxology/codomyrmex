@@ -383,7 +383,7 @@ class MigrationManager:
 
     def list_migrations(self) -> list[dict[str, Any]]:
         """list all migrations with their status."""
-        migrations = []
+        migrations: list[dict[str, Any]] = []
         for migration in self._migrations.values():
             is_applied = self._is_migration_applied(migration.id)
             migrations.append(

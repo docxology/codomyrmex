@@ -63,6 +63,7 @@ def test_email_models():
 )
 def test_gmail_auth_error():
     """Test that GmailProvider raises EmailAuthError without credentials."""
+    assert GmailProvider is not None
     with pytest.raises(EmailAuthError):
         GmailProvider()
 
@@ -88,6 +89,7 @@ def test_gmail_live_integration():
     except Exception as e:
         pytest.skip(f"Could not load default Google credentials: {e}")
 
+    assert GmailProvider is not None
     provider = GmailProvider(credentials=creds)
 
     # 1. list messages (make sure it doesn't crash)

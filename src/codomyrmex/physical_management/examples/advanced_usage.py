@@ -286,8 +286,8 @@ def example_physics_simulation_network():
     energy_metrics = energy_stream.get_current_metrics()
     if energy_metrics:
         print("Energy analysis:")
-        print(f"  Average total energy: {energy_metrics.get('mean', 0):.2f}")  # type: ignore
-        print(f"  Energy variation (std): {energy_metrics.get('std_dev', 0):.2f}")  # type: ignore
+        print(f"  Average total energy: {energy_metrics.get('mean', 0):.2f}")
+        print(f"  Energy variation (std): {energy_metrics.get('std_dev', 0):.2f}")
 
     # Analyze network after simulation
     final_network_metrics = manager.registry.analyze_network_metrics()
@@ -468,7 +468,7 @@ def example_autonomous_vehicle_fleet():
     for vehicle in vehicles:
         nearest_waypoint = manager.registry.find_nearest_object(
             *vehicle.location,
-            ObjectType.STRUCTURE,  # type: ignore
+            ObjectType.STRUCTURE,
         )
         if nearest_waypoint and nearest_waypoint.has_tag("navigation"):
             vehicle.connect_to(nearest_waypoint.id)
@@ -484,7 +484,7 @@ def example_autonomous_vehicle_fleet():
         # Find nearest charging station
         nearest_station = manager.registry.find_nearest_object(
             *vehicle.location,
-            ObjectType.STRUCTURE,  # type: ignore
+            ObjectType.STRUCTURE,
         )
 
         if nearest_station and nearest_station.has_tag("charging"):

@@ -1,8 +1,9 @@
 # Documentation MCP tool specification
 
-The documentation module exposes two tools through
-`@mcp_tool(category="documentation")`. Their registered names are namespaced
-with `codomyrmex.`.
+The documentation module exposes three `@mcp_tool`-decorated tools: two in
+`mcp_tools.py` (`@mcp_tool(category="documentation")`) and one script entry
+point in `scripts/auto_generate_docs.py` (`@mcp_tool()`). Their registered
+names are namespaced with `codomyrmex.`.
 
 ## `codomyrmex.generate_module_docs`
 
@@ -91,6 +92,33 @@ packages.
 
 The audit is read-only. It does not use the broader repository RASP exclusions
 or replace the strict README/AGENTS and MkDocs gate.
+
+## `codomyrmex.generate_documentation`
+
+Defined in `scripts/auto_generate_docs.py` (both as a module-level function and
+as `AutoDocumentationGenerator.generate_documentation`). Regenerates `README.md`
+and `AGENTS.md` files for one or all modules under `<repo_root>/src/codomyrmex`
+using `SmartTemplateEngine`.
+
+### Input
+
+| Field | Type | Required | Default | Contract |
+| :--- | :--- | :---: | :---: | :--- |
+| `repo_root` | string or null | no | `null` | Repository root path; defaults to `Path.cwd()` when omitted |
+| `module_name` | string or null | no | `null` | Optional module name under `src/codomyrmex`; when omitted, processes all discovered modules |
+
+### Output
+
+Returns an `integer` exit code: `0` when at least one module was generated, or
+`1` when no matching modules were found or none succeeded.
+
+### Trust and idempotency
+
+- The module-level `generate_documentation` wrapper instantiates
+  `AutoDocumentationGenerator(repo_path)` with `dry_run=False`, so it writes
+  `README.md` and `AGENTS.md` directly on disk.
+- Invoking the method form `AutoDocumentationGenerator.generate_documentation(module_name=None)`
+  honors the instance's `dry_run` flag.
 
 ## Compatibility change
 
