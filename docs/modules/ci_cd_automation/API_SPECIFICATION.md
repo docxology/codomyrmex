@@ -42,35 +42,35 @@ All functions below are importable from `codomyrmex.ci_cd_automation`.
 
 ### Function: `monitor_pipeline_health(pipeline_name: str, workspace_dir: str | None = None) -> dict[str, Any]`
 
-- **Description**: Return a health summary for a pipeline via `PipelineMonitor.get_pipeline_health()`.
+- **Description**: Return a health summary for a pipeline via `PipelineMonitor.get_pipeline_health()`, aggregating active monitoring sessions and persisted execution records stored under `<workspace_dir>/pipeline_metrics/`.
 - **Parameters**:
     - `pipeline_name`: Name of the pipeline to check.
-    - `workspace_dir`: Workspace directory for monitor reports (default: current directory).
+    - `workspace_dir`: Workspace directory for persisted monitor metrics and reports (default: current directory).
 - **Return Value**:
 
     ```python
     {
         "pipeline_name": <str>,
-        "status": <str>,
-        "last_execution": <ISO-8601 timestamp>,
+        "status": <"unknown" | "running" | "healthy" | "degraded" | "unhealthy">,
+        "last_execution": <ISO-8601 timestamp or None>,
         "success_rate": <float>,
         "average_duration": <float>,
         "active_executions": <int>,
-        "recent_failures": [<list>]
+        "recent_failures": [<dict>, ...]
     }
     ```
 
-- **Note**: The current implementation returns a fixed snapshot (`status` `"healthy"`); the values are not yet derived from recorded executions.
+    Returns `status="unknown"` and `last_execution=None` when no executions exist for `pipeline_name`, `status="running"` when only active executions exist, and computes `status`, mean `success_rate`, `average_duration`, and `recent_failures` from persisted execution records.
 
 ### Function: `generate_pipeline_reports(execution_id: str, report_types: list[ReportType], workspace_dir: str | None = None) -> dict[str, PipelineReport]`
 
-- **Description**: Generate one `PipelineReport` per requested report type for an execution.
+- **Description**: Generate one `PipelineReport` per requested report type from active or persisted execution metrics under `<workspace_dir>/pipeline_metrics/`, writing the report JSON to `<workspace_dir>/pipeline_reports/report_<execution_id>.json`.
 - **Parameters**:
-    - `execution_id`: Execution ID to report on.
+    - `execution_id`: Execution ID returned by `PipelineMonitor.start_monitoring()`.
     - `report_types`: `ReportType` members (`EXECUTION`, `PERFORMANCE`, `QUALITY`, `COMPLIANCE`, `SUMMARY`) from `codomyrmex.ci_cd_automation.pipeline.pipeline_monitor`.
-    - `workspace_dir`: Workspace directory for reports (default: current directory).
-- **Return Value**: Mapping of `ReportType.value` to the generated `PipelineReport`.
-- **Note**: `PipelineMonitor.generate_report()` currently fills reports with sample values rather than stored execution data.
+    - `workspace_dir`: Workspace directory for persisted metrics and generated reports (default: current directory).
+- **Return Value**: Mapping of `ReportType.value` to the generated `PipelineReport` populated with recorded stage/job outcomes, artifacts, errors, warnings, and report-type-specific derived metrics.
+- **Errors**: Raises `CodomyrmexError` when no active or persisted metrics exist for `execution_id`.
 
 ### Function: `handle_rollback(deployment_id: str, strategy: RollbackStrategy = RollbackStrategy.IMMEDIATE, reason: str = "Deployment failure", workspace_dir: str | None = None) -> RollbackExecution`
 
@@ -151,7 +151,7 @@ The module's exceptions are exported from `codomyrmex.ci_cd_automation` and inhe
 - `ArtifactError`: artifact handling failures
 - `RollbackError`: rollback failures
 
-The convenience functions above also raise `ValueError` for unknown pipelines or environments and let file and parse errors propagate.
+The convenience functions above also raise `ValueError` for unknown pipelines or environments, `CodomyrmexError` when generating reports for unknown execution IDs, and let file and parse errors propagate.
 
 ## Integration Patterns
 

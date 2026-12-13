@@ -53,7 +53,7 @@ class TestDefaults:
         from codomyrmex.config_management.defaults import DEFAULT_OLLAMA_MODEL
 
         assert isinstance(DEFAULT_OLLAMA_MODEL, str)
-        assert DEFAULT_OLLAMA_MODEL
+        assert len(DEFAULT_OLLAMA_MODEL) > 0
 
     def test_default_postgres_host_is_localhost(self):
         from codomyrmex.config_management.defaults import DEFAULT_POSTGRES_HOST
@@ -68,7 +68,7 @@ class TestDefaults:
     def test_default_postgres_user_is_nonempty(self):
         from codomyrmex.config_management.defaults import DEFAULT_POSTGRES_USER
 
-        assert DEFAULT_POSTGRES_USER
+        assert isinstance(DEFAULT_POSTGRES_USER, str) and len(DEFAULT_POSTGRES_USER) > 0
 
     def test_default_redis_url_scheme(self):
         from codomyrmex.config_management.defaults import DEFAULT_REDIS_URL

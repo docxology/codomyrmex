@@ -24,7 +24,7 @@ except ImportError:
         def virtual_memory():
             return type("obj", (object,), {"used": 0, "total": 0})()
 
-    psutil = _DummyPSUtil()  # type: ignore
+    psutil = _DummyPSUtil()
 
 from codomyrmex.logging_monitoring import get_logger
 

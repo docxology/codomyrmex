@@ -18,9 +18,7 @@ from .tasks import (
     create_physical_management_module,
     ollama_module,
     prompt_engineering,
-    refactor_todo_processing,
     test_statistics_display,
-    testing_and_docs,
 )
 
 __all__ = [
@@ -37,7 +35,5 @@ __all__ = [
     "generate_sensor_integration_content",
     "ollama_module",
     "prompt_engineering",
-    "refactor_todo_processing",
     "test_statistics_display",
-    "testing_and_docs",
 ]

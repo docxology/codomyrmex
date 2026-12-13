@@ -67,7 +67,7 @@ All tools return:
 
 ## Navigation
 
-- [Root](../../../../../../README.md)
+- [Root](https://github.com/docxology/codomyrmex/blob/main/README.md)
 
 ## Related Documents
 

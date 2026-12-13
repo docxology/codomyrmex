@@ -95,6 +95,17 @@ CODOMYRMEX_ENHANCED_PROMPT = (
 )
 
 
+_PHYSICAL_GENERATOR_TASKS_MODULE = (
+    "codomyrmex.agents.droid.generators.physical_generators.tasks"
+)
+_TASK_PREFIXES = ("implement_", "create_", "build_", "generate_", "add_", "enhance_")
+_EXPLICIT_TASK_HANDLERS: dict[str, str] = {
+    "ollama_module": f"{_PHYSICAL_GENERATOR_TASKS_MODULE}:ollama_module",
+    "prompt_composability": f"{_PHYSICAL_GENERATOR_TASKS_MODULE}:prompt_engineering",
+    "prompt_engineering": f"{_PHYSICAL_GENERATOR_TASKS_MODULE}:prompt_engineering",
+}
+
+
 def resolve_handler(handler_ref: str) -> Callable:
     """Resolve a handler string to a callable function."""
     import importlib
@@ -113,10 +124,93 @@ def resolve_handler(handler_ref: str) -> Callable:
 
     try:
         module = importlib.import_module(module_name)
-        return getattr(module, function_name)
+        handler = getattr(module, function_name)
     except (ImportError, AttributeError) as e:
         logger.error("Failed to resolve handler %s: %s", handler_ref, e)
         raise
+    if not callable(handler):
+        raise TypeError(f"Resolved handler {handler_ref!r} is not callable")
+    return handler
+
+
+def _infer_task_handler_ref(task_name: str) -> str:
+    """Map a TODO task name to an explicit built-in handler reference."""
+    base = task_name.strip()
+    for prefix in _TASK_PREFIXES:
+        if base.startswith(prefix):
+            base = base[len(prefix) :]
+            break
+    candidate = base.strip().lower()
+
+    explicit_ref = _EXPLICIT_TASK_HANDLERS.get(candidate)
+    if explicit_ref is not None:
+        return explicit_ref
+
+    droid_ref = f"droid:{candidate}"
+    try:
+        resolve_handler(droid_ref)
+    except (ImportError, AttributeError, TypeError) as e:
+        logger.debug(
+            "Handler resolution failed for %s via %s: %s",
+            candidate,
+            droid_ref,
+            e,
+        )
+    else:
+        return droid_ref
+
+    raise ValueError(f"No built-in handler could be inferred for task '{task_name}'")
+
+
+def _extract_execution_failure(
+    controller: DroidController,
+    result: object,
+    *,
+    failed_before: int,
+) -> str | None:
+    """Return a failure reason if controller metrics or task result signal failure."""
+    metrics = getattr(controller, "metrics", None)
+    if isinstance(metrics, dict):
+        failed_after = metrics.get("tasks_failed")
+        if isinstance(failed_after, int) and failed_after > failed_before:
+            return str(metrics.get("last_error") or "Controller recorded task failure")
+
+    status = getattr(controller, "status", None)
+    status_value = getattr(status, "value", status)
+    if isinstance(status_value, str) and status_value.lower() == "error":
+        last_error = metrics.get("last_error") if isinstance(metrics, dict) else None
+        return str(last_error or "Controller entered error status")
+
+    if result is False:
+        return "Task handler returned False"
+
+    if isinstance(result, dict):
+        if result.get("success") is False or result.get("ok") is False:
+            return str(
+                result.get("error")
+                or result.get("message")
+                or "Task handler reported failure"
+            )
+        raw_status = result.get("status")
+        if isinstance(raw_status, str) and raw_status.lower() in {"error", "failed"}:
+            return str(
+                result.get("error")
+                or result.get("message")
+                or f"Task handler returned status '{raw_status}'"
+            )
+        return None
+
+    is_success = getattr(result, "is_success", None)
+    if callable(is_success):
+        if not is_success():
+            return str(getattr(result, "error", None) or "Task result reported failure")
+        return None
+
+    success_attr = getattr(result, "success", None)
+    if success_attr is False:
+        return str(getattr(result, "error", None) or "Task result reported failure")
+
+    return None
 
 
 def get_todo_count_interactive() -> int:
@@ -168,9 +262,12 @@ def run_todos(
     if not todo_items:
         return []
 
+    if count <= 0:
+        return []
     to_process = todo_items[:count]
-    remaining = todo_items[count:]
+    untouched = todo_items[count:]
     processed: list[TodoItem] = []
+    failed_items: list[TodoItem] = []
 
     # Enhanced startup display
     print(
@@ -199,55 +296,32 @@ def run_todos(
         print(f"   📊 Progress: [{bar}] {progress * 100:.1f}%")
 
         try:
-            base = item.task_name.strip()
-            for prefix in ("implement_", "create_", "build_", "generate_", "add_"):
-                if base.startswith(prefix):
-                    base = base[len(prefix) :]
-                    break
-            candidate = base.strip().lower()
-            mapping = {
-                "ollama_module": "ai_code_editing:ollama_module",
-                "prompt_composability": "ai_code_editing:prompt_engineering",
-                "prompt_engineering": "ai_code_editing:prompt_engineering",
-            }
-            handler_ref = mapping.get(candidate)
-            if handler_ref is None:
-                # Fall back to the built-in task namespaces using the task name.
-                for namespace in ("droid", "tasks", "ai_code_editing"):
-                    candidate_ref = f"{namespace}:{candidate}"
-                    try:
-                        resolve_handler(candidate_ref)
-                    except (
-                        ImportError,
-                        ValueError,
-                        RuntimeError,
-                        AttributeError,
-                        OSError,
-                        TypeError,
-                    ) as e:
-                        logger.debug(
-                            "Handler resolution failed for %s via %s: %s",
-                            candidate,
-                            candidate_ref,
-                            e,
-                        )
-                    else:
-                        handler_ref = candidate_ref
-                        break
-            if not handler_ref:
-                raise ValueError(
-                    f"No built-in handler could be inferred for task '{item.task_name}'"
-                )
+            handler_ref = _infer_task_handler_ref(item.task_name)
             print(f"   🎯 Handler: {handler_ref}")
             handler = resolve_handler(handler_ref)
 
+            metrics_before = getattr(controller, "metrics", None)
+            failed_before = (
+                metrics_before.get("tasks_failed", 0)
+                if isinstance(metrics_before, dict)
+                and isinstance(metrics_before.get("tasks_failed"), int)
+                else 0
+            )
+
             # Execute with enhanced monitoring
-            controller.execute_task(
+            result = controller.execute_task(
                 item.task_name,
                 handler,
                 prompt=CODOMYRMEX_ENHANCED_PROMPT,
                 description=item.description,
             )
+            failure_reason = _extract_execution_failure(
+                controller,
+                result,
+                failed_before=failed_before,
+            )
+            if failure_reason is not None:
+                raise RuntimeError(failure_reason)
 
             # Calculate task timing
             task_duration = time.time() - task_start_time
@@ -266,7 +340,17 @@ def run_todos(
 
             processed.append(item)
 
-        except (ValueError, RuntimeError, AttributeError, OSError, TypeError) as e:
+        except (
+            ImportError,
+            ValueError,
+            RuntimeError,
+            AttributeError,
+            OSError,
+            TypeError,
+            PermissionError,
+            NotImplementedError,
+        ) as e:
+            failed_items.append(item)
             task_duration = time.time() - task_start_time
             task_times.append(task_duration)
             task_status.append("❌")
@@ -313,8 +397,9 @@ def run_todos(
             print(f"   ⚡ Fastest task: {min_task_time:.3f}s")
             print(f"   🐌 Slowest task: {max_task_time:.3f}s")
 
-        # Update TODO list
-        manager.rotate(processed, remaining, completed_items)
+        # Rotate only completed tasks; retain failed + untouched items in original order
+        retained = [*failed_items, *untouched]
+        manager.rotate(processed, retained, completed_items)
 
         # Final controller metrics
         metrics = controller.metrics

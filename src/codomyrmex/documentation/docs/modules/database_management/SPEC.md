@@ -18,7 +18,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/database_management/](../../../../database_management/)
+- **Source**: [src/codomyrmex/database_management/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/database_management)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

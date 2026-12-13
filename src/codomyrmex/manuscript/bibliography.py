@@ -510,6 +510,7 @@ def audit_bibliography(
     missing = sorted(cited - set(by_key))
     unused = sorted(set(by_key) - cited)
 
+    audits: list[dict[str, Any]]
     if verify_online:
         with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
             audits = list(

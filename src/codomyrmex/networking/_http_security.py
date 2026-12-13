@@ -10,7 +10,7 @@ import ipaddress
 import socket
 import sys
 from collections.abc import Mapping, Sequence
-from typing import Any, Final, NoReturn
+from typing import Any, Final, NoReturn, cast
 from urllib.parse import urlsplit
 
 import requests
@@ -157,11 +157,11 @@ class _PublicHTTPSConnection(HTTPSConnection):
 
 
 class _PublicHTTPPool(HTTPConnectionPool):
-    ConnectionCls = _PublicHTTPConnection
+    ConnectionCls = cast("Any", _PublicHTTPConnection)
 
 
 class _PublicHTTPSPool(HTTPSConnectionPool):
-    ConnectionCls = _PublicHTTPSConnection
+    ConnectionCls = cast("Any", _PublicHTTPSConnection)
 
 
 class PublicHTTPAdapter(HTTPAdapter):
@@ -173,11 +173,14 @@ class PublicHTTPAdapter(HTTPAdapter):
         # kwargs follow the third-party extension API, including TLS options.
         super().init_poolmanager(connections, maxsize, block=block, **pool_kwargs)
         # PoolManager's default mapping is shared; never mutate it globally.
-        self.poolmanager.pool_classes_by_scheme = {
-            **self.poolmanager.pool_classes_by_scheme,
-            "http": _PublicHTTPPool,
-            "https": _PublicHTTPSPool,
-        }
+        self.poolmanager.pool_classes_by_scheme = cast(
+            "Any",
+            {
+                **self.poolmanager.pool_classes_by_scheme,
+                "http": _PublicHTTPPool,
+                "https": _PublicHTTPSPool,
+            },
+        )
 
     def proxy_manager_for(self, proxy: str, **proxy_kwargs: Any) -> NoReturn:
         raise PublicNetworkError("Proxies are not permitted in public-only mode")

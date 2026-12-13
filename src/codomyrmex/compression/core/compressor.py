@@ -13,7 +13,7 @@ import os
 import zipfile
 import zlib
 from io import BytesIO
-from typing import IO
+from typing import IO, Any
 
 from codomyrmex.exceptions import CodomyrmexError
 from codomyrmex.logging_monitoring import get_logger
@@ -297,7 +297,7 @@ def auto_decompress(data: bytes) -> bytes:
     return Compressor(detected).decompress(data)
 
 
-def compare_formats(data: bytes, level: int = 6) -> dict[str, dict[str, float]]:
+def compare_formats(data: bytes, level: int = 6) -> dict[str, dict[str, Any]]:
     """
     Compare compression across all supported formats.
 
@@ -310,7 +310,7 @@ def compare_formats(data: bytes, level: int = 6) -> dict[str, dict[str, float]]:
     """
     import time
 
-    results = {}
+    results: dict[str, dict[str, Any]] = {}
     original_size = len(data)
 
     for fmt in Compressor.SUPPORTED_FORMATS:

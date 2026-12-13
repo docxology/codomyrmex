@@ -5,6 +5,7 @@ Zero ``unittest.stub`` — uses ``Stub`` from ``conftest.py``.
 """
 
 import os
+from typing import Any, cast
 
 import pytest
 from _stubs import Stub
@@ -34,7 +35,7 @@ class TestInfomaniakNewsletterClient:
             newsletter_id=self.NL_ID,
             base_url=self.BASE,
         )
-        client._session = Stub()
+        cast("Any", client)._session = Stub()
         return client
 
     @staticmethod
@@ -570,7 +571,7 @@ class TestNewsletterValidationExpanded:
             newsletter_id="nl-1",
             base_url="https://api.infomaniak.com",
         )
-        client._session = Stub()
+        cast("Any", client)._session = Stub()
         return client
 
     def test_manage_contact_invalid_action(self):

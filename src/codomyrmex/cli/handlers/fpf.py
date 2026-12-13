@@ -142,6 +142,8 @@ def handle_fpf_visualize(
             print_success(f"PNG visualization saved to {output}")
         else:
             # Use Mermaid visualizer
+            if FPFVisualizer is None:
+                raise ImportError("FPFVisualizer is not available")
             visualizer = FPFVisualizer()
             if viz_type == "hierarchy":
                 diagram = visualizer.visualize_pattern_hierarchy(client.spec.patterns)

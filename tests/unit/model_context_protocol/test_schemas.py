@@ -525,6 +525,6 @@ class TestMCPMessageModel:
         assert restored.metadata["key"] == "value"
 
     def test_message_allows_extra_fields(self):
-        msg = MCPMessage(role="user", content="Hi", custom_field="extra")  # type: ignore
+        msg = MCPMessage(role="user", content="Hi", custom_field="extra")
         assert hasattr(msg, "custom_field")
         assert msg.custom_field == "extra"

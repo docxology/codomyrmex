@@ -35,7 +35,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -58,8 +58,12 @@ jobs:
 
       - name: Check for documentation changes
         id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ] || [ "${{ github.ref }}" == "refs/heads/main" ]; then
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$GIT_REF" == "refs/heads/main" ]]; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             # Check if documentation files have changed in PR
@@ -271,17 +275,18 @@ jobs:
 
       - name: Test documentation build
         run: |
+          set -euo pipefail
           cd src/codomyrmex/documentation
           echo "🔍 Testing documentation build..."
 
-          # Check if build directory exists and contains files
-          if [[ -d "build" ]] && [[ -n "$(find build -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+          # Check if build directory exists, contains files, and includes index.html
+          if [[ -d "build" ]] && [[ -f "build/index.html" ]] && [[ -n "$(find build -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
             echo "✅ Documentation build successful"
             echo "📊 Build size: $(du -sh build | cut -f1)"
             echo "📁 Build contents:"
             find build -maxdepth 1 -print
           else
-            echo "❌ Documentation build failed or empty"
+            echo "❌ Documentation build failed, empty, or missing build/index.html"
             exit 1
           fi
 
@@ -291,36 +296,32 @@ jobs:
           name: documentation-build
           path: src/codomyrmex/documentation/build/
 
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # actions/upload-pages-artifact@v5.0.0
+        with:
+          path: src/codomyrmex/documentation/build
+
   deploy-documentation:
     name: Deploy Documentation
     runs-on: ubuntu-latest
-    needs: [validate-documentation, build-documentation]
-    if: |
+    needs: [validate-documentation, build-documentation, link-checker]
+    if: >-
+      github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.validate-documentation.outputs.docs-changed == 'true' &&
-      github.event_name == 'push'
+      needs.build-documentation.result == 'success' &&
+      needs.link-checker.result == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      contents: read
       pages: write
       id-token: write
 
     steps:
-      - name: Download documentation build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
-        with:
-          name: documentation-build
-          path: ./build
-
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # actions/configure-pages@v6.0.0
-
-      - name: Upload to GitHub Pages
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # actions/upload-pages-artifact@v5.0.0
-        with:
-          path: ./build
 
       - name: Deploy to GitHub Pages
         id: deployment
@@ -331,83 +332,126 @@ jobs:
     runs-on: ubuntu-latest
     needs: [validate-documentation, build-documentation]
     if: needs.validate-documentation.outputs.docs-changed == 'true'
+    permissions:
+      actions: read
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+    outputs:
+      health: ${{ steps.regressions.outputs.health }}
+      occurrences: ${{ steps.regressions.outputs.occurrences }}
+      destinations: ${{ steps.regressions.outputs.destinations }}
     steps:
       - name: Download documentation build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
         with:
           name: documentation-build
-          path: ${{ runner.temp }}/documentation-link-preview/codomyrmex
+          path: ./build
 
-      - name: Install link checker
-        run: |
-          npm install -g broken-link-checker@0.7.8
-
-      - name: Check internal links
-        id: check-links
+      - name: Read the protected mounted link policy
+        id: policy
+        continue-on-error: true
         shell: bash
         env:
-          PREVIEW_ROOT: ${{ runner.temp }}/documentation-link-preview
+          INTRODUCING_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 751 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'docs/gate-mounted-links-and-repair-utility-navigation' }}
         run: |
-          : > link-checker.log
-          port_file=$(mktemp)
-          python3 - "$PREVIEW_ROOT" "$port_file" > link-preview-server.log 2>&1 <<'PYTHON' &
-          from functools import partial
-          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-          from pathlib import Path
-          from sys import argv
-
-          handler = partial(SimpleHTTPRequestHandler, directory=argv[1])
-          with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-              Path(argv[2]).write_text(str(server.server_port))
-              server.serve_forever()
-          PYTHON
-          server_pid=$!
-          cleanup() {
-            kill "$server_pid" 2>/dev/null || true
-            wait "$server_pid" 2>/dev/null || true
-            rm -f "$port_file"
-          }
-          trap cleanup EXIT
-          for attempt in {1..50}; do
-            if [[ -s "$port_file" ]]; then
-              break
-            fi
-            kill -0 "$server_pid"
-            sleep 0.1
-          done
-          port=$(cat "$port_file")
-          if [[ ! "$port" =~ ^[0-9]+$ ]]; then
-            echo "Documentation preview did not report a port"
-            exit 1
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          export GIT_DIR="$RUNNER_TEMP/documentation-link-policy.git"
+          export GIT_TERMINAL_PROMPT=0
+          git init --bare --quiet "$GIT_DIR"
+          git config credential.helper ''
+          git config http.extraHeader ''
+          git remote add origin https://github.com/docxology/codomyrmex.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter tree:0
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' && "$GITHUB_REF" != 'refs/heads/main' ]]; then
+            main_ref="$(git ls-remote origin refs/heads/main)"
+            [[ "$main_ref" =~ ^([0-9a-f]{40})[[:space:]]refs/heads/main$ ]]
+            BASE_SHA="${BASH_REMATCH[1]}"
           fi
-          url="http://127.0.0.1:$port/codomyrmex/"
-          curl --fail --silent --show-error --noproxy 127.0.0.1 \
-            --max-time 5 "$url" > /dev/null
-          # Keep the link checker on the hard-gate path.  The repository-level
-          # validator remains authoritative for Markdown source links; this
-          # second check covers links as rendered by the documentation site.
-          blc "$url" --recursive --exclude-external --filter-level 3 \
-            2>&1 | tee link-checker.log
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$BASE_SHA" ]]
 
-      - name: Generate link report
-        if: ${{ !cancelled() }}
-        env:
-          LINK_CHECK_OUTCOME: ${{ steps.check-links.outcome }}
-        run: |
-          {
-            echo "# Link Check Report"
-            echo ""
-            echo "Preview path: /codomyrmex/"
-            echo "Checker step outcome: $LINK_CHECK_OUTCOME"
-            echo ""
-            echo '```text'
-            if [ -f link-checker.log ]; then
-              cat link-checker.log
+          policies=(scripts/documentation/{check_mounted_navigation,select_link_baseline}.py)
+          base_policies="$(git ls-tree --format='%(objecttype)' "$BASE_SHA" -- "${policies[@]}")"
+          policy_commit="$BASE_SHA"
+          if [[ -z "$base_policies" ]]; then
+            if [[ "$INTRODUCING_PR" == 'true' && "$GITHUB_REF" == 'refs/pull/751/merge' ]]; then
+              policy_ref="$GITHUB_REF"
+            elif [[ "$GITHUB_EVENT_NAME" == 'push' && "$GITHUB_REF" == 'refs/heads/main' ]]; then
+              policy_ref="$GITHUB_SHA"
             else
-              echo "The rendered link checker did not start."
+              echo 'The protected base does not contain the mounted link policy.' >&2
+              exit 1
             fi
-            echo '```'
-          } > link-report.md
+            git fetch --quiet --no-tags --filter=tree:0 origin "$policy_ref"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]
+            policy_commit="$GITHUB_SHA"
+          else
+            [[ "$base_policies" == $'blob\nblob' ]]
+          fi
+          for policy in "${policies[@]}"; do
+            git show "$policy_commit:$policy" > "$RUNNER_TEMP/${policy##*/}"
+          done
+          printf 'protected_sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Bind the protected base documentation build
+        id: baseline
+        if: steps.policy.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.policy.outputs.protected_sha }}
+          GIT_DIR: ${{ runner.temp }}/documentation-link-policy.git
+          GIT_TERMINAL_PROMPT: '0'
+          DOCUMENTATION_ARCHIVE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I "$RUNNER_TEMP/select_link_baseline.py" --base "$BASE_SHA" \
+            --archive "$RUNNER_TEMP/protected-base-documentation.zip" \
+            --provenance "$RUNNER_TEMP/link-baseline-provenance.json"
+          unset DOCUMENTATION_ARCHIVE_TOKEN
+          python3 - "$RUNNER_TEMP/link-baseline-provenance.json" <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          evidence = json.loads(Path(sys.argv[1]).read_text())
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+              print("digest=" + evidence["digest"], file=output)
+              print("published_sha=" + evidence["published_sha"], file=output)
+          PYTHON
+
+      - name: Measure mounted link health
+        if: ${{ !cancelled() }}
+        id: mounted-health
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.policy.outputs.protected_sha || env.BASE_SHA }}
+          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
+          BASE_PUBLICATION: ${{ steps.baseline.outputs.published_sha }}
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/check_mounted_navigation.py" audit \
+            --current build --current-source "$GITHUB_SHA" \
+            --baseline "$RUNNER_TEMP/protected-base-documentation.zip" \
+            --base "$BASE_SHA" --baseline-source "$BASE_PUBLICATION" --baseline-sha256 "$BASE_DIGEST" \
+            --report "$RUNNER_TEMP/link-audit.json" 2>&1 | tee "$RUNNER_TEMP/link-checker.log"
+
+      - name: Check mounted link regressions
+        if: ${{ !cancelled() }}
+        id: regressions
+        shell: bash
+        env:
+          RAW_HEALTH_OUTCOME: ${{ steps.mounted-health.outcome }}
+        run: |
+          set -euo pipefail
+          echo "Mounted health step outcome: $RAW_HEALTH_OUTCOME"
+          python3 "$RUNNER_TEMP/check_mounted_navigation.py" regression \
+            --report "$RUNNER_TEMP/link-audit.json" --summary "$RUNNER_TEMP/link-report.md"
 
       - name: Upload link check report
         if: ${{ !cancelled() }}
@@ -415,9 +459,10 @@ jobs:
         with:
           name: link-check-report
           path: |
-            link-report.md
-            link-checker.log
-            link-preview-server.log
+            ${{ runner.temp }}/link-report.md
+            ${{ runner.temp }}/link-checker.log
+            ${{ runner.temp }}/link-audit.json
+            ${{ runner.temp }}/link-baseline-provenance.json
 
   documentation-pr-preview:
     name: Documentation Build Artifact
@@ -467,66 +512,114 @@ jobs:
     name: Documentation Status
     runs-on: ubuntu-latest
     needs:
-      [validate-documentation, aggregate-documentation, build-documentation, link-checker]
+      - validate-documentation
+      - aggregate-documentation
+      - build-documentation
+      - link-checker
+      - documentation-pr-preview
+      - deploy-documentation
     if: always()
     steps:
       - name: Check Documentation Status
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+          DOCS_CHANGED: ${{ needs.validate-documentation.outputs.docs-changed }}
+          SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          VALIDATION_RESULT: ${{ needs.validate-documentation.result }}
+          AGGREGATE_RESULT: ${{ needs.aggregate-documentation.result }}
+          BUILD_RESULT: ${{ needs.build-documentation.result }}
+          LINK_RESULT: ${{ needs.link-checker.result }}
+          LINK_HEALTH: ${{ needs.link-checker.outputs.health }}
+          LINK_OCCURRENCES: ${{ needs.link-checker.outputs.occurrences }}
+          LINK_DESTINATIONS: ${{ needs.link-checker.outputs.destinations }}
+          PR_PREVIEW_RESULT: ${{ needs.documentation-pr-preview.result }}
+          DEPLOY_RESULT: ${{ needs.deploy-documentation.result }}
         run: |
-          echo "## Documentation Workflow Status" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
 
-          if [[ "${{ needs.validate-documentation.result }}" == "success" ]]; then
-            echo "✅ **Validation**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Validation**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          format_status() {
+            local label="$1"
+            local result="$2"
+            local skip_reason="$3"
+            case "$result" in
+              success)
+                echo "✅ **${label}**: Passed"
+                ;;
+              skipped)
+                echo "⏭️  **${label}**: Skipped (${skip_reason})"
+                ;;
+              cancelled)
+                echo "⚠️  **${label}**: Cancelled"
+                ;;
+              *)
+                echo "❌ **${label}**: Failed (${result})"
+                ;;
+            esac
+          }
+
+          {
+            echo "## Documentation Workflow Status"
+            echo ""
+            format_status "Validation" "$VALIDATION_RESULT" "unexpected"
+            format_status "Aggregation" "$AGGREGATE_RESULT" "no doc changes"
+            format_status "Build" "$BUILD_RESULT" "no doc changes"
+            format_status "Rendered-link regressions" "$LINK_RESULT" "no documentation build"
+            if [[ -n "$LINK_OCCURRENCES" && -n "$LINK_DESTINATIONS" ]]; then
+              echo "**Rendered-link health**: $LINK_HEALTH. $LINK_OCCURRENCES broken occurrences across $LINK_DESTINATIONS destinations in the ordinary Pages scope."
+            elif [[ "$LINK_RESULT" != "skipped" ]]; then
+              echo "**Rendered-link health**: unverified. See the link audit job."
+            fi
+            format_status "PR build artifact" "$PR_PREVIEW_RESULT" "not a same-repo doc PR"
+            format_status "Pages deployment" "$DEPLOY_RESULT" "not a push to main"
+            echo ""
+            echo "**Event**: ${EVENT_NAME} (\`${GIT_REF}\`)"
+            echo "**Docs Changed**: ${DOCS_CHANGED}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          check_job() {
+            local name="$1"
+            local result="$2"
+            local required="$3"
+            if [[ "$required" == "true" ]]; then
+              if [[ "$result" != "success" ]]; then
+                echo "❌ Required job '${name}' did not succeed: ${result}"
+                return 1
+              fi
+            else
+              if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+                echo "❌ Optional job '${name}' failed: ${result}"
+                return 1
+              fi
+            fi
+            return 0
+          }
+
+          docs_required="false"
+          if [[ "$DOCS_CHANGED" == "true" ]]; then
+            docs_required="true"
           fi
 
-          if [[ "${{ needs.aggregate-documentation.result }}" == "success" ]]; then
-            echo "✅ **Aggregation**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.aggregate-documentation.result }}" == "skipped" ]]; then
-            echo "⏭️  **Aggregation**: Skipped (no doc changes)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Aggregation**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          pr_preview_required="false"
+          if [[ "$EVENT_NAME" == "pull_request" && "$DOCS_CHANGED" == "true" && "$SAME_REPO_PR" == "true" ]]; then
+            pr_preview_required="true"
           fi
 
-          if [[ "${{ needs.build-documentation.result }}" == "success" ]]; then
-            echo "✅ **Build**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.build-documentation.result }}" == "skipped" ]]; then
-            echo "⏭️  **Build**: Skipped (no doc changes)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Build**: Failed" >> "$GITHUB_STEP_SUMMARY"
+          deploy_required="false"
+          if [[ "$EVENT_NAME" == "push" && "$GIT_REF" == "refs/heads/main" ]]; then
+            deploy_required="true"
           fi
 
-          if [[ "${{ needs.link-checker.result }}" == "success" ]]; then
-            echo "✅ **Rendered links**: Passed" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "${{ needs.link-checker.result }}" == "skipped" ]]; then
-            echo "⏭️  **Rendered links**: Skipped (see build status above)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "❌ **Rendered links**: Failed" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          failed=0
+          check_job "validate-documentation" "$VALIDATION_RESULT" "true" || failed=1
+          check_job "aggregate-documentation" "$AGGREGATE_RESULT" "$docs_required" || failed=1
+          check_job "build-documentation" "$BUILD_RESULT" "$docs_required" || failed=1
+          check_job "link-checker" "$LINK_RESULT" "$docs_required" || failed=1
+          check_job "documentation-pr-preview" "$PR_PREVIEW_RESULT" "$pr_preview_required" || failed=1
+          check_job "deploy-documentation" "$DEPLOY_RESULT" "$deploy_required" || failed=1
 
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Docs Changed**: ${{ needs.validate-documentation.outputs.docs-changed }}" >> "$GITHUB_STEP_SUMMARY"
-
-          validation_result="${{ needs.validate-documentation.result }}"
-          aggregate_result="${{ needs.aggregate-documentation.result }}"
-          build_result="${{ needs.build-documentation.result }}"
-          if [[ "$validation_result" != "success" ]]; then
-            echo "❌ Documentation validation failed: $validation_result"
+          if [[ "$failed" -ne 0 ]]; then
             exit 1
           fi
-          if [[ "$aggregate_result" != "success" && "$aggregate_result" != "skipped" ]]; then
-            echo "❌ Documentation aggregation failed: $aggregate_result"
-            exit 1
-          fi
-          if [[ "$build_result" != "success" && "$build_result" != "skipped" ]]; then
-            echo "❌ Documentation build failed: $build_result"
-            exit 1
-          fi
-          link_result="${{ needs.link-checker.result }}"
-          docs_changed="${{ needs.validate-documentation.outputs.docs-changed }}"
-          if [[ "$link_result" != "success" && ! ( "$link_result" == "skipped" && "$docs_changed" == "false" ) ]]; then
-            echo "❌ Rendered documentation link check failed: $link_result"
-            exit 1
-          fi
+
           echo "✅ Documentation status gate passed."

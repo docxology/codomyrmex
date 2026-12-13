@@ -4,6 +4,8 @@ Unit tests for Infomaniak base.
 Zero ``unittest.stub`` — uses ``Stub`` from ``conftest.py``.
 """
 
+from typing import Any, cast
+
 import pytest
 from _stubs import Stub
 
@@ -150,8 +152,9 @@ class TestInfomaniakRESTBaseClass:
         from codomyrmex.cloud.infomaniak.base import InfomaniakRESTBase
 
         client = InfomaniakRESTBase(token="t")
-        client._session = Stub()
-        client._session.close.side_effect = RuntimeError("close boom")
+        stub_session = Stub()
+        stub_session.close.side_effect = RuntimeError("close boom")
+        cast("Any", client)._session = stub_session
         # Should not raise
         client.close()
 

@@ -2,15 +2,16 @@
 
 Single source of truth for counts used in documentation and marketing copy. **Refresh** after large changes to modules, tools, documentation, or tests. Values below are a measured snapshot, not a timeless project invariant.
 
-**Last updated:** 2026-11-04
+**Last updated:** 2026-12-02
 
-Counts were refreshed on macOS arm64 with Python 3.13.11 using the existing
-locked complete `--all-extras --group docs` dependency profile. The MCP safety
-follow-up adds 188 collected tests and one Markdown document under `docs/`
-relative to the 2026-10-18 snapshot; the new document mirrors the email MCP
-specification. These are local inventory and collection measurements; test
-execution results are reported separately. Collection counts can differ on
-other platforms.
+Counts were refreshed on macOS arm64 with Python 3.11.18 using the locked
+complete `--all-extras --group docs --dev` dependency profile. Relative to the
+2026-11-04 snapshot, this adds 221 collected tests (including rollback revision
+binding, Hermes zero-mock boundary, droid Ollama generator, red-phase scaffold,
+Git chart sample isolation, pipeline monitor/MCP, and docs-audit tests) and
+three Markdown documents under `docs/verification/`. These are local inventory
+and collection measurements; test execution results are reported separately.
+Collection counts can differ on other platforms.
 
 Historical context: the 2026-10-18 snapshot added 90 MLX cache regression and
 profiling tests and one Markdown document relative to its predecessor.
@@ -37,9 +38,9 @@ Hermes exposes a **separate** MCP surface (CLI + integration tools). See [docs/a
 | `mcp_tools.py` files (non-test) | 154 |
 | Runtime MCP tools | 622 (PAI merged manifest in the complete locked dependency profile; other launcher profiles are enumerated at startup) |
 | Production `@mcp_tool` decorators | 632 |
-| Pytest tests collected | 37,248 (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --manifest --pytest`; collection completed without errors) |
+| Pytest tests collected | 37,469 (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --manifest --pytest`; collection completed without errors) |
 | GitHub Actions workflow files (`.github/workflows/*.yml`) | 37 |
-| Markdown files under `docs/` | 1,218 (`find docs -name '*.md' -type f \| wc -l`) |
+| Markdown files under `docs/` | 1,221 (`find docs -name '*.md' -type f \| wc -l`) |
 
 ## Reproduce
 

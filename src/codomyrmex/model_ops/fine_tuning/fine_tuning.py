@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -251,7 +251,7 @@ class FineTuningJob:
         )
 
     @contextmanager
-    def _training_file(self) -> Iterator[Path]:
+    def _training_file(self) -> Generator[Path, None, None]:
         """Yield a JSONL file for upload; in-memory data goes to a temp file."""
         dataset = self.dataset
         if isinstance(dataset, Dataset):

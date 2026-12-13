@@ -33,4 +33,4 @@ uv run pytest tests/unit/data_curation/ -q
 - **Agent Guidance**: [AGENTS.md](AGENTS.md)
 - **API Specification**: [api_specification.md](api_specification.md)
 - **MCP Tools**: [mcp_tool_specification.md](mcp_tool_specification.md)
-- **Source Specification**: [../../../../data_curation/SPEC.md](../../../../data_curation/SPEC.md)
+- **Source Specification**: [../../../../data_curation/SPEC.md](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/data_curation/SPEC.md)

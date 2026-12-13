@@ -22,7 +22,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/collaboration/](../../../../collaboration/)
+- **Source**: [src/codomyrmex/collaboration/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/collaboration)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Docusaurus-facing copy of utils module docs. Mirror edits from `docs/modules/utils/` and `src/codomyrmex/utils/`; [api_specification.md](api_specification.md) must stay in sync with [API_SPECIFICATION.md](../../../../../../docs/modules/utils/API_SPECIFICATION.md).
+Docusaurus-facing copy of utils module docs. Mirror edits from `docs/modules/utils/` and `src/codomyrmex/utils/`; [api_specification.md](api_specification.md) must stay in sync with [API_SPECIFICATION.md](https://github.com/docxology/codomyrmex/blob/main/docs/modules/utils/API_SPECIFICATION.md).
 
 ## Active Components
 - `SPEC.md` – Project file

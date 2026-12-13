@@ -175,7 +175,7 @@ class TestEmailMessageWithRebuild:
         from codomyrmex.email.generics import EmailAddress
 
         with pytest.raises(ValidationError):
-            EmailMessage(  # type: ignore[call-arg]
+            EmailMessage(  # ty: ignore[missing-argument]
                 sender=EmailAddress(email="a@b.com"),
                 date=datetime.now(UTC),
             )
@@ -184,7 +184,7 @@ class TestEmailMessageWithRebuild:
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
-            EmailMessage(  # type: ignore[call-arg]
+            EmailMessage(  # ty: ignore[missing-argument]
                 subject="Test",
                 date=datetime.now(UTC),
             )
@@ -195,7 +195,7 @@ class TestEmailMessageWithRebuild:
         from codomyrmex.email.generics import EmailAddress
 
         with pytest.raises(ValidationError):
-            EmailMessage(  # type: ignore[call-arg]
+            EmailMessage(  # ty: ignore[missing-argument]
                 subject="Test",
                 sender=EmailAddress(email="a@b.com"),
             )

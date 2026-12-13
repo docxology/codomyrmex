@@ -185,7 +185,8 @@ class MLXRunner:
         t0 = time.perf_counter()
 
         try:
-            self._model, self._tokenizer = mlx_load(model_name)
+            loaded = mlx_load(model_name)
+            self._model, self._tokenizer = loaded[0], loaded[1]
             self._loaded_model_name = model_name
             self._load_time = time.perf_counter() - t0
             logger.info("Model %s loaded in %.2f s", model_name, self._load_time)

@@ -10,13 +10,21 @@ if TYPE_CHECKING:
 
 def filter_agent_names(
     all_agents: list[str],
-    profile: Mapping[str, list[str]],
+    profile: Mapping[str, list[str]] | None,
     role: str,
 ) -> list[str]:
-    """Filter agent names by the role's allowed prefixes."""
+    """Filter agent names by the role's allowed prefixes.
+
+    When *profile* is ``None``, no capability restriction is applied and all
+    registered agents remain eligible. When *profile* is supplied (including an
+    empty mapping), only roles present with at least one matching prefix are
+    permitted.
+    """
+    if profile is None:
+        return list(all_agents)
     allowed = profile.get(role)
-    if allowed is None:
-        return all_agents
+    if not allowed:
+        return []
     return [
         name
         for name in all_agents
@@ -32,12 +40,18 @@ def spawn_agent(
     capability_profile: Mapping[str, list[str]] | None = None,
     extra_kwargs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Synchronously dispatch a task to a matching Hermes-local agent."""
-    profile = capability_profile or {}
-    allowed_agents = filter_agent_names(list(agents), profile, role)
+    """Synchronously dispatch a task to a matching Hermes-local agent.
+
+    When *capability_profile* is omitted (``None``), all registered agents are
+    eligible and dispatch selects the first registered agent. When
+    *capability_profile* is supplied, only registered agents permitted for
+    *role* by the profile may run; non-matching or empty profiles deny dispatch
+    without invoking any agent callable.
+    """
+    allowed_agents = filter_agent_names(list(agents), capability_profile, role)
     agent_name = next(
         (name for name in allowed_agents if name in agents),
-        next(iter(agents), None),
+        None,
     )
 
     if agent_name is None:
@@ -45,7 +59,11 @@ def spawn_agent(
             "status": "error",
             "role": role,
             "task": task,
-            "error": f"No agents registered for role '{role}'.",
+            "error": (
+                f"No agents registered for role '{role}'."
+                if capability_profile is None
+                else f"No permitted agents match role '{role}' under capability profile."
+            ),
         }
 
     try:

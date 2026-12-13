@@ -18,7 +18,7 @@
 
 ## Navigation
 
-- **Source**: [src/codomyrmex/release/](../../../../release/)
+- **Source**: [src/codomyrmex/release/](https://github.com/docxology/codomyrmex/tree/main/src/codomyrmex/release)
 - **Extended README**: [README.md](extended_readme.md)
 - **AGENTS**: [AGENTS.md](AGENTS.md)
 - **Parent**: [All Modules](../README.md)
