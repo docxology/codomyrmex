@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -140,7 +140,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -199,7 +199,7 @@ jobs:
           fi
 
       - name: Upload Bandit results to GitHub Security
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # github/codeql-action@v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # github/codeql-action@v4.39.6
         if: always()
         with:
           sarif_file: bandit-results.sarif
@@ -270,13 +270,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # github/codeql-action@v4.39.3
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # github/codeql-action@v4.39.6
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -288,7 +288,7 @@ jobs:
           uv sync --locked --all-groups --all-extras
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # github/codeql-action@v4.39.3
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # github/codeql-action@v4.39.6
         with:
           category: "/language:${{ matrix.language }}"
 
@@ -300,7 +300,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -382,7 +382,7 @@ jobs:
       - name: Run TruffleHog
         # v3.63.7 expanded commit messages into its bash script (shell
         # injection on push); v3.97.4+ passes commit IDs through env.
-        uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # trufflesecurity/trufflehog@v3.100.0
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # trufflesecurity/trufflehog@v3.100.1
         with:
           path: ./
           version: 3.99.2
@@ -406,7 +406,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
