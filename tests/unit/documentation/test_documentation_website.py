@@ -9,7 +9,9 @@ Zero-mock policy: All tests use real objects, tmp_path, and real subprocesses.
 """
 
 import os
+import select
 import shlex
+import signal
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -669,6 +671,66 @@ class TestServeStaticSite:
             is False
         )
 
+    @pytest.mark.skipif(os.name != "posix", reason="requires POSIX process groups")
+    def test_supervisor_sigterm_stops_server_and_descendant(self, tmp_path):
+        supervisor_code = """\
+import sys
+from codomyrmex.documentation.documentation_website import _run_docs_server
+_run_docs_server(sys.argv[2:], sys.argv[1], open_browser=False, handle_sigterm=True)
+"""
+        server_code = """\
+import signal, subprocess, sys
+signal.alarm(15)
+subprocess.Popen([sys.executable, "-c", sys.argv[1]])
+signal.pause()
+"""
+        descendant_code = """\
+import os, signal
+signal.alarm(15)
+signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
+os.write(1, f"{os.getpgrp()}\\n".encode())
+while True:
+    signal.pause()
+"""
+        group = None
+        with subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                supervisor_code,
+                str(tmp_path),
+                sys.executable,
+                "-c",
+                server_code,
+                descendant_code,
+            ],
+            stdout=subprocess.PIPE,
+        ) as supervisor:
+            try:
+                assert supervisor.stdout is not None
+                readable, _, _ = select.select([supervisor.stdout], [], [], 5)
+                assert readable, "server descendant did not report its process group"
+                reported_group = int(os.read(supervisor.stdout.fileno(), 64))
+                assert reported_group > 0 and reported_group != os.getpgrp()
+                group = reported_group
+
+                supervisor.terminate()
+                # Both group members inherit the pipe: EOF requires even the
+                # descendant that survives SIGTERM to stop.
+                output, _ = supervisor.communicate(timeout=5)
+                group = None
+                assert output == b"descendant got SIGTERM\n"
+                assert supervisor.returncode == -signal.SIGTERM
+            finally:
+                if group is not None:
+                    try:
+                        os.killpg(group, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                if supervisor.poll() is None:
+                    supervisor.kill()
+                supervisor.wait(timeout=5)
+
 
 # ---------------------------------------------------------------------------
 # assess_site
@@ -685,9 +747,10 @@ class TestAssessSite:
             (503, "text/html", b"<html>Not ready</html>"),
             (200, "application/json", b"{}"),
             (200, "text/html", b""),
+            (200, "text/html", b" \t\r\n"),
             (302, "text/html", b"<html>Redirect</html>"),
         ],
-        ids=["unavailable", "not-html", "empty-page", "redirect"],
+        ids=["unavailable", "not-html", "empty-page", "blank-page", "redirect"],
     )
     def test_unready_responses_do_not_pass(self, status, content_type, body):
         mod = _import_website()
@@ -759,7 +822,10 @@ class TestMainArgparse:
         browser_command = (
             f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
         )
-        with _preview_server(cold=True) as (port, requests):
+        with _preview_server(cold=True, body=b" \t\r\n<html>Docs</html>") as (
+            port,
+            requests,
+        ):
             args = [sys.executable, mod.__file__, "assess"]
             if open_browser:
                 args.append("--open")

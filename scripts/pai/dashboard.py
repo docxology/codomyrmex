@@ -319,4 +319,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # A supervisor can stop just this process. Unwind the PM context as for Ctrl+C.
+    if os.name == "posix" and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
+        signal.signal(signal.SIGTERM, signal.default_int_handler)
     sys.exit(main())

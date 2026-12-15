@@ -267,6 +267,77 @@ class TestMcpToolsCallable:
             "last_commit": None,
         }
 
+    @pytest.mark.parametrize(
+        "malformed_yaml",
+        [
+            pytest.param(
+                "description: private-skill-body\ncreated: 2025-02-30\n",
+                id="invalid-timestamp",
+            ),
+            pytest.param(
+                "description: *private-skill-body\n",
+                id="undefined-alias",
+            ),
+        ],
+    )
+    def test_malformed_skills_do_not_hide_siblings_or_overrides(
+        self, local_skills_dir, caplog, malformed_yaml
+    ):
+        for name in ("broken", "overridden"):
+            path = local_skills_dir / "upstream" / "local" / f"{name}.yaml"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(malformed_yaml, encoding="utf-8")
+        _write_skill(
+            local_skills_dir,
+            "upstream/local/sibling.yaml",
+            {"description": "Valid sibling"},
+        )
+        _write_skill(
+            local_skills_dir,
+            "custom/local/overridden.yaml",
+            {"description": "Valid override"},
+        )
+
+        assert {row["name"]: row["metadata"]["source"] for row in skills_list()} == {
+            "sibling": "upstream",
+            "overridden": "custom",
+        }
+        assert skills_get("local", "broken") is None
+        override = {"description": "Valid override", "_source": "custom"}
+        assert skills_get("local", "overridden") == override
+        assert {row["name"]: row["data"] for row in skills_search("valid")} == {
+            "sibling": {"description": "Valid sibling", "_source": "upstream"},
+            "overridden": override,
+        }
+        assert "broken.yaml" in caplog.text
+        assert "private-skill-body" not in caplog.text
+
+    @pytest.mark.parametrize("existing_category", [False, True])
+    def test_existing_manager_discovers_first_externally_added_skill(
+        self, local_skills_dir, existing_category
+    ):
+        if existing_category:
+            (local_skills_dir / "custom" / "local").mkdir(parents=True)
+        manager = get_skills_manager()
+        assert manager.list_skills() == []
+        assert manager.search_skills("standalone") == []
+        assert manager.get_skill("local", "example") is None
+
+        _write_skill(
+            local_skills_dir,
+            "custom/local/example.yaml",
+            {"description": "Standalone skill"},
+        )
+
+        expected = {"description": "Standalone skill", "_source": "custom"}
+        assert [row["data"] for row in manager.search_skills("standalone")] == [
+            expected,
+        ]
+        listed = [(row["category"], row["name"]) for row in manager.list_skills()]
+        assert listed == [("local", "example")]
+        assert manager.get_categories() == ["local"]
+        assert manager.get_skill("local", "example") == expected
+
     def test_add_custom_is_discoverable_without_upstream(self, local_skills_dir):
         assert skills_add_custom("local", "example", {"description": "New skill"}) == {
             "success": True,

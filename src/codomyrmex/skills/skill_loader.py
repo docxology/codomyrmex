@@ -71,8 +71,9 @@ class SkillLoader:
                 return data
         except FileNotFoundError:
             logger.debug("Skill file does not exist: %s", path)
-        except (OSError, UnicodeError, yaml.YAMLError) as e:
-            logger.error("Error loading skill file %s: %s", path, e)
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            # YAML errors can include excerpts from the file.
+            logger.error("Error loading skill file %s (%s)", path, type(e).__name__)
         return None
 
     @staticmethod

@@ -9,13 +9,15 @@ from typing import Any
 
 from codomyrmex.model_context_protocol.decorators import mcp_tool
 
+_DASHBOARD_COMMAND = "dashboard"
+
 
 @mcp_tool(category="cli")
 def cli_list_commands() -> dict[str, Any]:
-    """List all available CLI commands.
+    """List CLI commands available through cli_run_command.
 
-    Introspects the Cli class to enumerate every registered command,
-    returning the command name and its docstring.
+    Introspects the Cli class to return command names and descriptions.
+    The foreground dashboard is available only from a terminal.
 
     Returns:
         Dictionary with the list of available commands.
@@ -25,7 +27,7 @@ def cli_list_commands() -> dict[str, Any]:
 
         commands: list[dict[str, str]] = []
         for attr_name in sorted(dir(Cli)):
-            if attr_name.startswith("_"):
+            if attr_name.startswith("_") or attr_name == _DASHBOARD_COMMAND:
                 continue
             attr = getattr(Cli, attr_name, None)
             if callable(attr):
@@ -48,11 +50,12 @@ def cli_run_command(
     command: str,
     args: str = "",
 ) -> dict[str, Any]:
-    """Execute a CLI command by name.
+    """Execute a CLI command available through MCP by name.
 
     Instantiates the Cli class and invokes the named method with
     the provided arguments. Arguments are passed as keyword pairs
-    parsed from a JSON string.
+    parsed from a JSON string. Run the interactive dashboard from
+    a terminal with `codomyrmex dashboard` instead.
 
     Args:
         command: Name of the CLI command to execute (e.g. 'check', 'modules').
@@ -64,6 +67,18 @@ def cli_run_command(
     import json as _json
 
     try:
+        if (
+            isinstance(command, str)
+            and command.strip().casefold() == _DASHBOARD_COMMAND
+        ):
+            return {
+                "status": "error",
+                "message": (
+                    "The dashboard runs in the foreground and cannot be launched "
+                    "through MCP. Run `codomyrmex dashboard` in a terminal instead."
+                ),
+            }
+
         from codomyrmex.cli.core import Cli
 
         cli_instance = Cli()

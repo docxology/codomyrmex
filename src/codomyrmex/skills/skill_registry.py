@@ -52,9 +52,9 @@ class SkillRegistry:
             }
             for category, skills in index.items()
         }
-        self._index = index
-
         total_skills = sum(len(skills) for skills in index.values())
+        # An empty snapshot must not hide the first externally added skill.
+        self._index = index if total_skills else None
         logger.info("Index built: %d categories, %d skills", len(index), total_skills)
         return index
 
@@ -174,6 +174,8 @@ class SkillRegistry:
             list of matching skills with full data
         """
         matches = self.search_by_pattern(query, case_sensitive=False)
+        if not matches:
+            return matches
         index = self.get_index()
         for match in matches:
             match["data"] = index[match["category"]][match["name"]]

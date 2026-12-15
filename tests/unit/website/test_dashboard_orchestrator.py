@@ -3,7 +3,10 @@
 import errno
 import importlib.util
 import json
+import os
 import socket
+import subprocess
+import sys
 import threading
 from collections.abc import Generator
 from contextlib import ExitStack, closing, contextmanager
@@ -36,7 +39,8 @@ def _load_launcher(name: str, path: str) -> ModuleType:
     return module
 
 
-_ADMIN = _load_launcher("admin_dashboard", "scripts/website/launch_dashboard.py")
+_ADMIN_SCRIPT = "scripts/website/launch_dashboard.py"
+_ADMIN = _load_launcher("admin_dashboard", _ADMIN_SCRIPT)
 _PAI = _load_launcher("pai_dashboard", "scripts/pai/dashboard.py")
 
 
@@ -101,6 +105,92 @@ def test_no_setup_requires_generated_index(tmp_path: Path) -> None:
     assert (
         root_index.read_text(encoding="utf-8") == "<html>Unrelated project page</html>"
     )
+
+
+@pytest.mark.parametrize("flags", [[], ["--no-setup"]], ids=["generate", "reuse"])
+@pytest.mark.parametrize("broken", [False, True], ids=["existing", "broken"])
+@pytest.mark.parametrize(
+    ("relative_link", "error"),
+    [
+        ("output", "Dashboard output cannot be a symlink"),
+        ("output/website", "Dashboard output cannot be a symlink"),
+        ("output/website/index.html", "Dashboard index must resolve within"),
+    ],
+    ids=["output", "mount", "index"],
+)
+def test_launch_rejects_unsafe_dashboard_symlinks(
+    tmp_path: Path, flags: list[str], broken: bool, relative_link: str, error: str
+) -> None:
+    project = tmp_path / "checkout"
+    launcher = project / _ADMIN_SCRIPT
+    launcher.parent.mkdir(parents=True)
+    launcher.write_bytes((REPO_ROOT / _ADMIN_SCRIPT).read_bytes())
+
+    index = project / ADMIN_INDEX_PATH.lstrip("/")
+    link = project / relative_link
+    target = project / "unrelated" / link.name
+    target_index = target / index.relative_to(link)
+    asset = target_index.parent / "assets" / "keep.css"
+    if not broken:
+        asset.parent.mkdir(parents=True)
+        asset.write_bytes(b"/* unrelated asset */")
+        target_index.write_bytes(b"<html>Unrelated page</html>")
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target, target_is_directory=link != index)
+
+    # Keep even a regressed build away from the user's PM and Ollama services.
+    config = project / "examples/output/ollama/configs/ollama_config.json"
+    config.parent.mkdir(parents=True)
+    with socket.socket() as offline:
+        offline.bind((_HOST, 0))
+        port = offline.getsockname()[1]
+        config.write_text(
+            json.dumps({"server_host": _HOST, "server_port": port}), encoding="utf-8"
+        )
+        result = subprocess.run(
+            [sys.executable, "-B", str(launcher), "--port=0", *flags],
+            cwd=project,
+            env={
+                **os.environ,
+                "HOME": str(tmp_path),
+                "USERPROFILE": str(tmp_path),
+                "PYTHONPATH": str(REPO_ROOT / "src"),
+                "GIT_CEILING_DIRECTORIES": str(tmp_path),
+                "PM_SERVER_HOST": _HOST,
+                "PAI_PM_PORT": str(port),
+                "no_proxy": _HOST,
+            },
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    assert result.returncode == 1, result.stderr
+    assert error in result.stdout
+    assert "Codomyrmex Admin: http://" not in result.stdout
+    assert link.readlink() == target
+    if broken:
+        assert not target.exists()
+    else:
+        assert target_index.read_bytes() == b"<html>Unrelated page</html>"
+        assert asset.read_bytes() == b"/* unrelated asset */"
+
+
+def test_no_setup_accepts_contained_index_under_symlinked_ancestor(
+    tmp_path: Path,
+) -> None:
+    worktrees = tmp_path / "worktrees"
+    index = _write_index(worktrees / "checkout")
+    entry = index.with_name("home.html")
+    index.rename(entry)
+    index.symlink_to(entry.name)
+    alias = tmp_path / "worktree-alias"
+    alias.symlink_to(worktrees, target_is_directory=True)
+    project = alias / "checkout"
+
+    prepare_dashboard(project, generate=False)
+    with bind_admin(project, _HOST, 0) as server, _serving(server):
+        assert wait_for_html(admin_url(server), timeout=1.0)
 
 
 @pytest.mark.parametrize("content", ["", " \n\t "], ids=["empty", "whitespace"])

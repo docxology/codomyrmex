@@ -68,6 +68,8 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
 
     def __init__(self, root_dir: Path, *, start_push: bool = True):
         self.root_dir = root_dir
+        # Threaded requests share this provider; keep reads clear of in-place writes.
+        self._config_lock = Lock()
         self._start_time = time.time()
         if start_push and not os.environ.get("PYTEST_CURRENT_TEST"):
             self.start_websocket_push()
@@ -465,7 +467,8 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
         if not file_path.exists():
             raise FileNotFoundError(f"File {filename} not found")
 
-        return file_path.read_text(encoding="utf-8")
+        with self._config_lock:
+            return file_path.read_text(encoding="utf-8")
 
     def save_config_content(self, filename: str, content: str) -> None:
         """Saves content to a config file."""
@@ -487,7 +490,8 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
             )
 
         logger.info("Saving config file: %s", filename)
-        file_path.write_text(content, encoding="utf-8")
+        with self._config_lock:
+            file_path.write_text(content, encoding="utf-8")
 
     def get_doc_tree(self) -> dict[str, Any]:
         """Builds a tree of documentation files."""

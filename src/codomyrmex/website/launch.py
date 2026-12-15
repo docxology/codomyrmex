@@ -20,7 +20,7 @@ from codomyrmex.utils.cli_helpers import print_error, print_info, print_warning
 
 from .data_provider import DataProvider
 from .generator import WebsiteGenerator
-from .server import WebsiteServer
+from .server import WebsiteServer, _resolve_within
 
 DEFAULT_ADMIN_HOST = "127.0.0.1"
 DEFAULT_ADMIN_PORT = 8787
@@ -84,11 +84,18 @@ def add_admin_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def prepare_dashboard(project_root: Path, *, generate: bool) -> None:
-    """Generate or reuse the dashboard, requiring a nonblank canonical index."""
+    """Generate or reuse a nonblank index within the canonical dashboard mount."""
+    project_root = project_root.resolve()
     index = project_root / ADMIN_INDEX_PATH.lstrip("/")
+    site_dir = index.parent
+    for directory in (site_dir.parent, site_dir):
+        if directory.is_symlink():
+            raise ValueError(f"Dashboard output cannot be a symlink: {directory}")
+    if _resolve_within(index, site_dir) is None:
+        raise ValueError(f"Dashboard index must resolve within {site_dir}: {index}")
     if generate:
         WebsiteGenerator(
-            output_dir=str(index.parent), root_dir=str(project_root)
+            output_dir=str(site_dir), root_dir=str(project_root)
         ).generate()
 
     hint = "Run without --no-setup to regenerate it."

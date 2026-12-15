@@ -46,6 +46,7 @@ EFFECTIVE_DOCS_URL = f"http://{_url_host}:{DEFAULT_DOCS_PORT}{DOCUSAURUS_BASE_PA
 
 DEFAULT_ACTION = "full_cycle"
 _READINESS_TIMEOUT = 10.0
+_READINESS_PREFIX_BYTES = 4096
 _SERVER_TIMEOUT = 300.0
 _LocalDocsTarget = tuple[tuple[str, ...], int, str, str]
 
@@ -195,6 +196,19 @@ def _local_docs_target(url: str) -> _LocalDocsTarget | None:
     return None
 
 
+def _has_nonblank_prefix(response: http.client.HTTPResponse) -> bool:
+    remaining = _READINESS_PREFIX_BYTES
+    while remaining:
+        # Inspect available bytes without waiting for the whole prefix to arrive.
+        chunk = response.read1(remaining)
+        if not chunk:
+            return False
+        if not chunk.isspace():
+            return True
+        remaining -= len(chunk)
+    return False
+
+
 def _wait_for_docs_page(
     target: _LocalDocsTarget,
     process: subprocess.Popen[bytes] | None = None,
@@ -224,7 +238,7 @@ def _wait_for_docs_page(
                         if (
                             response.status == HTTPStatus.OK
                             and response.headers.get_content_type() == "text/html"
-                            and response.read(1)
+                            and _has_nonblank_prefix(response)
                         ):
                             ready.set()
                             return
@@ -296,28 +310,58 @@ def _has_listener(target: _LocalDocsTarget) -> bool:
 
 def _stop_docs_server(process: subprocess.Popen[bytes]) -> None:
     if os.name == "posix":
-        # npm/yarn launches descendants; stop the entire server group.
+        # npm/yarn can exit before its descendants. Give the whole group time
+        # to stop, then escalate before reaping the leader and releasing its PID.
         try:
             os.killpg(process.pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-    elif process.poll() is None:
-        process.terminate()
-    try:
-        process.wait(timeout=1)
-    except subprocess.TimeoutExpired:
-        if os.name == "posix":
+        else:
+            time.sleep(1)
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-        else:
-            process.kill()
+        process.wait()
+        return
+
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        process.kill()
         process.wait()
 
 
-def _run_docs_server(cmd: list[str], cwd, *, open_browser: bool) -> bool:
+def _run_docs_server(
+    cmd: list[str],
+    cwd,
+    *,
+    open_browser: bool,
+    handle_sigterm: bool = __name__ == "__main__",
+) -> bool:
     process = None
+    termination_requested = False
+    interruptible = False
+
+    def request_termination(signum, _frame):
+        nonlocal termination_requested
+        if not termination_requested:
+            termination_requested = True
+            if interruptible:
+                raise SystemExit(128 + signum)
+
+    # Only the CLI owns the default disposition; don't override a caller's
+    # handler (including SIG_IGN), or register a handler off the main thread.
+    handle_sigterm = (
+        handle_sigterm
+        and os.name == "posix"
+        and threading.current_thread() is threading.main_thread()
+        and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+    )
+    if handle_sigterm:
+        signal.signal(signal.SIGTERM, request_termination)
     try:
         target = _local_docs_target(EFFECTIVE_DOCS_URL) if open_browser else None
         if target is not None and _has_listener(target):
@@ -329,6 +373,8 @@ def _run_docs_server(cmd: list[str], cwd, *, open_browser: bool) -> bool:
 
         logger.info("Running command: %s in %s", " ".join(cmd), cwd)
         logger.info("Documentation URL: %s (stop with Ctrl+C).", EFFECTIVE_DOCS_URL)
+        if termination_requested:
+            raise SystemExit(128 + signal.SIGTERM)
         try:
             process = subprocess.Popen(
                 cmd, cwd=cwd, start_new_session=os.name == "posix"
@@ -337,10 +383,18 @@ def _run_docs_server(cmd: list[str], cwd, *, open_browser: bool) -> bool:
             logger.error("Could not start '%s': %s", cmd[0], error)
             return False
 
-        deadline = time.monotonic() + _SERVER_TIMEOUT
-        if open_browser:
-            _open_docs_page(target, process)
-        returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+        # Defer SIGTERM during Popen until the child is recorded for cleanup,
+        # then allow it to unwind either the browser probe or the server wait.
+        try:
+            interruptible = True
+            if termination_requested:
+                raise SystemExit(128 + signal.SIGTERM)
+            deadline = time.monotonic() + _SERVER_TIMEOUT
+            if open_browser:
+                _open_docs_page(target, process)
+            returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+        finally:
+            interruptible = False
     except KeyboardInterrupt:
         logger.info("Documentation server stopped by user (Ctrl+C).")
         return True
@@ -350,8 +404,16 @@ def _run_docs_server(cmd: list[str], cwd, *, open_browser: bool) -> bool:
         )
         return False
     finally:
-        if process is not None and process.poll() is None:
-            _stop_docs_server(process)
+        try:
+            if process is not None and (
+                termination_requested or process.returncode is None
+            ):
+                _stop_docs_server(process)
+        finally:
+            if handle_sigterm:
+                signal.signal(signal.SIGTERM, signal.SIG_DFL)
+                if termination_requested:
+                    signal.raise_signal(signal.SIGTERM)
 
     if returncode != 0:
         logger.error("Documentation server exited with code %d.", returncode)
