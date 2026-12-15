@@ -63,6 +63,38 @@ NO_MKDOCS_2_WARNING=1 uv run --locked --no-dev --group docs mkdocs build --stric
 
 Local task shortcuts `make serve-docs`, `just docs-serve`, and `just docs-build` also invoke MkDocs through `uv run --locked --group docs` with `NO_MKDOCS_2_WARNING=1`. In CI, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs `make docs-check` (`uv sync --locked --group docs --all-extras --dev`), [`.github/workflows/docs-deploy.yml`](../../.github/workflows/docs-deploy.yml) runs the non-publishing tag/manual strict MkDocs check with pinned `uv` (`0.13.5`) and `uv sync --locked --no-dev --group docs` (`contents: read` only), and [`.github/workflows/documentation.yml`](../../.github/workflows/documentation.yml) is the sole workflow that builds and publishes the Docusaurus site to GitHub Pages.
 
+### GitHub Pages regression checks
+
+The [Pages workflow](../../.github/workflows/documentation.yml) runs on matching
+PRs and pushes to `main`, including changes to the build configuration,
+`pyproject.toml`, `uv.lock`, `.gitmodules` and module `SECURITY.md` files.
+Only a successful push pipeline on `main` can deploy. Manual checks do not publish.
+
+The rendered site must pass **both** comparisons:
+
+1. The exact protected source (the PR base, the commit before a main push, or
+   `main` for a manual run) is built on a clean runner without candidate code,
+   caches or artifacts. The comparison uses its verified build ZIP.
+2. The nearest successful Pages publication on that source's first-parent
+   history is authenticated separately. Its deployment, job, run, archive and
+   digest must match. Changes since publication do not turn the historical
+   archive into a build of the protected source.
+
+The checker and publication selector come from the protected commit. New or
+increased broken links or a removed reviewed page against **either** reference
+fail the gate. Existing debt is reported separately. Missing evidence, an
+unverifiable publication or a digest mismatch blocks the comparison; the job
+does not try an older publication. Inspect `link-check-report` for the two
+audit JSON files, summaries and `link-baseline-provenance.json`. If selection
+itself fails, inspect the authentication step before rerunning.
+
+The protected checker's legacy JSON key `published_baseline_source` names the
+comparison source. In `link-audit-protected.json` this is the **isolated build**,
+not a publication. Only `publication` in the provenance file is a deployment.
+
+Run the local ZIP and Git history cases without a deployment:
+`uv run --locked --group docs python -m pytest tests/unit/documentation/test_mounted_baselines.py`.
+
 Run the manuscript integrity check separately when manuscript inputs or
 publication artifacts change:
 

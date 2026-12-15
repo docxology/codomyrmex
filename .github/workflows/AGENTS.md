@@ -47,7 +47,7 @@ documentation, benchmarks, PR automation, and repository maintenance. 37 workflo
 
 | File | Trigger | Purpose |
 |------|---------|---------|
-| `documentation.yml` | doc file changes | Build and deploy to GitHub Pages |
+| `documentation.yml` | documentation and build inputs, manual | Check both the isolated base and authenticated publication; deploy Pages only on a green main push |
 | `documentation-validation.yml` | PR + weekly | Link check, structure validation |
 | `docs-deploy.yml` | tag `v*`, manual | Strict MkDocs build only, no publication: GitHub Pages belongs to `documentation.yml`. `make docs-check` runs the same `mkdocs build --strict` on PRs |
 

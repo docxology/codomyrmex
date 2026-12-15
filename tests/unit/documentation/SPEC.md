@@ -4,22 +4,22 @@
 
 ## Core Concept
 
-[DESCRIBE THE CORE ARCHITECTURAL OR FUNCTIONAL CONCEPT OF documentation]
+Verify documentation generators, validators and the rendered Pages regression gate.
 
 ## Functional Requirements
 
-- [REQUIREMENT 1: Describe a specific capability]
-- [REQUIREMENT 2: Describe another specific capability]
+- Select the protected parent rather than the proposed site as the base.
+- Reject a regression against either baseline and fail on unverifiable input.
 
 ## Modularity & Interfaces
 
-- Inputs: [DESCRIBE INPUTS]
-- Outputs: [DESCRIBE OUTPUTS]
-- Dependencies: [LIST DEPENDENCIES]
+- Inputs: local documentation, temporary Git histories and rendered-site archives.
+- Outputs: validation reports, mounted-link findings and comparison verdicts.
+- Dependencies: pytest, Git and the locked documentation dependencies.
 
 ## Coherence
 
-[DESCRIBE HOW THIS COMPONENT FITS INTO THE LARGER CODOMYRMEX SYSTEM]
+The local cases exercise the same checks as the Pages workflow without publishing.
 
 ## Navigation
 

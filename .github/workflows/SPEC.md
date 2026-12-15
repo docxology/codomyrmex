@@ -27,6 +27,15 @@
 - Artifacts: coverage.xml, junit-*.xml
 - Codecov upload: `codecov/codecov-action@v7` with `token: ${{ secrets.CODECOV_TOKEN }}`
 
+### documentation.yml
+
+Check the rendered candidate against the isolated protected base **and** the
+nearest authenticated first-parent Pages publication. A PR uses its base SHA;
+a `main` push uses the previous SHA, not the newly merged source. The isolated
+job may read the protected repository but never the candidate workspace or
+artifacts. Policy comes from that same protected SHA. Both verified comparisons
+are required for the [Pages status and deployment gate](../../docs/development/documentation.md#github-pages-regression-checks).
+
 ### security.yml
 
 - Triggers: daily schedule + push to `main`/`develop` when `pyproject.toml` or `uv.lock` changes
