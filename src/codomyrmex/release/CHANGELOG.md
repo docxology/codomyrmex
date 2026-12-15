@@ -16,6 +16,10 @@
 
 ### Changed
 
+- Package metadata, validation and MCP diagnostics use the runtime CalVer by
+  default. Technical reports keep their manuscript edition. A run in which
+  every test was skipped no longer qualifies as executed evidence.
+
 - `PackageBuilder` now runs a real isolated `uv build` and inspects the wheel
   and sdist rather than creating simulated artifact records.
 - Package builds now reject absolute or traversing archive members and

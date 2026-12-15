@@ -18,7 +18,7 @@ documentation, benchmarks, PR automation, and repository maintenance. 37 workflo
 | `ci.yml` | push/PR main,develop | lint, `coverage-gate`, Unix full-suite matrix, Windows portability matrix, build |
 | `pre-commit.yml` | push/PR | pre-commit, commit-message-check and repository consistency checks |
 | `security.yml` | schedule daily + push | dependency-scan, bandit, semgrep, codeql, trufflehog |
-| `release.yml` | tag `v*.*.*` | quality-gate (60% cov), build, PyPI publish, stable-release documentation PR |
+| `release.yml` | tag `v*.*.*` or manual | Check UTC CalVer and docs before quality gate (60% coverage), verified build and publication |
 
 ### Agent & PR Infrastructure
 

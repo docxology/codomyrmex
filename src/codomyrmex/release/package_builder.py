@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
+from codomyrmex import __version__
 from codomyrmex.logging_monitoring import get_logger
 
 logger = get_logger(__name__)
@@ -40,11 +41,11 @@ class PackageMetadata:
     """Expected package metadata used for pre-build validation."""
 
     name: str = "codomyrmex"
-    version: str = "1.3.0"
+    version: str = __version__
     description: str = ""
     author: str = ""
     license: str = "MIT"
-    python_requires: str = ">=3.11"
+    python_requires: str = ">=3.11.5"
     dependencies: tuple[str, ...] = ()
     entry_points: tuple[tuple[str, str], ...] = ()
 
@@ -308,16 +309,12 @@ class PackageBuilder:
                     stderr=result.stderr,
                 )
 
-            staged = sorted(
-                [
-                    *stage_dir.glob("*.whl"),
-                    *stage_dir.glob("*.tar.gz"),
-                ]
-            )
-            if len(staged) != 2:
+            wheels = list(stage_dir.glob("*.whl"))
+            sources = list(stage_dir.glob("*.tar.gz"))
+            if len(wheels) != 1 or len(sources) != 1:
                 warning = (
                     "uv build must produce exactly one wheel and one sdist; "
-                    f"found {len(staged)}"
+                    f"found {len(wheels)} wheels and {len(sources)} sdists"
                 )
                 return BuildReport(
                     metadata=self._metadata,
@@ -327,6 +324,7 @@ class PackageBuilder:
                     stderr=result.stderr,
                 )
 
+            staged = (sources[0], wheels[0])
             inspection_errors: list[str] = []
             private_fragments = tuple(
                 {
@@ -406,18 +404,6 @@ class PackageBuilder:
                         built_at=built_at,
                     )
                 )
-
-        formats = {artifact.format for artifact in artifacts}
-        if formats != {"sdist", "wheel"}:
-            warning = f"Unexpected artifact formats: {sorted(formats)}"
-            return BuildReport(
-                metadata=self._metadata,
-                artifacts=tuple(artifacts),
-                warnings=(warning,),
-                command=command,
-                stdout=result.stdout,
-                stderr=result.stderr,
-            )
 
         return BuildReport(
             metadata=self._metadata,

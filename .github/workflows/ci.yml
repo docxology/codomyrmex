@@ -58,6 +58,9 @@ jobs:
         run: |
           uv sync --locked --all-extras --dev
 
+      - name: Check calendar version and metadata mirrors
+        run: uv run --no-sync python scripts/release/calver.py
+
       - name: Run Ruff linting
         run: |
           uv run ruff check . --output-format=github
@@ -148,23 +151,27 @@ jobs:
 
       - name: Run Radon complexity analysis
         run: |
-          echo "## Cyclomatic Complexity Analysis" >> complexity-report.md
-          echo "\`\`\`" >> complexity-report.md
-          uv run radon cc src/codomyrmex/ -s >> complexity-report.md || true
-          echo "\`\`\`" >> complexity-report.md
-          echo "" >> complexity-report.md
-          echo "## Maintainability Index" >> complexity-report.md
-          echo "\`\`\`" >> complexity-report.md
-          uv run radon mi src/codomyrmex/ -s >> complexity-report.md || true
-          echo "\`\`\`" >> complexity-report.md
+          {
+            echo "## Cyclomatic Complexity Analysis"
+            echo '```'
+            uv run radon cc src/codomyrmex/ -s || true
+            echo '```'
+            echo ""
+            echo "## Maintainability Index"
+            echo '```'
+            uv run radon mi src/codomyrmex/ || true
+            echo '```'
+          } >> complexity-report.md
 
       - name: Run Lizard complexity analysis
         run: |
-          echo "" >> complexity-report.md
-          echo "## Lizard Complexity Analysis" >> complexity-report.md
-          echo "\`\`\`" >> complexity-report.md
-          uv run lizard src/codomyrmex/ >> complexity-report.md || true
-          echo "\`\`\`" >> complexity-report.md
+          {
+            echo ""
+            echo "## Lizard Complexity Analysis"
+            echo '```'
+            uv run lizard src/codomyrmex/ || true
+            echo '```'
+          } >> complexity-report.md
 
       - name: Upload complexity analysis
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
@@ -589,21 +596,14 @@ jobs:
         run: |
           uv sync --locked --all-extras --dev
 
-      - name: Build package
-        run: |
-          uv build
+      - name: Build and verify a clean base installation
+        run: uv run --no-sync python scripts/release/verify_build.py
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         with:
           name: distribution-packages
           path: dist/
-
-      - name: Test package installation
-        run: |
-          # Test installation from built wheel
-          uv pip install --python .venv/bin/python --reinstall dist/*.whl
-          .venv/bin/python -c "import codomyrmex; print(f'Package installed successfully: {codomyrmex.__file__}')"
 
   validate-dependencies:
     name: Dependency Validation
@@ -632,10 +632,12 @@ jobs:
           # not rewrite the installed distribution's `Requires-Dist`, so
           # `uv pip check` reports that one pair by design. Exactly that line is
           # tolerated and printed; every other conflict fails the job.
-          uv pip check > "$RUNNER_TEMP/pip-check.txt" 2>&1 || true
+          status=0
+          uv pip check > "$RUNNER_TEMP/pip-check.txt" 2>&1 || status=$?
+          test -s "$RUNNER_TEMP/pip-check.txt"
           cat "$RUNNER_TEMP/pip-check.txt"
 
-          permitted='^The package `safety` requires `filelock>=3\.16\.1,<4\.0`, but .* is installed$'
+          permitted="^The package \`safety\` requires \`filelock>=3\\.16\\.1,<4\\.0\`, but .* is installed$"
           summary='^(Checked [0-9]+ packages in .*|Found [0-9]+ incompatibilit.*|All installed packages are compatible)$'
 
           unexpected="$(grep -vE "$summary" "$RUNNER_TEMP/pip-check.txt" | grep -vE "$permitted" || true)"
@@ -645,9 +647,11 @@ jobs:
             exit 1
           fi
 
-          if grep -qE "$permitted" "$RUNNER_TEMP/pip-check.txt"; then
+          if [[ "$status" == 1 ]] && grep -qE "$permitted" "$RUNNER_TEMP/pip-check.txt"; then
             echo "Permitted exception (deliberate): $(grep -E "$permitted" "$RUNNER_TEMP/pip-check.txt")"
             echo "Reason: [tool.uv] override-dependencies pins filelock>=4.2.1 to clear its advisories; safety 3.8.1 is the newest release and still declares filelock<4.0, so the cap cannot be lifted by a bump."
+          elif [[ "$status" != 0 ]]; then
+            exit "$status"
           fi
 
       - name: Generate dependency tree
@@ -676,10 +680,11 @@ jobs:
 
       - name: Generate test summary
         run: |
-          echo "# 🧪 Test Results Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## Matrix Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          exec >> "$GITHUB_STEP_SUMMARY"
+          echo "# 🧪 Test Results Summary"
+          echo ""
+          echo "## Matrix Test Results"
+          echo ""
 
           # Sum JUnit XML attributes using grep + awk (avoids multi-line Python in YAML)
           # coverage-gate runs the same tests/ suite as the ubuntu 3.11 matrix leg under
@@ -691,7 +696,7 @@ jobs:
           }
           matrix_junit() {
             find test-results -type f -name 'junit-*.xml' \
-              -path 'test-results/test-results-matrix-*' "$@"
+              -path 'test-results/test-results-matrix-*'
           }
           if [ -n "$(matrix_junit)" ]; then
             junit_files() {
@@ -717,24 +722,24 @@ jobs:
           skipped_tests=$(sum_attr skipped)
           passed=$((total_tests - failed_tests - error_tests - skipped_tests))
 
-          echo "| Metric | Count |" >> $GITHUB_STEP_SUMMARY
-          echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| ✅ Passed | ${passed} |" >> $GITHUB_STEP_SUMMARY
-          echo "| ❌ Failed | ${failed_tests} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 💥 Errors | ${error_tests} |" >> $GITHUB_STEP_SUMMARY
-          echo "| ⏭️ Skipped | ${skipped_tests} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 📋 Total  | ${total_tests} |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Metric | Count |"
+          echo "|--------|-------|"
+          echo "| ✅ Passed | ${passed} |"
+          echo "| ❌ Failed | ${failed_tests} |"
+          echo "| 💥 Errors | ${error_tests} |"
+          echo "| ⏭️ Skipped | ${skipped_tests} |"
+          echo "| 📋 Total  | ${total_tests} |"
+          echo ""
 
           # Extract coverage % from coverage.json artifact (single-line python3)
           COV_JSON="test-results/test-results-ubuntu-latest-3.11/coverage.json"
           if [ -f "$COV_JSON" ]; then
             pct=$(python3 -c "import json; d=json.load(open('$COV_JSON')); print(f\"{d['totals']['percent_covered']:.1f}\")" 2>/dev/null || echo "N/A")
-            echo "## Coverage" >> $GITHUB_STEP_SUMMARY
-            echo "- **Coverage**: ${pct}% (documented gate: 60%)" >> $GITHUB_STEP_SUMMARY
+            echo "## Coverage"
+            echo "- **Coverage**: ${pct}% (documented gate: 60%)"
           else
-            echo "## Coverage" >> $GITHUB_STEP_SUMMARY
-            echo "- Coverage report not available (see artifacts)" >> $GITHUB_STEP_SUMMARY
+            echo "## Coverage"
+            echo "- Coverage report not available (see artifacts)"
           fi
 
       - name: Enforce test job results
@@ -763,20 +768,22 @@ jobs:
     steps:
       - name: Check CI Status
         run: |
-          echo "# 🚀 CI Pipeline Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## Status Overview" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          exec > >(tee -a "$GITHUB_STEP_SUMMARY")
+          echo "# 🚀 CI Pipeline Results"
+          echo ""
+          echo "## Status Overview"
+          echo ""
 
           all_passed=true
 
-          # Helper: treat 'success' and 'skipped' as passing
+          # Only the full cross-platform matrix intentionally skips pull requests.
           check_result() {
             local name="$1" result="$2"
-            if [[ "$result" == "success" || "$result" == "skipped" ]]; then
-              echo "✅ **${name}**: ${result^}" >> $GITHUB_STEP_SUMMARY
+            if [[ "$result" == success ]] ||
+               [[ "$name" == "Test Matrix" && "$GITHUB_EVENT_NAME" == pull_request && "$result" == skipped ]]; then
+              echo "✅ **${name}**: ${result^}"
             else
-              echo "❌ **${name}**: ${result}" >> $GITHUB_STEP_SUMMARY
+              echo "❌ **${name}**: ${result}"
               all_passed=false
             fi
           }
@@ -793,14 +800,10 @@ jobs:
           check_result "Dependencies"        "${{ needs.validate-dependencies.result }}"
           check_result "Test Summary"        "${{ needs.test-summary.result }}"
 
-          echo "" >> $GITHUB_STEP_SUMMARY
-
+          echo ""
           if [[ "$all_passed" == "true" ]]; then
-            echo "🎉 **Overall Result: SUCCESS** - All CI checks passed!" >> $GITHUB_STEP_SUMMARY
-            echo "✅ All CI checks passed!"
-            exit 0
+            echo "🎉 **Overall Result: SUCCESS** - All CI checks passed!"
           else
-            echo "❌ **Overall Result: FAILURE** - Some CI checks failed!" >> $GITHUB_STEP_SUMMARY
-            echo "❌ Some CI checks failed!"
+            echo "❌ **Overall Result: FAILURE** - Some CI checks failed!"
             exit 1
           fi

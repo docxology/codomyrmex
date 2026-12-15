@@ -8,7 +8,9 @@
 builds, verified local distribution, and portable technical-report publication
 bundles. It does not upload artifacts or fabricate remote publication success.
 
-The module has four cooperating surfaces:
+The module has five cooperating surfaces. Package builds and diagnostics use
+the running Codomyrmex version unless explicitly overridden. Technical reports
+use `paper.version` from the manuscript configuration.
 
 - `ReleaseValidator` requires explicit test, coverage, typing, security,
   documentation, and artifact evidence under the default strict policy.
@@ -39,21 +41,17 @@ from codomyrmex.release import (
     DistributionManager,
     DistributionTarget,
     PackageBuilder,
-    PackageMetadata,
     ReleaseValidator,
 )
 
-validator = ReleaseValidator(version="1.3.0")
+validator = ReleaseValidator()
 validator.check_tests(failures=0, total=1, skipped=0)
 validator.check_coverage(overall=60.0)
 validator.check_type_safety(errors=0)
 validator.check_security(cve_count=0, secrets_found=0)
 validator.check_documentation(complete=True)
 
-report = PackageBuilder(
-    PackageMetadata(name="codomyrmex", version="1.3.0"),
-    source_dir=Path.cwd(),
-).build()
+report = PackageBuilder(source_dir=Path.cwd()).build()
 validator.check_artifacts(
     verified=report.success,
     artifact_count=len(report.artifacts),

@@ -7,6 +7,8 @@
 Validation coverage, fixtures, and regression checks for Release.
 
 ## Directory Contents
+- `test_calver.py` – Invalid versions, UTC transitions, history and artifact identities
+- `test_test_evidence.py` – Source-bound evidence, skips and coverage
 - `PAI.md` – File
 - `README.md` – File
 - `SPEC.md` – File

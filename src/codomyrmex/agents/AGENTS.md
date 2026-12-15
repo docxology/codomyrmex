@@ -35,7 +35,7 @@ LLM provider integrations and agent implementations for Claude, Codex, Gemini, O
 - `git_agent/` – git agent module implementation
 - `google_workspace/` – google workspace module implementation
 - `hermes/` – hermes module implementation
-- `open_gauss/` – [OpenGauss](https://github.com/docxology/OpenGauss) submodule — Lean4 theorem proving & autoformalization workflows (SessionDB, GaussProject, swarm manager) | [docs](../../../docs/agents/open_gauss/README.md) | [tests](../../../tests/agents/test_open_gauss.py) | 77 tests passing
+- [OpenGauss](../../../docs/agents/open_gauss/README.md) — external Lean project; not a bundled agent or registered submodule.
 - `history/` – history module implementation
 - `infrastructure/` – infrastructure module implementation
 - `jules/` – jules module implementation

@@ -1,6 +1,6 @@
 # Codomyrmex Documentation
 
-**Version**: v1.3.1 | **Status**: Active | **Last Updated**: December 2026
+**Version**: v2026.12.0 | **Status**: Active | **Last Updated**: December 2026
 
 ## Overview
 

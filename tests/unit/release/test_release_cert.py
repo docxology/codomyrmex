@@ -25,6 +25,14 @@ def test_strict_certification_passes_with_all_required_evidence(real_package):
     assert certification.pass_rate == 1.0
 
 
+def test_skip_allowance_still_requires_an_executed_test():
+    from codomyrmex.release import CertificationStatus
+
+    validator = ReleaseValidator()
+    assert validator.check_tests(0, 1, skipped=1).status is CertificationStatus.FAIL
+    assert validator.check_tests(0, 2, skipped=1).status is CertificationStatus.PASS
+
+
 def test_certification_fails_when_artifact_evidence_is_absent():
     validator = ReleaseValidator()
     validator.check_tests(failures=0, total=100)

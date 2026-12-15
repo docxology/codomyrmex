@@ -1,6 +1,6 @@
 # Codomyrmex TODO — Post-v1.3.0 Engineering & Research Backlog
 
-**Version**: v1.3.1+ (Development)
+**Version**: [Current development version](pyproject.toml) (UTC CalVer)
 **Scope**: Advanced research adapters, formal bridge extensions, adversarial robustness, concurrency & durability guarantees, type safety, and test suite performance.
 
 This file tracks open research items, formal gaps, and architectural improvements following the published v1.3.0 technical report (concept DOI `10.5281/zenodo.21750800`, version DOI `10.5281/zenodo.21750801`). Completed publication blockers (P1–P7) are archived in [CHANGELOG.md](CHANGELOG.md).

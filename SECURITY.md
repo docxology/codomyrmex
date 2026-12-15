@@ -2,7 +2,9 @@
 
 ## Supported Versions
 
-We actively support the following versions of Codomyrmex with security updates (current release: **v1.3.1** — see [pyproject.toml](pyproject.toml) and [CHANGELOG.md](CHANGELOG.md)):
+The [development version](pyproject.toml) uses UTC CalVer starting at `2026.12.0`.
+See the [changelog](CHANGELOG.md) for fixes and the [release list](https://github.com/docxology/codomyrmex/releases) for published versions.
+This numbering change does not end existing support:
 
 | Version | Supported                        |
 | ------- | -------------------------------- |

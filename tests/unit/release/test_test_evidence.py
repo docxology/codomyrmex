@@ -330,6 +330,19 @@ def test_run_source_bound_receipt_is_current_and_clean(tmp_path: Path):
 
 
 @pytest.mark.unit
+def test_all_skipped_is_not_executed_evidence(tmp_path: Path):
+    root = _git_repo(
+        tmp_path,
+        test_source="import pytest\n\ndef test_optional():\n    pytest.skip('offline')\n",
+    )
+    evidence = run_release_test_evidence(root, (_test_path(root),), max_skips=1)
+    assert evidence.total == evidence.skipped == 1
+    assert evidence.exit_code == 0
+    assert not evidence.certified
+    assert "JUnit evidence contains no executed tests" in evidence.blockers
+
+
+@pytest.mark.unit
 def test_run_source_bound_records_warning_events(tmp_path: Path):
     root = _git_repo(
         tmp_path,

@@ -53,7 +53,7 @@ Volatile counts (modules, MCP tools, tests) live in [reference/inventory.md](ref
 
 | Section | Focus | Key Content |
 | :--- | :--- | :--- |
-| `agents/` | AI agent integrations | 40 packages plus the `open_gauss` submodule mirror `src/codomyrmex/agents/` (+ [`agents/rules/`](agents/rules/) docs-only); Hermes: [agents/hermes/AGENTS.md](agents/hermes/AGENTS.md), [skills.md](agents/hermes/skills.md) |
+| `agents/` | AI agent integrations | 40 packages in `src/codomyrmex/agents/`; [`open_gauss/`](agents/open_gauss/) and [`rules/`](agents/rules/) are docs-only; Hermes: [agents/hermes/AGENTS.md](agents/hermes/AGENTS.md), [skills.md](agents/hermes/skills.md) |
 | `agi/` | AGI theory | Essays on emergence, category theory, agency |
 | `bio/` | Biological simulation | BioSimulator, genetic algorithms |
 | `cognitive/` | Cognitive systems | Cerebrum, Bayesian networks, active inference |

@@ -49,7 +49,6 @@ Module implementation, resources, and local coordination for Agents.
 - `openclaw/` – Subdirectory
 - `opencode/` – Subdirectory
 - `openfang/` – Subdirectory
-- `open_gauss/` – Subdirectory
 - `orchestrator.py` – File
 - `pai/` – Subdirectory
 - `paperclip/` – Subdirectory

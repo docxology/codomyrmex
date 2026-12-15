@@ -4,7 +4,7 @@
 
 ## Overview
 
-Module implementation, resources, and local coordination for Cli.
+`codomyrmex --version` prints the package version and exits without running a command.
 
 ## Directory Contents
 - `API_SPECIFICATION.md` – File

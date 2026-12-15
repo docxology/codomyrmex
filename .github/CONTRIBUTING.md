@@ -1,6 +1,6 @@
 # Contributing to Codomyrmex
 
-**Version**: v1.3.0 | **Last Updated**: July 2026
+**Version**: v2026.12.0 | **Last Updated**: December 2026
 
 Welcome! Codomyrmex is a 130-module Python development platform. This guide covers how to set up your environment, follow our quality standards, and submit changes.
 
@@ -101,8 +101,8 @@ uv run ty check --output-format concise src/ scripts/ tests/
 ### Running Tests
 
 ```bash
-# Run all tests (coverage gate: 60%; enforced via pyproject.toml addopts)
-uv run pytest
+# Run the test gate with 60% coverage (plain pytest omits coverage)
+make test
 
 # Run with coverage report
 uv run pytest --cov=src/codomyrmex --cov-report=html
@@ -138,7 +138,7 @@ client = MagicMock()
 
 ### Coverage Gate
 
-The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`. Target: increase toward 45%+ over time.
+The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`.
 
 ### Test Skip Policy
 
@@ -193,6 +193,10 @@ Every module must have four documentation files (**RASP** = README + AGENTS + SP
    ```
 
 ### Version Header
+
+For distribution changes, use [UTC CalVer](../scripts/release/README.md) and
+`make version-check`. A component's own version or an archived citation is
+not a package version mirror.
 
 All RASP files use this header format:
 

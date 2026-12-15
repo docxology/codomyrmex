@@ -1,6 +1,6 @@
 # Codomyrmex Functional Specification
 
-**Version**: v1.3.0 | **Status**: Active | **Last Updated**: March 2026
+**Version**: v2026.12.0 | **Status**: Active | **Last Updated**: December 2026
 
 ## System Concept
 
@@ -141,7 +141,7 @@ graph TB
 - **Coupling**: Aim for loose coupling between modules and high cohesion within each module.
 - **Modularity Gate**: New modules must pass structure validation (RASP documentation — README, AGENTS, SPEC, PAI — plus `__init__.py` and test file scaffolding) before being committed.
 - **Documentation Coverage**: 100% of module directories must contain a non-skeletal `README.md` with accurate content.
-- **Interface Stability**: Public API changes require a semantic version bump and updated specification documents.
+- **Interface Stability**: Public API changes require updated specifications and changelog entries. Document breaking changes and migration steps explicitly; calendar versions do not signal compatibility.
 - **Test Coverage**: All modules must maintain unit test coverage; integration tests are required for cross-module interactions.
 
 ## Interface Contracts
@@ -173,7 +173,7 @@ graph TB
 - **Signposting**: Maintain current parent/child navigation links in all markdown files to support agent traversal.
 - **Dependency Management**: All dependencies are declared in `pyproject.toml`; use optional extras for module-specific dependency sets.
 - **Refactoring**: Regularly audit modules for TODO cleanup, placeholder replacement, and adherence to current conventions.
-- **Versioning**: All modules follow semantic versioning starting at `v0.1.0`; version bumps are coordinated at the repository level.
+- **Versioning**: The distribution follows [UTC CalVer](scripts/release/README.md) from `pyproject.toml`. Protocols, component APIs and archived reports retain their own versions.
 
 ## Coherence
 

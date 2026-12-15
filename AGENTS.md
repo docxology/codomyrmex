@@ -1,6 +1,6 @@
 # Codomyrmex Agents — Repository Root
 
-**Version**: v1.3.0 | **Status**: Active | **Last Updated**: June 2026
+**Version**: v2026.12.0 | **Status**: Active | **Last Updated**: December 2026
 
 ## Purpose
 
@@ -41,6 +41,7 @@ The repository is organized into distinct surfaces, each with specific responsib
 - `justfile` - Optional [just](https://github.com/casey/just) recipes mirroring common Makefile targets
 - `index.html` - Root redirect to `/output/website/index.html` for static hosting entry
 - `uv.lock` - Python dependency lock file
+- [Package version policy](scripts/release/README.md) — UTC CalVer in `pyproject.toml`; use `make version-check` and `make version-next`. Keep report editions and protocol identifiers independent.
 - `start_here.sh` - Interactive entry point for exploration
 - `package.json` - Root Node.js config (Playwright, docs scripts); Bun lockfiles live next to Bun projects (e.g. `src/codomyrmex/pai_pm/server/bun.lock`)
 
