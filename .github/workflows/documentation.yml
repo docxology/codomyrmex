@@ -672,7 +672,7 @@ jobs:
             format_status "Aggregation" "$AGGREGATE_RESULT" "unexpected"
             format_status "Build" "$BUILD_RESULT" "unexpected"
             format_status "Isolated protected build" "$BASE_RESULT" "unexpected"
-            format_status "Rendered-link regressions" "$LINK_RESULT" "no documentation build"
+            format_status "Rendered-link regressions" "$LINK_RESULT" "requires successful candidate and protected builds"
             if [[ -n "$LINK_OCCURRENCES" && -n "$LINK_DESTINATIONS" ]]; then
               echo "**Rendered-link health**: $LINK_HEALTH. $LINK_OCCURRENCES broken occurrences across $LINK_DESTINATIONS destinations in the ordinary Pages scope."
             elif [[ "$LINK_RESULT" != "skipped" ]]; then
