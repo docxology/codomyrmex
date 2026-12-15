@@ -259,9 +259,11 @@ class TestSkillManifest:
     """Test PAI skill manifest structure."""
 
     def test_manifest_structure(self):
+        from codomyrmex import get_version
+
         manifest = get_skill_manifest()
         assert manifest["name"] == "Codomyrmex"
-        assert "version" in manifest
+        assert manifest["version"] == get_version()
         assert "description" in manifest
         assert "mcp_server" in manifest
 

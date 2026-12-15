@@ -58,7 +58,12 @@ License:
     MIT License (see LICENSE file for details)
 """
 
-__version__ = "1.0.8"
+import tomllib
+from pathlib import Path
+
+with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as _project:
+    __version__ = tomllib.load(_project)["project"]["version"]
+
 __author__ = "Codomyrmex Contributors"
 __email__ = "codomyrmex@example.com"
 __license__ = "MIT"
@@ -95,13 +100,12 @@ def get_source_version() -> str:
     """Get the current version of the Codomyrmex source package.
 
     Returns:
-        Version string (e.g., "0.1.0").
+        The checkout's calendar version.
 
     Example:
         >>> from src import get_source_version
-        >>> version = get_source_version()
-        >>> print(version)
-        '0.1.0'
+        >>> get_source_version() == __version__
+        True
     """
     return __version__
 
@@ -115,8 +119,8 @@ def get_main_package_info() -> dict:
     Example:
         >>> from src import get_main_package_info
         >>> info = get_main_package_info()
-        >>> print(f"Package: {info['name']}, Version: {info['version']}")
-        Package: codomyrmex, Version: 0.1.0
+        >>> info["version"] == get_source_version()
+        True
     """
     return {
         "name": "codomyrmex",

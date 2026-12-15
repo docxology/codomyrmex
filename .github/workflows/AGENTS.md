@@ -18,7 +18,7 @@ documentation, benchmarks, PR automation, and repository maintenance. 37 workflo
 | `ci.yml` | push/PR main,develop | lint, `coverage-gate`, Unix full-suite matrix, Windows portability matrix, build |
 | `pre-commit.yml` | push/PR | pre-commit, commit-message-check and repository consistency checks |
 | `security.yml` | schedule daily + push | dependency-scan, bandit, semgrep, codeql, trufflehog |
-| `release.yml` | tag `v*.*.*` | quality-gate (60% cov), build, PyPI publish, stable-release documentation PR |
+| `release.yml` | tag `v*.*.*` or manual | Check UTC CalVer and docs before quality gate (60% coverage), verified build and publication |
 
 ### Agent & PR Infrastructure
 
@@ -47,7 +47,7 @@ documentation, benchmarks, PR automation, and repository maintenance. 37 workflo
 
 | File | Trigger | Purpose |
 |------|---------|---------|
-| `documentation.yml` | doc file changes | Build and deploy to GitHub Pages |
+| `documentation.yml` | documentation and build inputs, manual | Check both the isolated base and authenticated publication; deploy Pages only on a green main push |
 | `documentation-validation.yml` | PR + weekly | Link check, structure validation |
 | `docs-deploy.yml` | tag `v*`, manual | Strict MkDocs build only, no publication: GitHub Pages belongs to `documentation.yml`. `make docs-check` runs the same `mkdocs build --strict` on PRs |
 

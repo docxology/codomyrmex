@@ -21,7 +21,7 @@ Agent coordination document for the `docs/agents/` directory. This directory con
 | OpenClaw | [openclaw/](openclaw/) | `src/codomyrmex/agents/openclaw/` |
 | agenticSeek | [agentic_seek/](agentic_seek/) | `src/codomyrmex/agents/agentic_seek/` |
 | OpenFang | [openfang/](openfang/) | `src/codomyrmex/agents/openfang/` |
-| Open Gauss | [open_gauss/](open_gauss/) | `src/codomyrmex/agents/open_gauss/` |
+| Open Gauss | [open_gauss/](open_gauss/) | External project, historical integration reference only |
 | Paperclip | [paperclip/](paperclip/) | `src/codomyrmex/agents/paperclip/` |
 | Pi | [pi/](pi/) | `src/codomyrmex/agents/pi/` |
 

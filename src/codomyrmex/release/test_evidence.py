@@ -139,7 +139,7 @@ class ReleaseTestEvidence:
             blockers.append("source checkout is dirty")
         if self.exit_code != 0:
             blockers.append(f"pytest exited with code {self.exit_code}")
-        if self.total <= 0:
+        if self.total <= self.skipped:
             blockers.append("JUnit evidence contains no executed tests")
         if len(self.junit_report_sha256) != 64 or any(
             character not in "0123456789abcdef"

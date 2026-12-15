@@ -726,13 +726,17 @@ graph LR
 
 ## ⚡ Quick Start
 
+The Python package uses **UTC calendar versions** (`YYYY.M.N`) starting at
+`2026.12.0`. Review [migration advice](docs/reference/migration-guide.md) before
+changing a `1.x` constraint. The technical report has a separate version.
+
 Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Python 3.11.5 or later, then run:
 
 ```bash
 git clone https://github.com/docxology/codomyrmex.git
 cd codomyrmex
 uv sync --locked --no-default-groups
-uv run --no-sync python -c "from importlib.metadata import version; print(version('codomyrmex'))"
+uv run --no-sync codomyrmex --version
 ```
 
 This verifies that the package is installed in the local environment. The [setup guide](docs/getting-started/setup.md) covers feature-specific dependencies and configuration. For a bounded example, follow the [local dependency-ordering check](docs/verification/README.md). The [testing guide](docs/development/testing-strategy.md) describes how to select a test scope.

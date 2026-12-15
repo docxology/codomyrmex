@@ -24,7 +24,7 @@ publication bundles. Remote operations are deliberately planning-only.
 
 ```python
 ReleaseValidator(
-    version: str = "1.3.0",
+    version: str = __version__,
     *,
     policy: ReleasePolicy | None = None,
 )
@@ -32,7 +32,7 @@ ReleaseValidator(
 
 | Method | Result |
 |---|---|
-| `check_tests(failures, total, max_skips=50, *, skipped=0)` | requires at least one test, zero failures, and no more than the configured skip budget |
+| `check_tests(failures, total, max_skips=50, *, skipped=0)` | requires at least one non-skipped test, zero failures, and no more than the configured skip budget |
 | `check_coverage(overall, tier1=0)` | enforces policy coverage floors |
 | `check_type_safety(errors)` | blocking in strict mode; warning otherwise |
 | `check_security(cve_count, secrets_found)` | blocks any supplied CVE or secret |
@@ -76,6 +76,8 @@ SHA-256 digest, and output allow-lists cannot overlap tracked source files.
 
 Frozen expected metadata: `name`, `version`, `description`, `author`,
 `license`, `python_requires`, `dependencies`, and `entry_points`.
+The default version for both `PackageMetadata` and `ReleaseValidator` is
+`codomyrmex.__version__`. Explicit package versions remain supported.
 
 ### `BuildArtifact`
 

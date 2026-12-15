@@ -26,6 +26,16 @@ def generated_audio_file(tmp_path_factory):
     if not PYTTSX3_AVAILABLE:
         pytest.skip("pyttsx3 is not available to generate test audio")
 
+    if WHISPER_AVAILABLE:
+        from huggingface_hub import constants, try_to_load_from_cache
+
+        if (
+            constants.HF_HUB_OFFLINE
+            and try_to_load_from_cache("Systran/faster-whisper-tiny", "model.bin")
+            is None
+        ):
+            pytest.skip("Offline: the Whisper tiny model is not cached")
+
     tmp_dir = tmp_path_factory.mktemp("stt_test_data")
     audio_path = tmp_dir / "test_audio.wav"
 

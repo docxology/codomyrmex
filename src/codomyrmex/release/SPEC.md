@@ -14,7 +14,8 @@ artifact construction from externally authorized publication.
 - The default `ReleasePolicy` is strict.
 - Certification requires supplied and passing evidence for tests, coverage,
   typing, security, documentation, and artifacts.
-- Zero executed tests is not valid evidence.
+- Zero executed tests, including all-skipped runs within budget, is not valid evidence.
+- Package defaults follow the runtime version. Report bundles use the manuscript edition.
 - Missing required categories are named as blockers.
 - Relaxed policy may downgrade typing and documentation failures to warnings,
   but must be explicitly selected.

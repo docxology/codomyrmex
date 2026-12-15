@@ -5,18 +5,18 @@ building, case-based reasoning, Bayesian inference, active inference,
 comprehensive analysis, visualization generation, result export, and
 markdown report generation.
 
-Zero-mock policy: all objects are real. Network access is required for
-FPF spec fetching.
+Parse the repository's real FPF specification without network access.
 """
 
 import csv
 import json
-import os
 from pathlib import Path
 
 import pytest
+from tests.support.repo_paths import PACKAGE_ROOT
 
-_SKIP_REASON = "Requires network access and cerebrum/fpf dependencies"
+_SPEC = str(PACKAGE_ROOT / "fpf" / "FPF-Spec.md")
+_SKIP_REASON = "Requires cerebrum/fpf dependencies"
 
 try:
     from codomyrmex.cerebrum import (
@@ -34,10 +34,6 @@ except ImportError:
 pytestmark = [
     pytest.mark.unit,
     pytest.mark.skipif(not _HAS_DEPS, reason=_SKIP_REASON),
-    pytest.mark.skipif(
-        os.getenv("CI") == "true" and not os.getenv("ALLOW_NETWORK"),
-        reason="Skipping network-dependent test in CI without ALLOW_NETWORK",
-    ),
 ]
 
 
@@ -45,7 +41,7 @@ pytestmark = [
 def orchestrator(tmp_path_factory):
     """Create a shared FPFOrchestrator instance for the module."""
     out = tmp_path_factory.mktemp("orchestration_output")
-    return FPFOrchestrator(output_dir=str(out))
+    return FPFOrchestrator(fpf_spec_path=_SPEC, output_dir=str(out))
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +60,7 @@ class TestFPFOrchestratorInit:
 
     def test_init_creates_output_dir(self, tmp_path):
         out = tmp_path / "orch_output"
-        FPFOrchestrator(output_dir=str(out))
+        FPFOrchestrator(fpf_spec_path=_SPEC, output_dir=str(out))
         assert out.exists()
 
     def test_init_loads_spec(self, orchestrator):
@@ -623,23 +619,11 @@ class TestRunComprehensiveAnalysis:
 class TestFPFOrchestratorInitFromFile:
     """Tests for FPFOrchestrator construction with a local spec file."""
 
-    def test_init_from_local_file(self, tmp_path, orchestrator):
-        """Test that FPFOrchestrator can load from a local file path.
-
-        We create a temp file from the already-fetched spec content, then
-        construct a new orchestrator pointing at that file.
-        """
-        # Write the spec text from the already-fetched orchestrator
-        from codomyrmex.fpf import FPFExporter
-
-        spec_file = tmp_path / "FPF-Spec.md"
-        FPFExporter()
-        # Re-fetch to markdown -- use the raw content from the fetcher
-        content = orchestrator.fpf_client.fetcher.fetch_latest()
-        spec_file.write_text(content, encoding="utf-8")
-
+    def test_init_from_local_file(self, tmp_path):
+        """Confirm the parser reports the supplied source."""
         out_dir = tmp_path / "from_file_output"
-        o = FPFOrchestrator(fpf_spec_path=str(spec_file), output_dir=str(out_dir))
+        o = FPFOrchestrator(fpf_spec_path=_SPEC, output_dir=str(out_dir))
+        assert o.spec.source_url == _SPEC
         assert o.spec is not None
         assert len(o.spec.patterns) > 0
         assert out_dir.exists()
@@ -965,13 +949,8 @@ class TestMarkdownReportPopulated:
 class TestMainEntryPoint:
     """Tests for the module's main() CLI entry point."""
 
-    def test_main_runs_with_spec_path(self, orchestrator, tmp_path, capsys):
-        """main() should run to completion when given a local spec file."""
-        # Write the spec content to a temp file
-        spec_file = tmp_path / "FPF-Spec-main.md"
-        content = orchestrator.fpf_client.fetcher.fetch_latest()
-        spec_file.write_text(content, encoding="utf-8")
-
+    def test_main_runs_with_spec_path(self, tmp_path, capsys):
+        """main() should analyze the checked-in specification."""
         out_dir = tmp_path / "main_output"
         import sys
 
@@ -980,7 +959,7 @@ class TestMainEntryPoint:
             sys.argv = [
                 "orchestration",
                 "--fpf-spec",
-                str(spec_file),
+                _SPEC,
                 "--output-dir",
                 str(out_dir),
             ]
@@ -990,7 +969,8 @@ class TestMainEntryPoint:
 
         captured = capsys.readouterr()
         assert "Analysis complete" in captured.out
-        assert out_dir.exists()
+        results = json.loads((out_dir / "comprehensive_analysis.json").read_text())
+        assert results["fpf_statistics"]["total_patterns"] > 0
 
 
 # ---------------------------------------------------------------------------
@@ -1001,11 +981,11 @@ class TestMainEntryPoint:
 class TestExportResultsJSONSerialization:
     """Tests for export_results JSON serialization edge cases."""
 
-    def test_export_handles_non_serializable_values(self, orchestrator, tmp_path):
+    def test_export_handles_non_serializable_values(self, tmp_path):
         """export_results should use default=str for non-JSON-serializable types."""
         out_dir = tmp_path / "serial_test"
         out_dir.mkdir()
-        o = FPFOrchestrator(output_dir=str(out_dir))
+        o = FPFOrchestrator(fpf_spec_path=_SPEC, output_dir=str(out_dir))
         results = {
             "fpf_statistics": {
                 "total_patterns": 1,

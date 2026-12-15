@@ -7,6 +7,8 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 
+from codomyrmex import __version__
+
 PROJECT_COVERAGE_FLOOR = 60.0
 TIER1_COVERAGE_FLOOR = 80.0
 
@@ -95,7 +97,7 @@ class ReleaseValidator:
 
     def __init__(
         self,
-        version: str = "1.3.0",
+        version: str = __version__,
         *,
         policy: ReleasePolicy | None = None,
     ) -> None:
@@ -125,10 +127,8 @@ class ReleaseValidator:
             and _is_nonnegative_int(total)
             and _is_nonnegative_int(skipped)
             and _is_nonnegative_int(max_skips)
-            and total > 0
             and failures == 0
-            and failures <= total
-            and skipped <= total
+            and skipped < total
             and skipped <= max_skips
         )
         check = CertificationCheck(
@@ -136,7 +136,7 @@ class ReleaseValidator:
             category="testing",
             status=CertificationStatus.PASS if passed else CertificationStatus.FAIL,
             value=f"{failures} failures / {total} tests / {skipped} skipped",
-            threshold=f"at least 1 test, 0 failures, and at most {max_skips} skips",
+            threshold=f"at least 1 executed test, 0 failures, at most {max_skips} skips",
             message=(
                 "PASS"
                 if passed

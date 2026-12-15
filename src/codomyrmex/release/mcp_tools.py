@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from codomyrmex import __version__
 from codomyrmex.model_context_protocol.decorators import mcp_tool
 
 
-def _get_validator(version: str = "1.0.0"):
+def _get_validator(version: str):
     """Lazy import of ReleaseValidator."""
     from codomyrmex.release.release_validator import ReleaseValidator
 
@@ -51,7 +52,7 @@ def _get_builder():
     description="Validate release readiness by running certification checks on tests, coverage, security, and docs.",
 )
 def release_validate(
-    version: str = "1.3.0",
+    version: str = __version__,
     test_failures: int | None = None,
     test_total: int | None = None,
     test_skipped: int = 0,
@@ -132,8 +133,8 @@ def release_validate(
 )
 def release_build(
     name: str = "codomyrmex",
-    version: str = "1.3.0",
-    python_requires: str = ">=3.11",
+    version: str = __version__,
+    python_requires: str = ">=3.11.5",
     source_dir: str = ".",
     output_dir: str | None = None,
 ) -> dict[str, Any]:
@@ -186,7 +187,7 @@ def release_build(
     description="Generate a markdown-formatted release certification report.",
 )
 def release_certification_report(
-    version: str = "1.3.0",
+    version: str = __version__,
     test_failures: int | None = None,
     test_total: int | None = None,
     test_skipped: int = 0,

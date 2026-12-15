@@ -8,6 +8,9 @@ The Codomyrmex CLI provides convenient access to all major functionality through
 
 ### Installation Verification
 
+`codomyrmex --version` prints the installed PEP 440 version without a tag
+prefix and exits successfully. See [calendar versions](migration-guide.md).
+
 ```bash
 # Check if CLI is properly installed
 codomyrmex --version

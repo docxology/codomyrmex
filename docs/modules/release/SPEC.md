@@ -11,7 +11,8 @@ publication remains an explicit, separately authorized action.
 
 | Surface | Required behavior |
 |---|---|
-| Certification | strict by default; missing or failing required evidence blocks |
+| Certification | strict by default; missing, all-skipped or failing test evidence blocks |
+| Version | package defaults use runtime CalVer; the report uses its manuscript edition |
 | Package build | real isolated `uv build`; exactly one metadata- and member-safe wheel and sdist |
 | Artifact identity | path, media type, size, full SHA-256 and SHA-512 |
 | Local distribution | explicit destination, real copy, post-copy verification |

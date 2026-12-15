@@ -1,8 +1,10 @@
 # Release notes
 
-**Current package version:** [pyproject.toml](pyproject.toml) (v1.3.1). For the full changelog see [CHANGELOG.md](CHANGELOG.md). The section below summarizes the historical **v1.2.3** “Coherence Release”.
+**Current package version:** [pyproject.toml](pyproject.toml). The first calendar version
+is `2026.12.0`, following `1.3.1`. See the [migration guide](docs/reference/migration-guide.md)
+and [changelog](CHANGELOG.md). A version in source is not evidence of publication.
 
-> **Current state (v1.3.0):** coverage `fail_under` gate raised to **60%** in pyproject.toml:401 and CI. The v1.2.3 gate described below was 40% and was superseded.
+The coverage floor remains **60%**. The 40% gate below is historical.
 
 
 ## Codomyrmex v1.2.3 — "Coherence Release"

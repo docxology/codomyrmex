@@ -281,15 +281,12 @@ git-clean:
 git-reset:
 	git reset --hard HEAD
 
-# Release helpers
-release-patch:
-	@echo "Creating patch release..."
-	@echo "Run: uv run python -m bump2version patch"
+# Read-only release helpers: no implicit edits, tags or publication.
+.PHONY: version-check version-next
+version-check:
+	uv lock --check
+	uv lock --check --project projects/test_project
+	uv run --locked python scripts/release/calver.py
 
-release-minor:
-	@echo "Creating minor release..."
-	@echo "Run: uv run python -m bump2version minor"
-
-release-major:
-	@echo "Creating major release..."
-	@echo "Run: uv run python -m bump2version major"
+version-next:
+	uv run --locked python scripts/release/calver.py --next

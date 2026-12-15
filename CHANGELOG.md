@@ -3,10 +3,25 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.md).
 
 ## [Unreleased]
+
+## [2026.12.0] - In development
+
+### Package identity and release assurance
+
+- Use `YYYY.M.N` (UTC year, month and zero-based monthly serial). Review `1.x`
+  constraints before upgrading; the date does not signal API compatibility.
+- Add `codomyrmex --version` to base installs. Python, the PAI skill manifest,
+  package builds and release diagnostics now share the project version.
+  Technical-report bundles retain their independently cited edition.
+- Reject all-skipped evidence. Verify the calendar, tag history, release notes,
+  artifact metadata and clean installation before publication. Build once
+  without rewriting the tested checkout or unrelated documentation.
+- Require explicit CI results except for the full matrix intentionally skipped
+  on pull requests. Preserve the repository-wide 60% coverage floor.
 
 ### Kubernetes rolling rollback target binding and verification
 

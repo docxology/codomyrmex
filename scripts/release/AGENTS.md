@@ -14,6 +14,8 @@
 Automation and utility scripts for repository maintenance.
 
 ## Active Components
+- `calver.py` — read-only package and release history checks
+- `verify_build.py` — isolated artifact and installation checks; never publish
 - Markdown `PAI.md`
 - Markdown `README.md`
 - Markdown `SPEC.md`

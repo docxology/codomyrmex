@@ -24,12 +24,10 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 
 
 def get_package_version() -> str:
-    try:
-        from importlib.metadata import version
+    """Use the same version for MCP manifests as for Python callers."""
+    from codomyrmex import get_version
 
-        return version("codomyrmex")
-    except ImportError:
-        return "unknown"
+    return get_version()
 
 
 def tool_list_modules(**_kwargs: Any) -> dict[str, Any]:

@@ -13,11 +13,11 @@ Example::
 from __future__ import annotations
 
 import logging
-import subprocess
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+
+from scripts.release.calver import check_project
 
 logger = logging.getLogger(__name__)
 
@@ -61,40 +61,21 @@ class ReleaseAuditor:
     def __init__(
         self,
         repo_root: Path | None = None,
-        min_coverage: float = 35.0,
+        min_coverage: float = 60.0,
     ) -> None:
         self._root = repo_root or _REPO_ROOT
         self._min_coverage = min_coverage
 
     def check_version_consistency(self) -> AuditCheck:
-        """Verify version is consistent across pyproject.toml and AGENTS.md."""
+        """Check the same package identity contract as the release workflow."""
         start = time.monotonic()
-        pyproject = self._root / "pyproject.toml"
-        agents = self._root / "AGENTS.md"
-
-        if not pyproject.exists():
-            return AuditCheck("version_consistency", False, "pyproject.toml not found")
-
-        content = pyproject.read_text()
-        version = ""
-        for line in content.splitlines():
-            if line.startswith("version"):
-                version = line.split('"')[1]
-                break
-
-        if not version:
-            return AuditCheck("version_consistency", False, "Could not extract version")
-
-        agents_content = agents.read_text() if agents.exists() else ""
-        agents_ok = f"v{version}" in agents_content
-
+        try:
+            version = check_project(self._root)
+        except (OSError, KeyError, ValueError) as exc:
+            return AuditCheck("version_consistency", False, str(exc))
         elapsed = (time.monotonic() - start) * 1000
-        if agents_ok:
-            return AuditCheck(
-                "version_consistency", True, f"v{version} consistent", elapsed
-            )
         return AuditCheck(
-            "version_consistency", False, f"AGENTS.md missing v{version}", elapsed
+            "version_consistency", True, f"v{version} consistent", elapsed
         )
 
     def check_dockerfile(self) -> AuditCheck:
@@ -161,8 +142,8 @@ class ReleaseAuditor:
     def check_test_file_exists(self) -> AuditCheck:
         """Verify release test files exist."""
         start = time.monotonic()
-        test_dir = self._root / "tests" / "unit"
-        test_files = list(test_dir.glob("test_v1_*.py")) if test_dir.exists() else []
+        test_dir = self._root / "tests" / "unit" / "release"
+        test_files = list(test_dir.glob("test_*.py"))
         elapsed = (time.monotonic() - start) * 1000
 
         return AuditCheck(

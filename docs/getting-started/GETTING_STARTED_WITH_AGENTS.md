@@ -505,7 +505,7 @@ Skills are also accessible as **Claude Code plugins** via `~/.claude/skills/` an
 | Skill | Source | Version | Slash Commands |
 | --- | --- | --- | --- |
 | **visual-explainer** | [nicobailon/visual-explainer](https://github.com/nicobailon/visual-explainer) | v0.4.4 | `/generate-web-diagram`, `/generate-visual-plan`, `/generate-slides`, `/diff-review`, `/plan-review`, `/project-recap`, `/fact-check` |
-| **Codomyrmex** | This repo | v1.3.0 | `/codomyrmexVerify`, `/codomyrmexTrust`, `/codomyrmexAnalyze`, `/codomyrmexSearch`, `/codomyrmexDocs`, `/codomyrmexStatus`, `/codomyrmexMemory` |
+| **Codomyrmex** | This repo | `codomyrmex --version` | `/codomyrmexVerify`, `/codomyrmexTrust`, `/codomyrmexAnalyze`, `/codomyrmexSearch`, `/codomyrmexDocs`, `/codomyrmexStatus`, `/codomyrmexMemory` |
 
 ---
 

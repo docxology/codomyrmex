@@ -29,6 +29,8 @@ Automation and utility scripts.
 - Follow the universal agent protocols defined in the root `AGENTS.md`.
 - Adhere to the Python PEP 8 style guide and project-specific linting rules.
 - Ensure all new features are accompanied by corresponding tests (zero-mock policy).
+- Use `tests/languages/test_typescript.py` with a local runtime. Do not use
+  on-demand package downloads for detection or snippet execution.
 
 ## Navigation Links
 - **📁 Parent Directory**: [languages](../README.md) - Parent directory documentation

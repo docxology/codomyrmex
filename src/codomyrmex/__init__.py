@@ -8,7 +8,7 @@ documentation, and workflow automation. See package README and
 # SIZE_OK: The package root intentionally centralizes the lazy module registry.
 
 import pkgutil
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 from pathlib import Path
 
 from codomyrmex.logging_monitoring import get_logger
@@ -17,10 +17,18 @@ logger = get_logger(__name__)
 
 
 def _package_version() -> str:
-    try:
-        return version("codomyrmex")
-    except PackageNotFoundError:
-        return "1.3.1"
+    """Use the checkout for source imports, even beside an older installation."""
+    package = Path(__file__).resolve().parent
+    if package.parent.name == "src":
+        project = package.parents[1] / "pyproject.toml"
+        if project.is_file():
+            import tomllib
+
+            with project.open("rb") as stream:
+                metadata = tomllib.load(stream)["project"]
+            if metadata["name"] == "codomyrmex":
+                return metadata["version"]
+    return version("codomyrmex")
 
 
 __version__ = _package_version()

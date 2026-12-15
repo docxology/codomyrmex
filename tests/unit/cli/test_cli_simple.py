@@ -65,26 +65,14 @@ class TestCLIBasics:
 class TestCLIRuntime:
     """Test CLI functionality that can run safely."""
 
-    def test_check_environment_runs_without_error(self):
-        """Test that check_environment runs without throwing exceptions."""
-        # This should run without errors in the test environment
-        try:
-            result = check_environment()
-            # check_environment returns None or a result; either is acceptable
-            assert result is None or result is not None
-        except Exception as e:
-            # If it fails, that's okay - we're just testing it doesn't crash
-            # The actual environment checking might fail in test environment
-            assert isinstance(e, Exception)
+    def test_check_environment_runs_without_error(self, capsys):
+        result = check_environment()
+        assert isinstance(result, bool)
+        assert "Python" in capsys.readouterr().out
 
-    def test_show_info_runs_without_error(self):
-        """Test that show_info runs without throwing exceptions."""
-        try:
-            result = show_info()
-            assert result is None or result is not None
-        except Exception as e:
-            # If it fails, that's okay - we're just testing it doesn't crash
-            assert isinstance(e, Exception)
+    def test_show_info_runs_without_error(self, capsys):
+        show_info()
+        assert "codomyrmex --help" in capsys.readouterr().out
 
 
 @pytest.mark.unit
