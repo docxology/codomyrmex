@@ -10,7 +10,6 @@ import tempfile
 from codomyrmex.languages.base import BaseLanguageManager
 
 logger = logging.getLogger(__name__)
-from codomyrmex.languages.javascript.manager import JavaScriptManager
 
 _TIMEOUT_FAST = 10  # seconds for version checks
 _TIMEOUT_SLOW = 300  # seconds for script/build execution
@@ -19,14 +18,21 @@ _TIMEOUT_SLOW = 300  # seconds for script/build execution
 class TypeScriptManager(BaseLanguageManager):
     """Manager for the TypeScript language toolchain."""
 
-    def is_installed(self) -> bool:
-        """Check if ts-node or bun or tsc is installed. We prefer bun if available, else require ts-node."""
+    def _runtime(self) -> tuple[str, ...]:
+        """Only select local runtimes. Never install packages to execute a script."""
         if self._has_cmd("bun"):
-            return True
+            return ("bun", "run")
+        if self._has_cmd("tsx"):
+            return ("tsx",)
+        if self._has_cmd(
+            "node", "-e", "process.exit(process.features.typescript ? 0 : 1)"
+        ):
+            return ("node",)
+        return ()
 
-        # If no bun, we check node and ts-node or npx
-        # Instead of strict global install check, if node is installed, npx tsx/ts-node usually works
-        return JavaScriptManager().is_installed()
+    def is_installed(self) -> bool:
+        """Whether a locally installed runtime can execute TypeScript."""
+        return bool(self._runtime())
 
     def install_instructions(self) -> str:
         """Return markdown instructions for installing TypeScript execution tools."""
@@ -59,7 +65,8 @@ class TypeScriptManager(BaseLanguageManager):
                 )
                 return True
 
-            # Fallback npm and tsc
+            if not self._has_cmd("tsc") or not self._has_cmd("npm"):
+                return False
             subprocess.run(
                 ["npm", "init", "-y"],
                 cwd=path,
@@ -68,7 +75,7 @@ class TypeScriptManager(BaseLanguageManager):
                 timeout=_TIMEOUT_SLOW,
             )
             subprocess.run(
-                ["npx", "tsc", "--init"],
+                ["tsc", "--init"],
                 cwd=path,
                 check=True,
                 capture_output=True,
@@ -82,54 +89,38 @@ class TypeScriptManager(BaseLanguageManager):
     def use_script(self, script_content: str, dir_path: str | None = None) -> str:
         """Write and execute a TypeScript script."""
 
-        cmd = []
-        if self._has_cmd("bun"):
-            cmd = ["bun", "run"]
-        elif self._has_cmd("tsx"):
-            cmd = ["tsx"]
-        else:
-            # Fallback to npx tsx
-            cmd = ["npx", "tsx"]
-
+        cmd = self._runtime()
+        if not cmd:
+            raise FileNotFoundError("Install Bun, tsx, or Node with TypeScript support")
         if dir_path is not None:
             os.makedirs(dir_path, exist_ok=True)
-            script_path = os.path.join(dir_path, "script.ts")
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(script_content)
-
-            result = subprocess.run(
-                [*cmd, "script.ts"],
-                cwd=dir_path,
-                capture_output=True,
-                text=True,
-                timeout=_TIMEOUT_SLOW,
-            )
-            self._cleanup([script_path])
-            return result.stdout + result.stderr
-
-        with tempfile.NamedTemporaryFile(suffix=".ts", mode="w", delete=False) as temp:
-            temp.write(script_content)
-            temp_path = temp.name
-
+        temp_path = None
         try:
+            with tempfile.NamedTemporaryFile(
+                suffix=".ts", mode="w", encoding="utf-8", dir=dir_path, delete=False
+            ) as temp:
+                temp_path = temp.name
+                temp.write(script_content)
             result = subprocess.run(
                 [*cmd, temp_path],
+                cwd=dir_path,
                 capture_output=True,
                 text=True,
                 timeout=_TIMEOUT_SLOW,
             )
             return result.stdout + result.stderr
         finally:
-            os.remove(temp_path)
+            if temp_path is not None:
+                os.remove(temp_path)
 
-    def _has_cmd(self, cmd: str) -> bool:
+    def _has_cmd(self, cmd: str, *args: str) -> bool:
         try:
-            subprocess.run(
-                [cmd, "--version"],
+            result = subprocess.run(
+                [cmd, *(args or ("--version",))],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=_TIMEOUT_FAST,
             )
-            return True
-        except FileNotFoundError:
+            return result.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
             return False

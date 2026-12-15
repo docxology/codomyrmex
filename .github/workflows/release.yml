@@ -17,7 +17,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
   cancel-in-progress: false
 
 permissions: {}
@@ -214,6 +214,20 @@ jobs:
             echo "- **Source Distribution**: \`codomyrmex-$VERSION.tar.gz\`"
             echo "- **Wheel Distribution**: \`codomyrmex-$VERSION-py3-none-any.whl\`"
           } > release-notes.md
+
+      - name: Recheck the release ref at publication
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          # The release API ignores target_commitish for an existing tag.
+          remote=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          if [[ -n "$remote" ]]; then
+            commit=$(awk 'NR == 1 || /\^\{\}$/ {sha=$1} END {print sha}' <<< "$remote")
+            test "$commit" = "$(git rev-parse HEAD)"
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            echo "The triggering tag no longer exists." >&2
+            exit 1
+          fi
 
       - name: Create GitHub Release
         id: create_release

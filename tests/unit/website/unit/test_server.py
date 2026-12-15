@@ -9,6 +9,7 @@ import http.client
 import importlib.util
 import json
 import os
+import socket
 import socketserver
 import threading
 from pathlib import Path
@@ -174,6 +175,19 @@ class _LiveServer:
                 return resp.status, body  # type: ignore
         finally:
             conn.close()
+
+
+@pytest.fixture
+def local_upstream(monkeypatch):
+    """Reserve a real loopback endpoint; listen only for the read-timeout tests."""
+    with socket.socket() as upstream:
+        upstream.bind(("127.0.0.1", 0))
+        monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+        monkeypatch.setenv(
+            "CODOMYRMEX_OLLAMA_URL", f"http://127.0.0.1:{upstream.getsockname()[1]}"
+        )
+        monkeypatch.setenv("CODOMYRMEX_OLLAMA_TIMEOUT", "0.25")
+        yield upstream
 
 
 @pytest.fixture
@@ -587,16 +601,11 @@ class TestChatEndpoint:
         assert status == 200
         assert data["success"] is True
 
-    def test_chat_connection_error_returns_503(self, live_server):
-        """Test that Ollama connection failure returns 503.
-
-        Uses a real POST to an endpoint that should fail when Ollama is down,
-        or skips if Ollama is actually running.
-        """
-        if _OLLAMA_AVAILABLE:
-            pytest.skip("Ollama is running — cannot test connection-error path")
-        status, data = live_server.post("/api/chat", {"message": "Hello"})
-        assert status in (502, 503, 504)
+    def test_chat_connection_error_returns_503(self, live_server, local_upstream):
+        status, data = live_server.post(
+            "/api/chat", {"message": "Hello", "model": "local"}
+        )
+        assert status == 503
         assert "error" in data
 
 
@@ -628,12 +637,9 @@ class TestAwarenessSummary:
         assert status == 200
         assert data["success"] is True
 
-    def test_connection_error_returns_503(self, live_server):
-        """Test that Ollama connection error returns 503."""
-        if _OLLAMA_AVAILABLE:
-            pytest.skip("Ollama is running — cannot test connection-error path")
+    def test_connection_error_returns_503(self, live_server, local_upstream):
         status, data = live_server.post("/api/awareness/summary", {"model": "llama3"})
-        assert status in (502, 503, 504)
+        assert status == 503
         assert "error" in data
 
     def test_missing_body_returns_400(self, live_server):
@@ -766,22 +772,20 @@ class TestCORSPreflight:
 
 @pytest.mark.unit
 class TestOllamaEdgeCases:
-    """Tests for Ollama error paths — skipped when Ollama is running."""
+    """Exercise real connection refusal and read timeouts on loopback."""
 
-    def test_chat_timeout_returns_error(self, live_server):
-        """Test that when Ollama is unreachable, chat returns an error code."""
-        if _OLLAMA_AVAILABLE:
-            pytest.skip("Ollama is running — cannot test timeout path")
-        status, data = live_server.post("/api/chat", {"message": "Hello"})
-        assert status in (502, 503, 504)
+    def test_chat_timeout_returns_error(self, live_server, local_upstream):
+        local_upstream.listen()
+        status, data = live_server.post(
+            "/api/chat", {"message": "Hello", "model": "local"}
+        )
+        assert status == 504
         assert "error" in data
 
-    def test_awareness_timeout_returns_error(self, live_server):
-        """Test that when Ollama is unreachable, awareness returns error."""
-        if _OLLAMA_AVAILABLE:
-            pytest.skip("Ollama is running — cannot test timeout path")
+    def test_awareness_timeout_returns_error(self, live_server, local_upstream):
+        local_upstream.listen()
         status, data = live_server.post("/api/awareness/summary", {"model": "llama3"})
-        assert status in (502, 503, 504)
+        assert status == 504
         assert "error" in data
 
 

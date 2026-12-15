@@ -68,10 +68,10 @@ def test_calendar_transition(previous, today, expected):
 
 
 def test_history_is_numeric_and_excludes_only_the_candidate_and_nonpackage_tags():
-    tags = ["v1.3.1", "v2026.9.10", "v1.3.0-paper", "v2026.9.9", "v2026.9.11"]
+    tags = ["v1.3.1", "v1.3.0-paper", *(f"v2026.9.{n}" for n in reversed(range(12)))]
     today = date(2026, 9, 30)
     check_release("2026.9.11", "2026.9.11", tags, today)
-    with pytest.raises(ValueError, match="Expected next"):
+    with pytest.raises(ValueError, match="Incomplete release history"):
         check_release("2026.9.9", "2026.9.9", tags, today)
     with pytest.raises(ValueError, match="Expected next"):
         check_release("2026.9.13", "2026.9.13", tags, today)
@@ -90,6 +90,10 @@ def test_proposal_uses_released_tags_not_the_candidate():
     assert candidate == "2026.12.0"
     check_release(candidate, candidate, tags, today)
     assert next_from_tags([*tags, f"v{candidate}"], today) == "2026.12.1"
+    with pytest.raises(ValueError, match="Incomplete release history"):
+        next_from_tags([*tags, "v2026.12.1"], today)
+    with pytest.raises(ValueError, match="YYYY.M.N"):
+        next_from_tags([*tags, "v2026.012.0"], today)
 
 
 def test_changelog_must_include_notes_for_the_candidate(tmp_path):

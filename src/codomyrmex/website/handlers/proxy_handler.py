@@ -20,9 +20,13 @@ from codomyrmex.logging_monitoring import get_logger
 
 logger = get_logger(__name__)
 
-_OLLAMA_URL = os.getenv("CODOMYRMEX_OLLAMA_URL", DEFAULT_OLLAMA_URL)
 _DEFAULT_MODEL = os.getenv("CODOMYRMEX_DEFAULT_MODEL", DEFAULT_OLLAMA_MODEL)
-_OLLAMA_TIMEOUT = int(os.getenv("CODOMYRMEX_OLLAMA_TIMEOUT", "60"))
+
+
+def _post_chat(payload: dict[str, Any]) -> requests.Response:
+    url = os.getenv("CODOMYRMEX_OLLAMA_URL", DEFAULT_OLLAMA_URL).rstrip("/")
+    timeout = float(os.getenv("CODOMYRMEX_OLLAMA_TIMEOUT", "60"))
+    return requests.post(f"{url}/api/chat", json=payload, timeout=timeout)
 
 
 def _sanitize_prompt_field(value: str, max_len: int = 100) -> str:
@@ -51,11 +55,13 @@ class ProxyHandler:
 
     def _resolve_model(self, requested: str | None) -> str:
         """Return the model to use: requested > data_provider default > _DEFAULT_MODEL."""
+        if requested:
+            return requested
         default = _DEFAULT_MODEL
         if self.data_provider:
             llm_config = self.data_provider.get_llm_config()
             default = llm_config.get("default_model", default)
-        return requested or default
+        return default
 
     def handle_chat(self) -> None:
         """Proxy chat requests to Ollama."""
@@ -72,8 +78,6 @@ class ProxyHandler:
         except (json.JSONDecodeError, KeyError):
             self.send_json_response({"error": "Invalid JSON"}, status=400)
             return
-
-        ollama_url = f"{_OLLAMA_URL}/api/chat"
 
         # Get the message from frontend
         user_message = data.get("message", "")
@@ -95,9 +99,7 @@ class ProxyHandler:
             }
 
         try:
-            ollama_resp = requests.post(
-                ollama_url, json=ollama_payload, timeout=_OLLAMA_TIMEOUT
-            )
+            ollama_resp = _post_chat(ollama_payload)
 
             if ollama_resp.status_code == 200:
                 result = ollama_resp.json()
@@ -175,11 +177,7 @@ class ProxyHandler:
         }
 
         try:
-            ollama_resp = requests.post(
-                f"{_OLLAMA_URL}/api/chat",
-                json=ollama_payload,
-                timeout=_OLLAMA_TIMEOUT,
-            )
+            ollama_resp = _post_chat(ollama_payload)
             if ollama_resp.status_code == 200:
                 result = ollama_resp.json()
                 summary_text = result.get("message", {}).get("content", "No response")

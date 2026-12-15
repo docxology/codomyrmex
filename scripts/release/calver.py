@@ -66,12 +66,21 @@ def next_from_tags(tags: list[str], today: date, candidate: str | None = None) -
     """Use the latest numeric package tag, excluding a tag being validated."""
     if "v1.3.1" not in tags:
         raise ValueError("Missing legacy release v1.3.1; fetch all tags first")
-    previous = LEGACY
+    releases = set()
     for tag in tags:
         if tag == f"v{candidate}" or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
             continue  # Non-package tags include the archived v1.3.0-paper.
         if tuple(map(int, tag[1:].split("."))) > LEGACY:
-            previous = max(previous, parse_version(tag[1:]))
+            releases.add(parse_version(tag[1:]))
+    previous = LEGACY
+    for year, month, serial in sorted(releases):
+        expected = previous[2] + 1 if previous[:2] == (year, month) else 0
+        if serial != expected:
+            raise ValueError(
+                f"Incomplete release history: expected v{year}.{month}.{expected} "
+                f"before v{year}.{month}.{serial}; check tags before proceeding"
+            )
+        previous = (year, month, serial)
     return next_version(".".join(map(str, previous)), today)
 
 

@@ -26,6 +26,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.out_dir.exists() and any(args.out_dir.iterdir()):
         parser.error(f"Output directory must be empty: {args.out_dir}")
+    # Provision the cache with uv sync before verification. Neither the build
+    # backend nor the clean installation may fetch additional dependencies.
+    os.environ["UV_OFFLINE"] = "1"
     report = PackageBuilder(
         PackageMetadata(version=args.version), output_dir=args.out_dir
     ).build()
@@ -34,14 +37,31 @@ def main() -> None:
     wheel = next(item.path for item in report.artifacts if item.format == "wheel")
     with TemporaryDirectory(prefix="codomyrmex-install-") as directory:
         env = Path(directory) / "venv"
-        subprocess.run(["uv", "venv", "--python", sys.executable, env], check=True)
+        # Use the lock's exact artifacts rather than resolving from index
+        # metadata, which need not be cached after a successful uv sync.
+        subprocess.run(
+            [
+                "uv",
+                "sync",
+                "--locked",
+                "--no-default-groups",
+                "--no-install-project",
+                "--python",
+                sys.executable,
+            ],
+            env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(env)},
+            check=True,
+        )
         bin_dir = env / ("Scripts" if sys.platform == "win32" else "bin")
         python = bin_dir / "python"
         cli = bin_dir / "codomyrmex"
         subprocess.run(
-            ["uv", "pip", "install", "--python", python, wheel],
+            ["uv", "pip", "install", "--python", python, "--no-deps", wheel],
             check=True,
             cwd=directory,
+        )
+        subprocess.run(
+            ["uv", "pip", "check", "--python", python], check=True, cwd=directory
         )
         subprocess.run(
             [
