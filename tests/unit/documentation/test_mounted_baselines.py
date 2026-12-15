@@ -79,6 +79,33 @@ def test_missing_push_parent_cannot_use_current_commit(tmp_path, before):
     assert not (tmp_path / "output").exists()
 
 
+@pytest.mark.skipif(not shutil.which("ruby"), reason="Pages runner requires Ruby/Psych")
+def test_build_recipe_comes_from_clean_checkout(tmp_path):
+    workflow = tmp_path / ".github/workflows/documentation.yml"
+    workflow.parent.mkdir(parents=True)
+    protected = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
+    protected["env"]["NODE_VERSION"] = "24"
+    workflow.write_text(yaml.safe_dump(protected), encoding="utf-8")
+    docs = tmp_path / "src/codomyrmex/documentation"
+    docs.mkdir(parents=True)
+    module = docs.parent / "example"
+    module.mkdir()
+    (module / "README.md").write_text("Protected readme")
+    result = _run_step(tmp_path, "protected-base", "recipe")
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "output").read_text().strip() == "node=24"
+    subprocess.run(
+        ["bash", "-eo", "pipefail", str(tmp_path / "aggregate.sh")],
+        cwd=tmp_path,
+        check=True,
+    )
+    assert (docs / "docs/modules/example/README.md").read_text() == "Protected readme"
+    # A missing recipe must stop the job, never retry using the candidate recipe.
+    del protected["jobs"]["build-documentation"]
+    workflow.write_text(yaml.safe_dump(protected), encoding="utf-8")
+    assert _run_step(tmp_path, "protected-base", "recipe").returncode != 0
+
+
 def test_publication_ancestry_excludes_merged_side_branch(tmp_path, monkeypatch):
     isolated_git_repo(tmp_path, monkeypatch)
 
@@ -144,6 +171,16 @@ def test_both_archives_are_mandatory(
         PUBLISHED_DIGEST="sha256:" + published_digest,
     )
     assert (result.returncode == 0) == (verdicts == ("passed", "passed")), result.stderr
+    if shutil.which("jq"):
+        health = _run_step(
+            tmp_path, "link-checker", "health", BASE_SHA="a" * 40, GITHUB_SHA="b" * 40
+        )
+        assert health.returncode == 0, health.stderr
+        assert (tmp_path / "output").read_text().splitlines() == [
+            "health=broken links present" if candidate else "health=healthy",
+            f"occurrences={int(bool(candidate))}",
+            f"destinations={int(bool(candidate))}",
+        ]
     for name, verdict in zip(("protected", "published"), verdicts, strict=True):
         report = json.loads((tmp_path / f"link-audit-{name}.json").read_text())
         assert report["regression"] == verdict

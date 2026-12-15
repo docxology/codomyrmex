@@ -74,7 +74,9 @@ The rendered site must pass **both** comparisons:
 
 1. The exact protected source (the PR base, the commit before a main push, or
    `main` for a manual run) is built on a clean runner without candidate code,
-   caches or artifacts. The comparison uses its verified build ZIP.
+   dependency caches or artifacts. The runner reads the Node major and the
+   aggregation, install, render and validation commands from **that checkout's**
+   workflow. The comparison uses its verified build ZIP.
 2. The nearest successful Pages publication on that source's first-parent
    history is authenticated separately. Its deployment, job, run, archive and
    digest must match. Changes since publication do not turn the historical
@@ -86,7 +88,14 @@ fail the gate. Existing debt is reported separately. Missing evidence, an
 unverifiable publication or a digest mismatch blocks the comparison; the job
 does not try an older publication. Inspect `link-check-report` for the two
 audit JSON files, summaries and `link-baseline-provenance.json`. If selection
-itself fails, inspect the authentication step before rerunning.
+itself fails, inspect the authentication step before rerunning. Candidate
+health alone is diagnostic and cannot satisfy either comparison.
+
+The `pull_request` workflow definition itself is reviewable PR content.
+Review changes to the orchestration before merging: checkout isolation does
+not enforce a server-side required workflow. When changing a build step's
+name, environment or execution model, keep the protected recipe reader
+compatible with both revisions before landing the new recipe.
 
 The protected checker's legacy JSON key `published_baseline_source` names the
 comparison source. In `link-audit-protected.json` this is the **isolated build**,
