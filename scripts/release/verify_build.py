@@ -10,8 +10,13 @@ import argparse
 import os
 import subprocess
 import sys
+import tomllib
+from email.parser import BytesParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from packaging.requirements import Requirement
 
 from codomyrmex import __version__
 from codomyrmex.release import PackageBuilder, PackageMetadata
@@ -35,6 +40,26 @@ def main() -> None:
     if not report.success:
         raise SystemExit("\n".join(report.warnings))
     wheel = next(item.path for item in report.artifacts if item.format == "wheel")
+    # A locked environment could mask a requirement missing from the wheel.
+    # Compare declarations, including their version bounds, before installing.
+    with Path("pyproject.toml").open("rb") as stream:
+        project = tomllib.load(stream)["project"]
+    with ZipFile(wheel) as archive:
+        metadata = BytesParser().parsebytes(
+            archive.read(f"codomyrmex-{args.version}.dist-info/METADATA")
+        )
+
+    def active_requirements(values: list[str]) -> set[Requirement]:
+        return {
+            req
+            for req in map(Requirement, values)
+            if req.marker is None or req.marker.evaluate()
+        }
+
+    expected = active_requirements(project["dependencies"])
+    shipped = active_requirements(metadata.get_all("Requires-Dist", []))
+    if shipped != expected:
+        raise SystemExit(f"Wheel dependency mismatch: {expected ^ shipped}")
     with TemporaryDirectory(prefix="codomyrmex-install-") as directory:
         env = Path(directory) / "venv"
         # Use the lock's exact artifacts rather than resolving from index

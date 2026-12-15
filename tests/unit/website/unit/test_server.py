@@ -183,6 +183,7 @@ def local_upstream(monkeypatch):
     with socket.socket() as upstream:
         upstream.bind(("127.0.0.1", 0))
         monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+        monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
         monkeypatch.setenv(
             "CODOMYRMEX_OLLAMA_URL", f"http://127.0.0.1:{upstream.getsockname()[1]}"
         )

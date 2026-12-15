@@ -219,11 +219,13 @@ jobs:
         env:
           TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
+          # Refresh the disposable runner's package refs, including removals.
+          # Recheck the serial and UTC month after the potentially lengthy gate.
+          git fetch --prune --no-tags origin 'refs/tags/v*:refs/tags/v*'
+          python3 scripts/release/calver.py --release="${TAG#v}"
           # The release API ignores target_commitish for an existing tag.
-          remote=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
-          if [[ -n "$remote" ]]; then
-            commit=$(awk 'NR == 1 || /\^\{\}$/ {sha=$1} END {print sha}' <<< "$remote")
-            test "$commit" = "$(git rev-parse HEAD)"
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)"
           elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
             echo "The triggering tag no longer exists." >&2
             exit 1
