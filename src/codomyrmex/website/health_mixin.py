@@ -195,19 +195,25 @@ class HealthProviderMixin:
         modules_with_api_spec = 0
         modules_with_mcp_spec = 0
         modules_needing_api_spec = 0
+        required_modules_with_api_spec = 0
         src_path = self.root_dir / "src" / "codomyrmex"
+        unit_test_root = self.root_dir / "tests" / "unit"
 
         for mod in modules:
-            mod_path = src_path / mod["name"]
-            test_path = src_path / "tests" / "unit" / mod["name"]
-            if test_path.exists():
+            name = mod["name"]
+            mod_path = src_path / name
+            test_path = unit_test_root / name
+            if any(path.is_file() for path in test_path.rglob("test_*.py")):
                 modules_with_tests += 1
-            if (mod_path / "API_SPECIFICATION.md").exists():
+            has_api_spec = (mod_path / "API_SPECIFICATION.md").exists()
+            if has_api_spec:
                 modules_with_api_spec += 1
             if (mod_path / "MCP_TOOL_SPECIFICATION.md").exists():
                 modules_with_mcp_spec += 1
-            if mod["name"] not in self._UTILITY_MODULES:
+            if name not in self._UTILITY_MODULES:
                 modules_needing_api_spec += 1
+                if has_api_spec:
+                    required_modules_with_api_spec += 1
 
         status_text, status_class = self._compute_overall_status(modules, git_info)
 
@@ -231,7 +237,10 @@ class HealthProviderMixin:
                     modules_with_api_spec / max(len(modules), 1) * 100, 1
                 ),
                 "api_spec_contextual_pct": round(
-                    modules_with_api_spec / max(modules_needing_api_spec, 1) * 100, 1
+                    required_modules_with_api_spec
+                    / max(modules_needing_api_spec, 1)
+                    * 100,
+                    1,
                 ),
                 "mcp_spec_pct": round(
                     modules_with_mcp_spec / max(len(modules), 1) * 100, 1

@@ -22,6 +22,7 @@ Web framework with API handlers, dashboard generation, and module health reporti
 - `generator.py` – Generator implementation
 - `handlers/` – Request/event handlers
 - `health_mixin.py` – Internal implementation module
+- `launch.py` – Shared Admin binding, URL selection and readiness checks
 - `pai_mixin.py` – Internal implementation module
 - `py.typed` – PEP 561 marker for typed package
 - `requirements.template.txt` – Requirements.Template implementation
@@ -49,6 +50,7 @@ Web framework with API handlers, dashboard generation, and module health reporti
 - `data_provider.py`
 - `generator.py`
 - `health_mixin.py`
+- `launch.py`
 - `pai_mixin.py`
 - `py.typed`
 - `requirements.template.txt`

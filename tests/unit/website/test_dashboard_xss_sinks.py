@@ -616,8 +616,8 @@ def find_unsafe_sinks(
     return violations
 
 
-def _unsafe_sinks_in(path: Path) -> list[Violation]:
-    rel = path.relative_to(WEBSITE_DIR).as_posix()
+def _unsafe_sinks_in(path: Path, *, root: Path = WEBSITE_DIR) -> list[Violation]:
+    rel = path.relative_to(root).as_posix()
     found = []
     for script in extract_scripts(path):
         found.extend(find_unsafe_sinks(script.source, rel, script.start_line))
@@ -707,18 +707,28 @@ def test_no_unescaped_html_sinks(path):
 
 @pytest.mark.unit
 @pytest.mark.security
-def test_checker_sees_the_dashboard_sinks():
-    """Guard against a vacuous pass: the sources really contain HTML sinks."""
-    sink_count = 0
-    for path in SCRIPT_SOURCES:
-        for script in extract_scripts(path):
-            tokens = tokenize(script.source, script.start_line)
-            sink_count += sum(
-                1
-                for i, tok in enumerate(tokens[1:], start=1)
-                if tok.value in HTML_PROPERTIES and _is_punct(tokens[i - 1], ".")
-            )
-    assert sink_count >= 50
+def test_checker_sees_the_dashboard_sinks(tmp_path):
+    """Make a real assignment unsafe in every file that contains a DOM HTML sink."""
+    assignment = re.compile(r"\.\s*(?:innerHTML|outerHTML)\s*\+?=(?!=)")
+    unescaped_value = "unescapedDashboardValue"
+    checked = False
+    # Find candidates independently of the checker's source list and extraction.
+    for path in [*sorted(TEMPLATES_DIR.glob("*.html")), APP_JS]:
+        original = path.read_text(encoding="utf-8")
+        mutated, matches = assignment.subn(rf"\g<0> {unescaped_value} + ", original)
+        if not matches:
+            continue
+        rel = path.relative_to(WEBSITE_DIR)
+        assert path in SCRIPT_SOURCES, f"{rel}: excluded from the dashboard sink scan"
+        probe = tmp_path / rel
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        probe.write_text(mutated, encoding="utf-8")
+        assert any(
+            violation.expression.startswith(unescaped_value)
+            for violation in _unsafe_sinks_in(probe, root=tmp_path)
+        ), f"{rel}: checker missed the unescaped value at a real HTML sink"
+        checked = True
+    assert checked, "No dashboard HTML assignments were exercised"
 
 
 @pytest.mark.unit

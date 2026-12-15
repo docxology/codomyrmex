@@ -7,6 +7,7 @@ static website.
 
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory, mkdtemp
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -37,7 +38,7 @@ class WebsiteGenerator:
         self.templates_dir = self.module_dir / "templates"
         self.assets_dir = self.module_dir / "assets"
 
-        self.data_provider = DataProvider(self.root_dir)
+        self.data_provider = DataProvider(self.root_dir, start_push=False)
 
         self.env = Environment(
             loader=FileSystemLoader(self.templates_dir),
@@ -45,15 +46,10 @@ class WebsiteGenerator:
         )
 
     def generate(self) -> None:
-        """Executes the generation process."""
+        """Render a complete site before replacing the dedicated output directory."""
         print(f"Generating website to {self.output_dir}...")
+        output_dir = self._checked_output_dir()
 
-        # 1. Prepare output directory
-        if self.output_dir.exists():
-            shutil.rmtree(self.output_dir)
-        self.output_dir.mkdir(parents=True)
-
-        # 2. Collect Data
         context = {
             "system": self.data_provider.get_system_summary(),
             "modules": self.data_provider.get_modules(),
@@ -68,9 +64,7 @@ class WebsiteGenerator:
             "awareness": self.data_provider.get_pai_awareness_data(),
         }
 
-        # 3. Render Pages
-        pages = [
-            "index.html",
+        pages = (
             "health.html",
             "modules.html",
             "tools.html",
@@ -84,19 +78,97 @@ class WebsiteGenerator:
             "pai_control.html",
             "dispatch.html",
             "telemetry.html",
-        ]
-        for page in pages:
-            try:
-                self._render_page(page, context)
-            except Exception as exc:
-                logger.warning("Skipping %s: %s", page, exc)
+        )
+        output_dir.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(
+            prefix=".website-build-", dir=output_dir.parent
+        ) as work:
+            staging_dir = Path(work) / "site"
+            staging_dir.mkdir()
+            self._render_page(
+                "index.html", context, output_dir=staging_dir, require_content=True
+            )
+            for page in pages:
+                try:
+                    self._render_page(page, context, output_dir=staging_dir)
+                except Exception as exc:
+                    logger.warning("Skipping %s: %s", page, exc)
 
-        # 4. Copy Assets
-        self._copy_assets()
+            self._copy_assets(output_dir=staging_dir)
+            self._publish_site(staging_dir, output_dir)
 
         print("Website generation complete.")
 
-    def _render_page(self, template_name: str, context: dict) -> None:
+    def _checked_output_dir(self) -> Path:
+        if self.output_dir.is_symlink():
+            raise ValueError(f"Website output cannot be a symlink: {self.output_dir}")
+        output_dir = self.output_dir.resolve()
+        if output_dir.exists() and not output_dir.is_dir():
+            raise NotADirectoryError(f"Website output is not a directory: {output_dir}")
+        project_inputs = (
+            self.module_dir,
+            self.templates_dir,
+            self.assets_dir,
+            *(
+                self.root_dir / name
+                for name in (
+                    ".git",
+                    ".github",
+                    "config",
+                    "docs",
+                    "scripts",
+                    "src",
+                    "tests",
+                )
+            ),
+        )
+        for path in (self.root_dir.resolve(), Path.cwd()):
+            if path.is_relative_to(output_dir):
+                raise ValueError(f"Website output cannot contain {path}: {output_dir}")
+        for path in map(Path.resolve, project_inputs):
+            if path.is_relative_to(output_dir) or output_dir.is_relative_to(path):
+                raise ValueError(f"Website output overlaps {path}: {output_dir}")
+        return output_dir
+
+    @staticmethod
+    def _publish_site(staging_dir: Path, output_dir: Path) -> None:
+        if not output_dir.exists():
+            staging_dir.rename(output_dir)
+            return
+
+        backup_dir = Path(mkdtemp(prefix=".website-backup-", dir=output_dir.parent))
+        previous_site = backup_dir / "site"
+        try:
+            output_dir.rename(previous_site)
+            try:
+                staging_dir.rename(output_dir)
+            except BaseException:
+                previous_site.rename(output_dir)
+                raise
+        except BaseException:
+            if previous_site.exists():
+                logger.error(
+                    "Could not restore the previous site; kept at %s", previous_site
+                )
+            else:
+                backup_dir.rmdir()
+            raise
+
+        try:
+            shutil.rmtree(backup_dir)
+        except OSError as exc:
+            logger.warning(
+                "Could not remove the previous site at %s: %s", backup_dir, exc
+            )
+
+    def _render_page(
+        self,
+        template_name: str,
+        context: dict,
+        *,
+        output_dir: Path | None = None,
+        require_content: bool = False,
+    ) -> None:
         """Render a Jinja2 template with the given context and write to output.
 
         Loads *template_name* from the templates directory, renders it with
@@ -104,12 +176,15 @@ class WebsiteGenerator:
         """
         template = self.env.get_template(template_name)
         output = template.render(**context)
-        output_path = self.output_dir / template_name
-        output_path.write_text(output, encoding="utf-8")
+        if require_content and (not output or output.isspace()):
+            raise ValueError(f"Required website page is empty: {template_name}")
+        destination = self.output_dir if output_dir is None else output_dir
+        (destination / template_name).write_text(output, encoding="utf-8")
         print(f"Rendered {template_name}")
 
-    def _copy_assets(self) -> None:
+    def _copy_assets(self, *, output_dir: Path | None = None) -> None:
         """Copy static assets (CSS, JS) to the output directory."""
         if self.assets_dir.exists():
-            shutil.copytree(self.assets_dir, self.output_dir / "assets")
+            destination = self.output_dir if output_dir is None else output_dir
+            shutil.copytree(self.assets_dir, destination / "assets")
             print("Copied assets")

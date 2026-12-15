@@ -100,9 +100,15 @@ repository's authoritative reader build is `make docs-check` with MkDocs.
 | `start_dev_server(package_manager="npm")` | Starts the blocking Docusaurus development server |
 | `build_static_site(package_manager="npm", docs_root=None)` | Builds the package-local Docusaurus site, or an explicit documentation checkout |
 | `serve_static_site(package_manager="npm", docs_root=None)` | Serves a previously built package-local site, or an explicit documentation checkout |
-| `assess_site()` | Opens the configured URL and prints a manual checklist |
+| `assess_site(*, open_browser=False)` | Prints a manual checklist. With `open_browser=True`, opens the configured Docusaurus URL only after checking that it is ready |
 | `aggregate_docs(source_root=None, dest_root=None)` | Copies recognized module docs with canonical filename casing to project-root `docs/modules/` by default; explicit destinations may replace subtrees |
 | `validate_doc_versions()` | Returns `(valid, errors, warnings)` for source/aggregate comparisons |
+
+From the repository root, `uv run python -m codomyrmex.documentation.documentation_website assess`
+prints the checklist without opening a tab. To opt in, start the documentation
+server first and append `--open` to the assessment command. If the configured
+URL does not respond, check that the documentation server is running and use
+the URL it reports. The default Docusaurus port, `3000`, is not a dashboard port.
 
 Package-manager and aggregation operations mutate local state. They are not
 part of the default repository documentation gate.

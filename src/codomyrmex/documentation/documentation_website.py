@@ -6,11 +6,19 @@ environment, verifying dependencies, and managing the documentation lifecycle.
 
 import argparse
 import glob
+import http.client
 import os
-import shutil  # For checking if command exists
+import shutil
+import signal
+import socket
 import subprocess
 import sys
+import threading
+import time
 import webbrowser
+from http import HTTPStatus
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from codomyrmex.logging_monitoring import get_logger, setup_logging
 
@@ -29,21 +37,17 @@ CODOMYRMEX_SRC_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 DOCUSAURUS_ROOT_DIR = SCRIPT_DIR  # This script is inside the Docusaurus root
 
 DEFAULT_DOCS_PORT = int(os.getenv("DOCS_PORT", "3000"))
-DOCUSAURUS_BASE_PATH = "/codomyrmex/"  # Standard Docusaurus baseUrl, ensure trailing slash if needed by join
+DOCUSAURUS_BASE_PATH = "/codomyrmex/"
+_DOCS_HOST = os.getenv("DOCS_HOST", "localhost").removeprefix("[").removesuffix("]")
+_url_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(_DOCS_HOST, _DOCS_HOST)
+if ":" in _url_host:
+    _url_host = f"[{_url_host}]"
+EFFECTIVE_DOCS_URL = f"http://{_url_host}:{DEFAULT_DOCS_PORT}{DOCUSAURUS_BASE_PATH}"
 
-# Construct the effective URL by joining, ensuring no double slashes if base_path is / or empty
-_docs_host = os.getenv("DOCS_HOST", "localhost")
-_base_url_for_construction = f"http://{_docs_host}:{DEFAULT_DOCS_PORT}"
-_docs_base_path_for_construction = DOCUSAURUS_BASE_PATH.strip("/")
-
-if _docs_base_path_for_construction:  # if base path is not empty or just "/"
-    EFFECTIVE_DOCS_URL = (
-        f"{_base_url_for_construction}/{_docs_base_path_for_construction}/"
-    )
-else:
-    EFFECTIVE_DOCS_URL = f"{_base_url_for_construction}/"
-
-DEFAULT_ACTION = "full_cycle"  # New default action
+DEFAULT_ACTION = "full_cycle"
+_READINESS_TIMEOUT = 10.0
+_SERVER_TIMEOUT = 300.0
+_LocalDocsTarget = tuple[tuple[str, ...], int, str, str]
 
 
 def command_exists(command):
@@ -175,44 +179,205 @@ def install_dependencies(package_manager="npm", cwd=None):
     return run_command_stream_output(cmd, working_dir)
 
 
-def start_dev_server(package_manager="npm"):
-    """Starts the Docusaurus development server (hot-reloading)."""
-    logger.info("Attempting to start development server using %s...", package_manager)
-    logger.info(
-        "Docusaurus site should be available at %s once started.", EFFECTIVE_DOCS_URL
-    )
-    logger.info("This command will run until you stop it (Ctrl+C).")
+def _local_docs_target(url: str) -> _LocalDocsTarget | None:
+    parsed = urlsplit(url)
+    host, port = parsed.hostname, parsed.port
+    if parsed.scheme != "http" or host is None or port is None:
+        return None
+    if host == "localhost":
+        # Do not send the readiness probe through a proxy or DNS.
+        return ("127.0.0.1", "::1"), port, parsed.path, parsed.netloc
+    try:
+        if ip_address(host).is_loopback:
+            return (host,), port, parsed.path, parsed.netloc
+    except ValueError:
+        pass  # A hostname other than localhost is not a loopback literal.
+    return None
 
+
+def _wait_for_docs_page(
+    target: _LocalDocsTarget,
+    process: subprocess.Popen[bytes] | None = None,
+    *,
+    timeout: float = _READINESS_TIMEOUT,
+) -> bool:
+    if process is not None and process.poll() is not None:
+        return False
+
+    hosts, port, path, authority = target
+    ready = threading.Event()
+    stop = threading.Event()
+    active_socket: socket.socket | None = None
+
+    def probe():
+        nonlocal active_socket
+        while not stop.is_set():
+            for host in hosts:
+                connection = http.client.HTTPConnection(host, port, timeout=0.25)
+                try:
+                    connection.connect()
+                    active_socket = connection.sock
+                    if stop.is_set():
+                        return
+                    connection.request("GET", path, headers={"Host": authority})
+                    with connection.getresponse() as response:
+                        if (
+                            response.status == HTTPStatus.OK
+                            and response.headers.get_content_type() == "text/html"
+                            and response.read(1)
+                        ):
+                            ready.set()
+                            return
+                except (OSError, http.client.HTTPException):
+                    pass  # The listener may not be up or serving HTTP yet.
+                finally:
+                    connection.close()
+                    active_socket = None
+                if stop.is_set():
+                    return
+            stop.wait(0.1)
+
+    deadline = time.monotonic() + timeout
+    # The caller's deadline also applies if a server trickles response bytes:
+    # a socket timeout alone only bounds individual reads.
+    threading.Thread(target=probe, daemon=True).start()
+    try:
+        while (remaining := deadline - time.monotonic()) > 0:
+            if process is not None and process.poll() is not None:
+                return False
+            if ready.wait(min(remaining, 0.1)):
+                return time.monotonic() < deadline and (
+                    process is None or process.poll() is None
+                )
+        return False
+    finally:
+        stop.set()
+        sock = active_socket
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # The probe already closed its connection.
+
+
+def _open_docs_page(
+    target: _LocalDocsTarget | None, process: subprocess.Popen[bytes] | None = None
+) -> None:
+    if target is None:
+        logger.warning(
+            "Browser opening requires a loopback URL: %s", EFFECTIVE_DOCS_URL
+        )
+    elif _wait_for_docs_page(target, process) and (
+        process is None or process.poll() is None
+    ):
+        try:
+            if not webbrowser.open(EFFECTIVE_DOCS_URL):
+                logger.warning(
+                    "Could not open a browser. Open %s manually.", EFFECTIVE_DOCS_URL
+                )
+        except (OSError, webbrowser.Error) as error:
+            logger.warning("Could not open %s: %s", EFFECTIVE_DOCS_URL, error)
+    else:
+        logger.warning(
+            "Documentation page did not become ready at %s.", EFFECTIVE_DOCS_URL
+        )
+
+
+def _has_listener(target: _LocalDocsTarget) -> bool:
+    hosts, port, _, _ = target
+    for host in hosts:
+        try:
+            with socket.create_connection((host, port), timeout=0.25):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _stop_docs_server(process: subprocess.Popen[bytes]) -> None:
+    if os.name == "posix":
+        # npm/yarn launches descendants; stop the entire server group.
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            process.kill()
+        process.wait()
+
+
+def _run_docs_server(cmd: list[str], cwd, *, open_browser: bool) -> bool:
+    process = None
+    try:
+        target = _local_docs_target(EFFECTIVE_DOCS_URL) if open_browser else None
+        if target is not None and _has_listener(target):
+            logger.warning(
+                "A listener already owns %s; not opening a browser for this launch.",
+                EFFECTIVE_DOCS_URL,
+            )
+            open_browser = False
+
+        logger.info("Running command: %s in %s", " ".join(cmd), cwd)
+        logger.info("Documentation URL: %s (stop with Ctrl+C).", EFFECTIVE_DOCS_URL)
+        try:
+            process = subprocess.Popen(
+                cmd, cwd=cwd, start_new_session=os.name == "posix"
+            )
+        except OSError as error:
+            logger.error("Could not start '%s': %s", cmd[0], error)
+            return False
+
+        deadline = time.monotonic() + _SERVER_TIMEOUT
+        if open_browser:
+            _open_docs_page(target, process)
+        returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+    except KeyboardInterrupt:
+        logger.info("Documentation server stopped by user (Ctrl+C).")
+        return True
+    except subprocess.TimeoutExpired:
+        logger.error(
+            "Documentation server timed out after %.1f seconds.", _SERVER_TIMEOUT
+        )
+        return False
+    finally:
+        if process is not None and process.poll() is None:
+            _stop_docs_server(process)
+
+    if returncode != 0:
+        logger.error("Documentation server exited with code %d.", returncode)
+        return False
+    return True
+
+
+def _server_address_args() -> list[str]:
+    return ["--host", _DOCS_HOST, "--port", str(DEFAULT_DOCS_PORT)]
+
+
+def start_dev_server(package_manager="npm", *, open_browser: bool = False):
+    """Run the Docusaurus development server until it stops."""
     if package_manager == "yarn" and command_exists("yarn"):
         cmd = ["yarn", "start"]
     elif command_exists("npm"):
-        cmd = ["npm", "run", "start"]
+        cmd = ["npm", "run", "start", "--"]
         if package_manager == "yarn":
             logger.warning("Yarn specified but not found, falling back to npm.")
     else:
         logger.error("Neither npm nor yarn found. Cannot start server.")
         return False
 
-    try:
-        logger.info("Running command: %s in %s", " ".join(cmd), DOCUSAURUS_ROOT_DIR)
-        logger.info(
-            "Try opening your browser at %s if it doesn't open automatically.",
-            EFFECTIVE_DOCS_URL,
-        )
-        subprocess.run(cmd, cwd=DOCUSAURUS_ROOT_DIR, check=False, timeout=300)
-        logger.info("Development server process finished or was stopped.")
-        return True
-    except FileNotFoundError:
-        logger.error(
-            "Error: Command '%s' not found. Is it installed and in PATH?", cmd[0]
-        )
-        return False
-    except KeyboardInterrupt:
-        logger.info("Development server process interrupted by user (Ctrl+C).")
-        return True
-    except Exception as e:
-        logger.error("An error occurred while trying to start the dev server: %s", e)
-        return False
+    return _run_docs_server(
+        [*cmd, *_server_address_args()], DOCUSAURUS_ROOT_DIR, open_browser=open_browser
+    )
 
 
 def build_static_site(package_manager="npm", docs_root=None):
@@ -243,16 +408,15 @@ def build_static_site(package_manager="npm", docs_root=None):
     return success
 
 
-def serve_static_site(package_manager="npm", docs_root=None):
+def serve_static_site(
+    package_manager="npm", docs_root=None, *, open_browser: bool = False
+):
     """Serve a previously built static Docusaurus site.
 
     ``docs_root`` is an optional explicit working directory for isolated
     validation and alternate documentation checkouts.  The package-local
     Docusaurus root remains the default CLI behavior.
     """
-    logger.info(
-        "Attempting to serve the built static site using %s...", package_manager
-    )
     working_dir = os.fspath(docs_root) if docs_root is not None else DOCUSAURUS_ROOT_DIR
     build_dir = os.path.join(working_dir, "build")
     if not os.path.exists(build_dir) or not os.listdir(build_dir):
@@ -262,67 +426,21 @@ def serve_static_site(package_manager="npm", docs_root=None):
         )
         return False
 
-    logger.info(
-        "Site will be served from '%s' and should be available at %s.",
-        build_dir,
-        EFFECTIVE_DOCS_URL,
-    )
-    logger.info("This command will run until you stop it (Ctrl+C).")
-
-    # Docusaurus `serve` command should be run from the Docusaurus root directory.
     if package_manager == "yarn" and command_exists("yarn"):
-        # `yarn docusaurus serve` is the typical command
         cmd = ["yarn", "docusaurus", "serve"]
     elif command_exists("npm"):
-        # `npx docusaurus serve` is the typical command for npm
-        # Ensure npx is available or handle if not. `npm exec` is an alternative for npm v7+
-        if command_exists("npx"):
-            cmd = ["npx", "docusaurus", "serve"]
-        elif command_exists(
-            "npm"
-        ):  # Fallback to `npm exec` if npx not found, for npm v7+
-            logger.info(
-                "npx not found, trying 'npm exec docusaurus serve'. Requires npm v7+."
-            )
-            cmd = ["npm", "exec", "--", "docusaurus", "serve"]
-        else:  # Should not happen if npm was found by check_doc_environment and install_dependencies
-            logger.error(
-                "npm found, but npx not found and 'npm exec' attempt might also fail. Cannot determine serve command."
-            )
-            return False
-
-        if (
-            package_manager == "yarn"
-        ):  # This warning is if yarn was preferred but npm is used
-            logger.warning(
-                "Yarn specified but not found or serve command unclear, falling back to npm/npx for serving."
-            )
+        cmd = ["npm", "exec", "--", "docusaurus", "serve"]
+        if package_manager == "yarn":
+            logger.warning("Yarn specified but not found, falling back to npm.")
     else:
-        logger.error(
-            "Neither npm nor yarn found, or cannot determine serve command. Cannot serve site."
-        )
+        logger.error("Neither npm nor yarn found. Cannot serve site.")
         return False
 
-    try:
-        logger.info("Running command: %s in %s", " ".join(cmd), DOCUSAURUS_ROOT_DIR)
-        logger.info(
-            "Try opening your browser at %s if it doesn't open automatically.",
-            EFFECTIVE_DOCS_URL,
-        )
-        subprocess.run(cmd, cwd=working_dir, check=False, timeout=300)
-        logger.info("Static site server process finished or was stopped.")
-        return True
-    except FileNotFoundError:
-        logger.error(
-            "Error: Command for serving (e.g., 'npx', 'yarn', or 'docusaurus') not found. Is Docusaurus installed and in PATH?"
-        )
-        return False
-    except KeyboardInterrupt:
-        logger.info("Static site server process interrupted by user (Ctrl+C).")
-        return True
-    except Exception as e:
-        logger.error("An error occurred while trying to serve the static site: %s", e)
-        return False
+    return _run_docs_server(
+        [*cmd, "--no-open", *_server_address_args()],
+        working_dir,
+        open_browser=open_browser,
+    )
 
 
 def print_assessment_checklist():
@@ -340,7 +458,7 @@ def print_assessment_checklist():
     ]
     for item in checklist:
         print(f"- [ ] {item}")
-    print("--- End of Checklist ---")
+    print("--- End of Checklist ---", flush=True)
 
 
 def aggregate_docs(source_root: str | None = None, dest_root: str | None = None):
@@ -538,27 +656,12 @@ def validate_doc_versions():
     return len(validation_errors) == 0, validation_errors, validation_warnings
 
 
-def assess_site():
-    """Guides user through assessing the site by opening browser and printing checklist."""
-    logger.info("Attempting to open %s in your web browser.", EFFECTIVE_DOCS_URL)
-    logger.info(
-        "Ensure a local server (dev or static) is running and accessible at this URL."
-    )
-    try:
-        if not webbrowser.open(EFFECTIVE_DOCS_URL):
-            logger.warning(
-                "webbrowser.open() returned False. Could not open %s automatically.",
-                EFFECTIVE_DOCS_URL,
-            )
-            logger.info("Please open manually: %s", EFFECTIVE_DOCS_URL)
-    except Exception as e:
-        logger.warning(
-            "Could not open web browser automatically: %s. Please open manually: %s",
-            e,
-            EFFECTIVE_DOCS_URL,
-        )
-
+def assess_site(*, open_browser: bool = False):
+    """Print the local URL and manual checklist; optionally open a ready page."""
+    print(f"Documentation URL: {EFFECTIVE_DOCS_URL}")
     print_assessment_checklist()
+    if open_browser:
+        _open_docs_page(_local_docs_target(EFFECTIVE_DOCS_URL))
 
 
 def main():
@@ -596,10 +699,10 @@ def main():
             "'start'      Run the Docusaurus development server (hot-reloading).\n"
             "'build'      Build the static Docusaurus site to the 'build/' directory.\n"
             "'serve'      Serve the statically built site from 'build/'.\n"
-            "'assess'     Open browser to site and print assessment checklist.\n"
+            "'assess'     Print the local URL and assessment checklist.\n"
             "'aggregate_docs' Aggregate module documentation into 'docs/modules'.\n"
             "'validate_docs' Validate version consistency between source and aggregated docs.\n"
-            f"'{DEFAULT_ACTION}' (Default) Perform: checkenv -> install -> build -> assess -> serve."
+            f"'{DEFAULT_ACTION}' (Default) Perform: checkenv -> install -> build -> serve with checklist."
         ),
     )
     parser.add_argument(
@@ -607,6 +710,11 @@ def main():
         choices=["npm", "yarn"],
         default="npm",
         help="Package manager to use (npm or yarn). Default: npm.",
+    )
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="Open a browser only once the local page is ready (start, serve, assess, full_cycle).",
     )
     parser.add_argument(
         "--source-root",
@@ -622,6 +730,13 @@ def main():
     args = parser.parse_args()
 
     action_to_perform = args.action
+    if args.open and action_to_perform not in {
+        "start",
+        "serve",
+        "assess",
+        DEFAULT_ACTION,
+    }:
+        parser.error("--open requires start, serve, assess, or full_cycle")
 
     if action_to_perform == "checkenv":
         check_doc_environment()
@@ -629,18 +744,20 @@ def main():
         if check_doc_environment():
             install_dependencies(args.pm)
     elif action_to_perform == "start":
-        if check_doc_environment():
-            start_dev_server(args.pm)
+        if not check_doc_environment() or not start_dev_server(
+            args.pm, open_browser=args.open
+        ):
+            sys.exit(1)
     elif action_to_perform == "build":
         if check_doc_environment():
             install_dependencies(args.pm)  # Ensure deps are there before build
             build_static_site(args.pm)
     elif action_to_perform == "serve":
-        # For 'serve', we assume build is done. We don't re-check env or install.
-        serve_static_site(args.pm)
-        assess_site()  # Assess after starting the server
-    elif action_to_perform == "assess":
         assess_site()
+        if not serve_static_site(args.pm, open_browser=args.open):
+            sys.exit(1)
+    elif action_to_perform == "assess":
+        assess_site(open_browser=args.open)
     elif action_to_perform == "aggregate_docs":
         aggregate_docs(source_root=args.source_root, dest_root=args.dest_root)
     elif action_to_perform == "validate_docs":
@@ -666,13 +783,10 @@ def main():
             logger.error("Static site build failed. Aborting '%s'.", DEFAULT_ACTION)
             sys.exit(1)
 
-        logger.info("--- Step 3 (%s): Assessing and serving site ---", DEFAULT_ACTION)
-        assess_site()  # Open browser and print checklist
-        serve_static_site(args.pm)  # Serve the built site (blocking)
-        logger.info(
-            "--- '%s' sequence potentially finished (server might have been stopped) ---",
-            DEFAULT_ACTION,
-        )
+        logger.info("--- Step 3 (%s): Serving site ---", DEFAULT_ACTION)
+        assess_site()
+        if not serve_static_site(args.pm, open_browser=args.open):
+            sys.exit(1)
 
 
 if __name__ == "__main__":

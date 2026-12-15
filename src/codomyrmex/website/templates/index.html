@@ -3,565 +3,262 @@
 {% block title %}Dashboard - Codomyrmex{% endblock %}
 
 {% block content %}
-<h1>Command Center
-    <span id="dash-connection" class="connection-status connection-ok"
-        style="float: right; font-size: 0.8rem; font-weight: 400;">
-        <span class="status-dot"></span> <span id="dash-connection-text">Connected</span>
-    </span>
-</h1>
-
-<!-- Top Row: Key Metrics -->
-<section aria-label="System Metrics">
-    <div class="dashboard-metrics">
-        <div class="dash-metric">
-            <span id="dm-status" class="dash-metric-value status-ok">{{ health.status_text|default('Operational')
-                }}</span>
-            <span class="dash-metric-label">System Status</span>
+{% set awareness_metrics = awareness.metrics if awareness and awareness.metrics else {} %}
+<div class="dashboard">
+    <section class="dashboard-intro" aria-labelledby="dashboard-title">
+        <div class="dashboard-heading">
+            <p class="dashboard-kicker">Admin workspace</p>
+            <h1 id="dashboard-title">Command Center</h1>
+            <p>Review system health, find agent capabilities, and get to the tools you need.</p>
         </div>
-        <div class="dash-metric">
-            <span id="dm-modules" class="dash-metric-value">{{ system.module_count }}</span>
-            <span class="dash-metric-label">Modules</span>
-        </div>
-        <div class="dash-metric">
-            <span id="dm-agents" class="dash-metric-value">{{ system.agent_count }}</span>
-            <span class="dash-metric-label">Agent Integrations</span>
-        </div>
-        <div class="dash-metric">
-            <span id="dm-scripts" class="dash-metric-value">{{ scripts|length }}</span>
-            <span class="dash-metric-label">Scripts</span>
-        </div>
-        <div class="dash-metric">
-            <span id="dm-uptime" class="dash-metric-value">{{ health.uptime|default('--') }}</span>
-            <span class="dash-metric-label">Uptime</span>
-        </div>
-        <div class="dash-metric">
-            <span id="dm-environment" class="dash-metric-value">{{ system.environment }}</span>
-            <span class="dash-metric-label">Environment</span>
-        </div>
-    </div>
-</section>
-
-<!-- Main Grid -->
-<div class="dashboard-grid">
-    <!-- Git Status -->
-    <div class="card">
-        <h2 class="card-title">Git Status
-            <span id="dm-git-badge"
-                class="status-badge {% if health.git.dirty_files == 0 %}active{% else %}running{% endif %}">
-                {{ health.git.status }}
-            </span>
-        </h2>
-        <p><strong>Branch:</strong> <code id="dm-git-branch">{{ health.git.branch }}</code></p>
-        <p><strong>Commits:</strong> <span id="dm-git-commits">{{ health.git.commit_count }}</span></p>
-        <p id="dm-git-last" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
-            {{ health.git.last_commit }}
-        </p>
-    </div>
-
-    <!-- Coverage Overview -->
-    <div class="card">
-        <h2 class="card-title">Coverage</h2>
-        <div class="coverage-bars" style="margin-top: 0.5rem;">
-            <div class="coverage-row">
-                <span class="coverage-label">API Specs</span>
-                <div id="dm-api-bar" class="coverage-bar" role="progressbar"
-                    aria-valuenow="{{ health.modules.api_spec_pct }}" aria-valuemin="0" aria-valuemax="100"
-                    aria-label="API Specs coverage">
-                    <div class="coverage-fill"
-                        style="width: {{ health.modules.api_spec_pct }}%; background: var(--success-color);"></div>
-                </div>
-                <span id="dm-api-pct" class="coverage-pct">{{ health.modules.api_spec_pct }}%</span>
+        <section class="dashboard-data" aria-labelledby="dashboard-data-title">
+            <h2 id="dashboard-data-title">Data source</h2>
+            <div role="status">
+                <span id="dash-connection" class="connection-status">
+                    <span class="connection-dot" aria-hidden="true"></span>
+                    <span id="dash-connection-text">Generated snapshot</span>
+                </span>
+                <p id="dash-last-updated" class="dashboard-note">Showing data from the generated site.</p>
             </div>
-            <div class="coverage-row">
-                <span class="coverage-label">Tests</span>
-                <div id="dm-test-bar" class="coverage-bar" role="progressbar"
-                    aria-valuenow="{{ health.modules.test_coverage_pct }}" aria-valuemin="0" aria-valuemax="100"
-                    aria-label="Tests coverage">
-                    <div class="coverage-fill"
-                        style="width: {{ health.modules.test_coverage_pct }}%; background: var(--accent-color);"></div>
-                </div>
-                <span id="dm-test-pct" class="coverage-pct">{{ health.modules.test_coverage_pct }}%</span>
+            <p class="dashboard-note">Health is fetched over HTTP when served by Admin. Optional push is not used.</p>
+            <div class="dashboard-data-actions">
+                <button id="refresh-data-btn" class="btn btn-secondary" type="button" hidden>Refresh Data</button>
+                <p id="dash-refresh-error" class="dashboard-refresh-error" role="status"></p>
             </div>
-            <div class="coverage-row">
-                <span class="coverage-label">MCP</span>
-                <div id="dm-mcp-bar" class="coverage-bar" role="progressbar"
-                    aria-valuenow="{{ health.modules.mcp_spec_pct }}" aria-valuemin="0" aria-valuemax="100"
-                    aria-label="MCP Specs coverage">
-                    <div class="coverage-fill" style="width: {{ health.modules.mcp_spec_pct }}%; background: #8b5cf6;">
+        </section>
+    </section>
+
+    <dl class="dashboard-metrics" aria-label="System metrics">
+        <div class="dash-metric">
+            <dt>System status</dt>
+            <dd id="dm-status" class="status-{{ health.status_class|default('warn') }}">{{ health.status_text|default('Unavailable') }}</dd>
+        </div>
+        <div class="dash-metric">
+            <dt>Modules</dt>
+            <dd id="dm-modules">{{ system.module_count }}</dd>
+        </div>
+        <div class="dash-metric">
+            <dt>Agent integrations <span class="metric-source">snapshot</span></dt>
+            <dd id="dm-agents">{{ system.agent_count }}</dd>
+        </div>
+        <div class="dash-metric">
+            <dt>Scripts <span class="metric-source">snapshot</span></dt>
+            <dd id="dm-scripts">{{ scripts|length }}</dd>
+        </div>
+        <div class="dash-metric">
+            <dt>Server uptime</dt>
+            <dd id="dm-uptime">{{ health.uptime|default('--') }}</dd>
+        </div>
+        <div class="dash-metric">
+            <dt>Environment <span class="metric-source">snapshot</span></dt>
+            <dd id="dm-environment">{{ system.environment }}</dd>
+        </div>
+    </dl>
+
+    <section class="dashboard-section" aria-labelledby="dashboard-workspace">
+        <h2 id="dashboard-workspace">Agent workspace</h2>
+        <div class="workspace-links">
+            <a href="agents.html">
+                <strong>Agents</strong>
+                <span>Find integrations and review their capabilities.</span>
+            </a>
+            <a href="dispatch.html">
+                <strong>Dispatch</strong>
+                <span>Prepare and monitor agent jobs.</span>
+            </a>
+            <a href="tools.html">
+                <strong>MCP Tools</strong>
+                <span>Browse tools, resources and prompts.</span>
+            </a>
+            <a href="awareness.html#skills">
+                <strong>Skills</strong>
+                <span>Explore discovered skills, workflows and hooks.</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="dashboard-operations">
+        <h2 id="dashboard-operations">Operations</h2>
+        <div class="dashboard-grid">
+            <section class="card">
+                <h3 class="card-title">Git status
+                    <span id="dm-git-badge" class="status-badge {% if health.git.error %}error{% elif health.git.dirty_files == 0 %}active{% else %}pending{% endif %}">
+                        {{ health.git.status|default('Unavailable') }}
+                    </span>
+                </h3>
+                <dl class="dashboard-details">
+                    <dt>Branch</dt>
+                    <dd><code id="dm-git-branch">{{ health.git.branch or '—' }}</code></dd>
+                    <dt>Commits</dt>
+                    <dd id="dm-git-commits">{{ health.git.commit_count|default('—', true) }}</dd>
+                </dl>
+                <p id="dm-git-last" class="dashboard-note">{{ health.git.last_commit or 'Commit details unavailable.' }}</p>
+            </section>
+
+            <section class="card">
+                <h3 class="card-title">Module coverage</h3>
+                <p class="dashboard-note">Share of modules with each artifact.</p>
+                <div class="coverage-bars">
+                    {% for key, label, pct, color in [
+                        ("api", "API specs", health.modules.api_spec_pct, "var(--success-color)"),
+                        ("test", "Test files", health.modules.test_coverage_pct, "var(--accent-color)"),
+                        ("mcp", "MCP specs", health.modules.mcp_spec_pct, "#a78bfa"),
+                    ] %}
+                    <div class="coverage-row">
+                        <span class="coverage-label">{{ label }}</span>
+                        <div id="dm-{{ key }}-bar" class="coverage-bar" role="progressbar"
+                            aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ label }} coverage">
+                            <div class="coverage-fill" style="width: {{ pct }}%; background: {{ color }};"></div>
+                        </div>
+                        <span id="dm-{{ key }}-pct" class="coverage-pct">{{ pct }}%</span>
                     </div>
+                    {% endfor %}
                 </div>
-                <span id="dm-mcp-pct" class="coverage-pct">{{ health.modules.mcp_spec_pct }}%</span>
-            </div>
-        </div>
-    </div>
+            </section>
 
-    <!-- MCP Server Status -->
-    <div class="card" id="mcp-card">
-        <h2 class="card-title">MCP Server
-            <span id="mcp-badge" class="status-badge">Checking...</span>
-        </h2>
-        <div id="mcp-content">
-            <p style="color: var(--text-secondary);">Probing localhost:8080...</p>
-        </div>
-    </div>
+            <section class="card" id="mcp-card">
+                <h3 class="card-title">MCP catalog <span id="mcp-badge" class="status-badge pending">Discovery</span></h3>
+                <p id="mcp-content" class="dashboard-note">The Tools page lists registered tools, resources and prompts.
+                    Catalog data is separate from MCP transport health.</p>
+                <a class="dashboard-link" href="tools.html">Browse MCP tools</a>
+            </section>
 
-    <!-- PAI Awareness Summary -->
-    <div class="card">
-        <h2 class="card-title">PAI Awareness
-            <a href="awareness.html"
-                style="font-size: 0.75rem; font-weight: 400; color: var(--accent-color); text-decoration: none;">View
-                All</a>
-        </h2>
-        <div id="pai-summary">
-            {% if awareness and awareness.metrics %}
-            <div class="pai-stats">
-                <div class="pai-stat">
-                    <span class="pai-stat-value">{{ awareness.metrics.mission_count|default(0) }}</span>
-                    <span class="pai-stat-label">Missions</span>
+            <section class="card">
+                <h3 class="card-title">PAI awareness
+                    <span class="status-badge pending">Snapshot</span>
+                </h3>
+                <div id="pai-summary">
+                    {% if awareness_metrics %}
+                    <dl class="dashboard-counts">
+                        <div><dt>Missions</dt><dd>{{ awareness_metrics.mission_count|default('—') }}</dd></div>
+                        <div><dt>Projects</dt><dd>{{ awareness_metrics.project_count|default('—') }}</dd></div>
+                        <div><dt>Tasks done</dt><dd>{{ awareness_metrics.completed_tasks|default('—') }}/{{ awareness_metrics.total_tasks|default('—') }}</dd></div>
+                        <div><dt>Completion</dt><dd>{{ awareness_metrics.overall_completion }}%</dd></div>
+                    </dl>
+                    {% else %}
+                    <p class="dashboard-note">No PAI metrics in this snapshot.</p>
+                    {% endif %}
                 </div>
-                <div class="pai-stat">
-                    <span class="pai-stat-value">{{ awareness.metrics.project_count|default(0) }}</span>
-                    <span class="pai-stat-label">Projects</span>
-                </div>
-                <div class="pai-stat">
-                    <span class="pai-stat-value">{{ awareness.metrics.completed_tasks|default(0) }}/{{
-                        awareness.metrics.total_tasks|default(0) }}</span>
-                    <span class="pai-stat-label">Tasks Done</span>
-                </div>
-                <div class="pai-stat">
-                    <span class="pai-stat-value" style="color: var(--accent-color);">{{
-                        awareness.metrics.overall_completion|default(0) }}%</span>
-                    <span class="pai-stat-label">Completion</span>
-                </div>
-            </div>
-            {% else %}
-            <p style="color: var(--text-secondary); font-size: 0.85rem;">PAI data unavailable</p>
-            {% endif %}
-        </div>
-    </div>
+                <a class="dashboard-link" href="awareness.html">View awareness</a>
+            </section>
 
-    <!-- Architecture Layers -->
-    <div class="card">
-        <h2 class="card-title">Architecture</h2>
-        <div class="arch-layers-compact">
-            {% for layer in health.architecture_layers %}
-            <div class="arch-row">
-                <span class="arch-dot" style="background: {{ layer.color }};"></span>
-                <span class="arch-name">{{ layer.name }}</span>
-                <span class="arch-count">{{ layer.modules|length }}</span>
-                <div class="arch-bar">
-                    <div class="arch-bar-fill"
-                        style="width: {% if system.module_count > 0 %}{{ (layer.modules|length / system.module_count * 100)|round }}{% else %}0{% endif %}%; background: {{ layer.color }};">
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+            <section class="card">
+                <h3 class="card-title">Architecture <span class="status-badge pending">Snapshot</span></h3>
+                <ul class="dashboard-layers">
+                    {% for layer in health.architecture_layers %}
+                    <li class="dashboard-layer">
+                        <span class="layer-dot" style="background: {{ layer.color }};" aria-hidden="true"></span>
+                        <span>{{ layer.name }}</span>
+                        <span class="coverage-bar" aria-hidden="true">
+                            <span class="coverage-fill"
+                                style="width: {% if system.module_count > 0 %}{{ (layer.modules|length / system.module_count * 100)|round }}{% else %}0{% endif %}%; background: {{ layer.color }};">
+                            </span>
+                        </span>
+                        <span class="mono">{{ layer.modules|length }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
 
-    <!-- Quick Navigation -->
-    <div class="card">
-        <h2 class="card-title">Quick Actions</h2>
-        <div class="quick-actions">
-            <a href="health.html" class="quick-btn">System Health</a>
-            <a href="modules.html" class="quick-btn">Browse Modules</a>
-            <a href="agents.html" class="quick-btn">AI Agents</a>
-            <a href="scripts.html" class="quick-btn">Run Scripts</a>
-            <a href="docs.html" class="quick-btn">Documentation</a>
-            <a href="config.html" class="quick-btn">Edit Config</a>
-            <button id="refresh-data-btn" class="quick-btn"
-                style="border: none; cursor: pointer; font-family: inherit; font-size: inherit;">Refresh Data</button>
+            <section class="card">
+                <h3 class="card-title">Quick actions</h3>
+                <ul class="dashboard-shortcuts">
+                    <li><a class="dashboard-link" href="health.html">System health</a></li>
+                    <li><a class="dashboard-link" href="pipelines.html">View pipelines</a></li>
+                    <li><a class="dashboard-link" href="telemetry.html">View telemetry</a></li>
+                    <li><a class="dashboard-link" href="modules.html">Browse modules</a></li>
+                    <li><a class="dashboard-link" href="scripts.html">Run scripts</a></li>
+                    <li><a class="dashboard-link" href="docs.html">Read docs</a></li>
+                    <li><a class="dashboard-link" href="config.html">Edit config</a></li>
+                </ul>
+            </section>
         </div>
-    </div>
+    </section>
 </div>
 
-<p id="dash-last-updated"
-    style="text-align: right; font-size: 0.75rem; color: var(--text-secondary); margin-top: 1rem;"></p>
-
-<style>
-    .dashboard-metrics {
-        display: grid;
-        grid-template-columns: repeat(6, 1fr);
-        gap: 1rem;
-        margin-bottom: 2rem;
-    }
-
-    .dash-metric {
-        background: var(--bg-secondary);
-        border: 1px solid var(--border-color);
-        border-radius: 10px;
-        padding: 1rem;
-        text-align: center;
-    }
-
-    .dash-metric-value {
-        display: block;
-        font-size: 1.5rem;
-        font-weight: 700;
-        margin-bottom: 0.25rem;
-    }
-
-    .dash-metric-label {
-        font-size: 0.75rem;
-        color: var(--text-secondary);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .dashboard-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-    }
-
-    .coverage-bars {
-        display: flex;
-        flex-direction: column;
-        gap: 0.6rem;
-    }
-
-    .coverage-row {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-    .coverage-label {
-        width: 70px;
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-    }
-
-    .coverage-bar {
-        flex: 1;
-        height: 6px;
-        background: var(--bg-tertiary);
-        border-radius: 3px;
-        overflow: hidden;
-    }
-
-    .coverage-fill {
-        height: 100%;
-        border-radius: 3px;
-        transition: width 0.5s ease;
-    }
-
-    .coverage-pct {
-        width: 45px;
-        text-align: right;
-        font-size: 0.8rem;
-        font-weight: 600;
-        font-family: 'Fira Code', monospace;
-    }
-
-    .arch-layers-compact {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        margin-top: 0.5rem;
-    }
-
-    .arch-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .arch-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
-    }
-
-    .arch-name {
-        font-size: 0.85rem;
-        width: 85px;
-    }
-
-    .arch-count {
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        width: 25px;
-        text-align: right;
-        font-family: 'Fira Code', monospace;
-    }
-
-    .arch-bar {
-        flex: 1;
-        height: 5px;
-        background: var(--bg-tertiary);
-        border-radius: 3px;
-        overflow: hidden;
-    }
-
-    .arch-bar-fill {
-        height: 100%;
-        border-radius: 3px;
-    }
-
-    .quick-actions {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.5rem;
-    }
-
-    .quick-btn {
-        display: block;
-        text-align: center;
-        padding: 0.6rem;
-        background: var(--bg-tertiary);
-        border-radius: 6px;
-        color: var(--text-secondary);
-        text-decoration: none;
-        font-size: 0.85rem;
-        transition: var(--transition);
-    }
-
-    .quick-btn:hover {
-        background: var(--accent-color);
-        color: white;
-    }
-
-    .connection-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.2rem 0.6rem;
-        border-radius: 12px;
-    }
-
-    .connection-ok {
-        color: var(--success-color);
-    }
-
-    .connection-err {
-        color: var(--error-color, #ef4444);
-    }
-
-    .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: currentColor;
-        display: inline-block;
-    }
-
-    .pai-stats {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.5rem;
-        margin-top: 0.5rem;
-    }
-
-    .pai-stat {
-        text-align: center;
-        padding: 0.4rem;
-        background: var(--bg-tertiary);
-        border-radius: 6px;
-    }
-
-    .pai-stat-value {
-        display: block;
-        font-size: 1.1rem;
-        font-weight: 700;
-        font-family: 'Fira Code', monospace;
-    }
-
-    .pai-stat-label {
-        font-size: 0.7rem;
-        color: var(--text-secondary);
-        text-transform: uppercase;
-    }
-
-    .mcp-stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.5rem;
-        margin-top: 0.5rem;
-    }
-
-    .mcp-stat {
-        text-align: center;
-        padding: 0.4rem;
-        background: var(--bg-tertiary);
-        border-radius: 6px;
-    }
-
-    .mcp-stat-value {
-        display: block;
-        font-size: 1.1rem;
-        font-weight: 700;
-        font-family: 'Fira Code', monospace;
-    }
-
-    .mcp-stat-label {
-        font-size: 0.7rem;
-        color: var(--text-secondary);
-        text-transform: uppercase;
-    }
-
-    .mcp-link {
-        display: block;
-        margin-top: 0.5rem;
-        text-align: center;
-        font-size: 0.8rem;
-        color: var(--accent-color);
-        text-decoration: none;
-    }
-
-    .mcp-link:hover {
-        text-decoration: underline;
-    }
-
-    @media (max-width: 900px) {
-        .dashboard-metrics {
-            grid-template-columns: repeat(3, 1fr);
-        }
-
-        .dashboard-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 600px) {
-        .dashboard-metrics {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-</style>
-
 <script>
-    (function () {
-        let failCount = 0;
+    (async function loadDashboardHealth() {
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
 
-        function updateBar(barId, pctId, value) {
-            const bar = document.getElementById(barId);
-            const pct = document.getElementById(pctId);
-            if (bar) {
-                const fill = bar.querySelector('.coverage-fill');
-                if (fill) fill.style.width = value + '%';
-                bar.setAttribute('aria-valuenow', value);
-            }
-            if (pct) pct.textContent = value + '%';
-        }
+        const byId = id => document.getElementById(id);
+        const text = (id, value) => { byId(id).textContent = value; };
+        const badge = (id, value, state) => {
+            text(id, value);
+            byId(id).className = `status-badge ${state}`;
+        };
 
-        function setConnection(ok) {
-            const el = document.getElementById('dash-connection');
-            const txt = document.getElementById('dash-connection-text');
-            if (el) el.className = 'connection-status ' + (ok ? 'connection-ok' : 'connection-err');
-            if (txt) txt.textContent = ok ? 'Connected' : 'Connection lost';
-        }
-
-        async function refreshDashboard(data = null) {
+        async function readHealth(retry = true) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 6000);
+            let retryable = false;
             try {
-                if (!data) {
-                    const resp = await fetch('/api/health');
-                    data = await resp.json();
+                const response = await fetch('/api/health', {
+                    cache: 'no-store',
+                    mode: 'same-origin',
+                    redirect: 'error',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    retryable = response.status >= 500;
+                    throw new Error(`HTTP ${response.status}`);
                 }
-                failCount = 0;
-                setConnection(true);
-
-                // Update metrics
-                const statusEl = document.getElementById('dm-status');
-                if (statusEl) { statusEl.textContent = data.status_text; statusEl.className = 'dash-metric-value status-' + data.status_class; }
-
-                const modulesEl = document.getElementById('dm-modules');
-                if (modulesEl && data.modules) modulesEl.textContent = data.modules.total;
-
-                const uptimeEl = document.getElementById('dm-uptime');
-                if (uptimeEl) uptimeEl.textContent = data.uptime;
-
-                // Git
-                const branchEl = document.getElementById('dm-git-branch');
-                if (branchEl && data.git) branchEl.textContent = data.git.branch;
-                const commitsEl = document.getElementById('dm-git-commits');
-                if (commitsEl && data.git) commitsEl.textContent = data.git.commit_count;
-                const gitBadge = document.getElementById('dm-git-badge');
-                if (gitBadge && data.git) {
-                    gitBadge.textContent = data.git.status;
-                    gitBadge.className = 'status-badge ' + (data.git.dirty_files === 0 ? 'active' : 'running');
+                return await response.json();
+            } catch (error) {
+                if (!retry || !(retryable || controller.signal.aborted || error instanceof TypeError)) {
+                    if (controller.signal.aborted) throw new Error('Request timed out');
+                    if (error instanceof TypeError) throw new Error('Network request failed');
+                    if (error instanceof SyntaxError) throw new Error('Invalid JSON response');
+                    throw error;
                 }
-                const gitLast = document.getElementById('dm-git-last');
-                if (gitLast && data.git) gitLast.textContent = data.git.last_commit;
-
-                // Coverage
-                if (data.modules) {
-                    updateBar('dm-api-bar', 'dm-api-pct', data.modules.api_spec_pct);
-                    updateBar('dm-test-bar', 'dm-test-pct', data.modules.test_coverage_pct);
-                    updateBar('dm-mcp-bar', 'dm-mcp-pct', data.modules.mcp_spec_pct);
-                }
-
-                // Timestamp
-                const ts = document.getElementById('dash-last-updated');
-                if (ts) ts.textContent = 'Last updated: ' + new Date().toLocaleTimeString();
-
-            } catch (e) {
-                failCount++;
-                if (failCount >= 2) setConnection(false);
+            } finally {
+                clearTimeout(timer);
             }
+            await new Promise(resolve => setTimeout(resolve, 400));
+            return readHealth(false);
         }
 
-        async function probeMCP() {
-            const badge = document.getElementById('mcp-badge');
-            const content = document.getElementById('mcp-content');
-            try {
-                const resp = await fetch('http://localhost:8080/health', { signal: AbortSignal.timeout(3000) });
-                const data = await resp.json();
-                if (data.status === 'ok') {
-                    badge.textContent = 'Online';
-                    badge.className = 'status-badge active';
-                    content.innerHTML =
-                        '<div class="mcp-stats">' +
-                        '<div class="mcp-stat"><span class="mcp-stat-value">' + escapeHtml(data.tool_count) + '</span><span class="mcp-stat-label">Tools</span></div>' +
-                        '<div class="mcp-stat"><span class="mcp-stat-value">' + escapeHtml(data.resource_count) + '</span><span class="mcp-stat-label">Resources</span></div>' +
-                        '<div class="mcp-stat"><span class="mcp-stat-value">' + escapeHtml(data.prompt_count) + '</span><span class="mcp-stat-label">Prompts</span></div>' +
-                        '</div>' +
-                        '<a href="http://localhost:8080/" target="_blank" class="mcp-link">Open MCP Dashboard &rarr;</a>';
-                } else {
-                    badge.textContent = 'Error';
-                    badge.className = 'status-badge running';
-                    content.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Server returned non-ok status</p>';
-                }
-            } catch (e) {
-                badge.textContent = 'Offline';
-                badge.className = 'status-badge';
-                content.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">MCP server not running on port 8080</p>' +
-                    '<p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem;"><code>uv run python scripts/model_context_protocol/run_mcp_server.py --transport http --port 8080</code></p>';
+        function updateBar(key, value) {
+            const bar = byId(`dm-${key}-bar`);
+            bar.querySelector('.coverage-fill').style.width = `${value}%`;
+            bar.setAttribute('aria-valuenow', value);
+            text(`dm-${key}-pct`, `${value}%`);
+        }
+
+        function renderHealth(data) {
+            const { git, modules, uptime, status_text, status_class } = data ?? {};
+            if (!git || !modules || typeof uptime !== 'string' || typeof status_text !== 'string' ||
+                ![modules.total, modules.api_spec_pct, modules.test_coverage_pct, modules.mcp_spec_pct].every(Number.isFinite)) {
+                throw new Error('Health response is incomplete');
             }
+            text('dm-status', status_text);
+            byId('dm-status').className = ['ok', 'warn', 'err'].includes(status_class) ? `status-${status_class}` : '';
+            text('dm-modules', modules.total);
+            text('dm-uptime', uptime);
+            text('dm-git-branch', git.branch || '—');
+            text('dm-git-commits', git.commit_count || '—');
+            text('dm-git-last', git.last_commit || 'Commit details unavailable.');
+            badge('dm-git-badge', git.status || 'Unavailable',
+                git.error ? 'error' : git.dirty_files === 0 ? 'active' : 'pending');
+            updateBar('api', modules.api_spec_pct);
+            updateBar('test', modules.test_coverage_pct);
+            updateBar('mcp', modules.mcp_spec_pct);
         }
 
-        function initWebSocket() {
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const ws = new WebSocket(wsProtocol + '//' + window.location.hostname + ':8890');
-
-            ws.onopen = function () {
-                setConnection(true);
-                failCount = 0;
-            };
-
-            ws.onmessage = function (event) {
-                try {
-                    const payload = JSON.parse(event.data);
-                    if (payload.type === 'update' && payload.health) {
-                        refreshDashboard(payload.health);
-                    }
-                } catch (e) {
-                    console.error("WS format error:", e);
-                }
-            };
-
-            ws.onclose = function () {
-                setConnection(false);
-                setTimeout(initWebSocket, 5000);
-            };
+        function setConnection(label, state, detail) {
+            byId('dash-connection').className = `connection-status ${state}`;
+            text('dash-connection-text', label);
+            text('dash-last-updated', detail);
         }
 
-        // Initial load + WebSocket setup
-        refreshDashboard();
-        probeMCP();
-        initWebSocket();
-        setInterval(probeMCP, 30000);
+        setConnection('Checking Admin API', '', 'Showing the generated snapshot while health loads.');
+        try {
+            renderHealth(await readHealth());
+        } catch (error) {
+            setConnection('Generated snapshot', 'connection-warn', `Live health unavailable (${error.message}).`);
+            return;
+        }
+        setConnection('Live HTTP health', 'connection-ok', `Last updated: ${new Date().toLocaleTimeString()}.`);
     })();
 </script>
 {% endblock %}

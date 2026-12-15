@@ -1,73 +1,115 @@
-"""
-Unit tests for DataProvider.get_mcp_tools() — Zero-Mock compliant.
+"""Regression tests for the manifest catalogue and its HTTP failure boundary."""
 
-Tests the MCP tools/resources/prompts aggregation method directly.
-Server-level endpoint tests for /api/tools are in test_server.py.
-"""
+import json
+from contextlib import closing
+from http.client import HTTPConnection
+from http.server import HTTPServer
+from threading import Thread
+from typing import cast
 
 import pytest
 
+from codomyrmex.agents.pai.mcp_bridge import RESOURCE_DEFINITIONS
 from codomyrmex.website.data_provider import DataProvider
+from codomyrmex.website.server import WebsiteServer
+
+
+@pytest.fixture(scope="module")
+def catalogue(tmp_path_factory):
+    return DataProvider(
+        tmp_path_factory.mktemp("mcp-catalogue"), start_push=False
+    ).get_mcp_tools()
 
 
 @pytest.mark.unit
-class TestGetMcpTools:
-    """Tests for get_mcp_tools() — MCP bridge tool catalogue."""
+def test_catalogue_has_tools_resources_and_prompts(catalogue):
+    assert isinstance(catalogue, dict)
+    assert "error" not in catalogue
+    for key in ("tools", "resources", "prompts"):
+        assert isinstance(catalogue[key], list), key
 
-    def test_returns_dict(self, tmp_path):
-        """get_mcp_tools() returns a dict."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        assert isinstance(result, dict)
+    assert catalogue["tools"]
+    required_fields = {"name", "description", "category", "is_destructive"}
+    for tool in catalogue["tools"]:
+        assert required_fields <= tool.keys(), tool
+        assert isinstance(tool["is_destructive"], bool), tool
 
-    def test_has_tools_resources_prompts_keys(self, tmp_path):
-        """Result contains 'tools', 'resources', and 'prompts' keys."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        for key in ("tools", "resources", "prompts"):
-            assert key in result, f"Missing key: {key}"
 
-    def test_tools_is_list(self, tmp_path):
-        """'tools' value is a list."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        assert isinstance(result["tools"], list)
+@pytest.mark.unit
+def test_catalogue_uses_exact_manifest_names_for_trust(catalogue):
+    tools = {tool["name"]: tool for tool in catalogue["tools"]}
 
-    def test_resources_is_list(self, tmp_path):
-        """'resources' value is a list."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        assert isinstance(result["resources"], list)
+    # Similar names do not inherit the trust classification of known tools.
+    assert tools["codomyrmex.list_modules"]["is_destructive"] is False
+    assert tools["codomyrmex.list_module_functions"]["is_destructive"] is True
+    # Neither a read-looking name nor the lack of a mutating prefix is enough.
+    assert tools["codomyrmex.analyze_python"]["is_destructive"] is True
+    assert tools["codomyrmex.call_module_function"]["is_destructive"] is True
+    assert tools["codomyrmex.deserialize_data"]["is_destructive"] is True
+    assert tools["codomyrmex.deserialize_data"]["category"] == "serialization"
+    assert tools["codomyrmex.deserialize_data"]["description"]
+    assert any(
+        resource["uri"] == "codomyrmex://modules" for resource in catalogue["resources"]
+    )
+    assert any(
+        prompt["name"] == "codomyrmex.analyze_module" for prompt in catalogue["prompts"]
+    )
 
-    def test_prompts_is_list(self, tmp_path):
-        """'prompts' value is a list."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        assert isinstance(result["prompts"], list)
 
-    def test_each_tool_has_required_fields(self, tmp_path):
-        """Each tool dict has 'name', 'description', 'category', 'is_destructive'."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        for tool in result["tools"]:
-            assert "name" in tool, f"Tool missing 'name': {tool}"
-            assert "description" in tool, f"Tool missing 'description': {tool}"
-            assert "category" in tool, f"Tool missing 'category': {tool}"
-            assert "is_destructive" in tool, f"Tool missing 'is_destructive': {tool}"
+@pytest.mark.unit
+def test_catalogue_discovery_failure_is_sanitized_and_recoverable(tmp_path):
+    provider = DataProvider(tmp_path, start_push=False)
 
-    def test_is_destructive_is_bool(self, tmp_path):
-        """Each tool's 'is_destructive' field is a boolean."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        for tool in result["tools"]:
-            assert isinstance(tool["is_destructive"], bool), (
-                f"is_destructive not bool for tool {tool.get('name')}: {type(tool['is_destructive'])}"
-            )
+    class CatalogueServer(WebsiteServer):
+        root_dir = tmp_path
+        data_provider = provider
 
-    def test_graceful_fallback_on_import_failure(self, tmp_path):
-        """Returns empty lists (not raises) when MCP bridge is unavailable."""
-        provider = DataProvider(tmp_path)
-        result = provider.get_mcp_tools()
-        # Either succeeds with populated lists OR returns fallback with empty lists
-        # Either way, 'tools' key must exist and be a list (zero-mock: no patching)
-        assert isinstance(result.get("tools", []), list)
+    with HTTPServer(("127.0.0.1", 0), CatalogueServer) as server:
+
+        def get_tools():
+            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=30)
+            with closing(connection) as conn:
+                conn.request("GET", "/api/tools")
+                response = conn.getresponse()
+                return response.status, json.load(response)
+
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        try:
+            status, initial = get_tools()
+            assert status == 200
+            assert initial["tools"]
+
+            # Append only one entry to the real manifest metadata and remove it
+            # regardless of either consumer's behavior.
+            resource = cast("tuple[str, str, str, str]", ("invalid-resource",))
+            RESOURCE_DEFINITIONS.append(resource)
+            try:
+                provider_unavailable = provider.get_mcp_tools()
+                status, http_unavailable = get_tools()
+            finally:
+                RESOURCE_DEFINITIONS.remove(resource)
+
+            assert isinstance(provider_unavailable, dict)
+            error = provider_unavailable["error"]
+            assert isinstance(error, str) and error.strip()
+            assert provider_unavailable == {
+                "tools": [],
+                "resources": [],
+                "prompts": [],
+                "error": error,
+            }
+            assert "IndexError" not in error
+            assert "tuple index out of range" not in error
+            assert resource[0] not in error
+            assert status == 503
+            assert http_unavailable == provider_unavailable
+
+            status, recovered = get_tools()
+            assert status == 200
+            assert "error" not in recovered
+            assert recovered == initial
+            assert provider.get_mcp_tools() == recovered
+        finally:
+            server.shutdown()
+            thread.join()

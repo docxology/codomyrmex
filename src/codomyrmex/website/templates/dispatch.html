@@ -4,26 +4,40 @@
 
 {% block content %}
 <h1>Agent Dispatch Orchestrator</h1>
+<nav class="dispatch-row" aria-label="Dispatch navigation"
+    style="justify-content: flex-start; padding: 0; margin-bottom: 1.5rem;">
+    <a class="btn btn-secondary" href="agents.html">Browse Agent Integrations</a>
+    <a class="btn btn-secondary" href="awareness.html#skills">Browse PAI Skills &amp; Hooks</a>
+    <a class="btn btn-secondary" href="health.html">Dashboard Health</a>
+</nav>
 
-<div class="panel">
+<div class="panel card">
     <h2>Dispatch Configuration</h2>
+    <p class="dispatch-help">
+        Runs use the configured providers on the Admin server. Review the goal, checklist and provider choices before
+        starting; the inventory does not verify provider readiness.
+    </p>
+    <noscript><p>Enable JavaScript and open this page through the Admin server to run dispatch.</p></noscript>
     <div style="margin-bottom: 1rem;">
-        <label for="dispatch-prompt" style="display:block; margin-bottom: 0.5rem;">Seed Prompt / Goal:</label>
-        <textarea id="dispatch-prompt" rows="3"
+        <label for="dispatch-prompt" style="display:block; margin-bottom: 0.5rem;">Seed Prompt / Goal</label>
+        <textarea id="dispatch-prompt" rows="3" aria-describedby="dispatch-todo-help"
             style="width: 100%; padding: 0.5rem; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; font-family: inherit;">Work through the remaining items in the TO-DO list.</textarea>
     </div>
     <div style="margin-bottom: 1rem;">
-        <label for="dispatch-todo" style="display:block; margin-bottom: 0.5rem;">TO-DO Path (Optional file for
-            scaffolding):</label>
-        <input type="text" id="dispatch-todo" value="TO-DO.md"
+        <label for="dispatch-todo" style="display:block; margin-bottom: 0.5rem;">TO-DO Path (optional)</label>
+        <input type="text" id="dispatch-todo" value="TO-DO.md" aria-describedby="dispatch-todo-help"
             style="width: 100%; padding: 0.5rem; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px;">
+        <p id="dispatch-todo-help" class="dispatch-help">
+            A TO-DO path is read on the server and selects a generated checklist prompt.
+            Clear the path to use your seed prompt instead.
+        </p>
     </div>
 
-    <div style="margin-bottom: 1rem;">
-        <label style="display:block; margin-bottom: 0.5rem;">Orchestration Setup:</label>
-        <div style="display: flex; gap: 1rem; flex-wrap: wrap;" id="dispatch-agents">
+    <fieldset style="border: 0; min-width: 0; margin-bottom: 1rem;">
+        <legend style="margin-bottom: 0.5rem;">Orchestration Setup</legend>
+        <div id="dispatch-agents">
             <div class="agent-config" data-identity="architect"
-                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); flex: 1;">
+                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); min-width: 0;">
                 <strong>Architect</strong><br>
                 <div style="margin-top: 0.5rem;">
                     <label for="architect-provider" style="font-size: 0.85em; color: var(--text-secondary);">Provider:</label>
@@ -41,7 +55,7 @@
                 </div>
             </div>
             <div class="agent-config" data-identity="developer"
-                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); flex: 1;">
+                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); min-width: 0;">
                 <strong>Developer</strong><br>
                 <div style="margin-top: 0.5rem;">
                     <label for="developer-provider" style="font-size: 0.85em; color: var(--text-secondary);">Provider:</label>
@@ -59,7 +73,7 @@
                 </div>
             </div>
             <div class="agent-config" data-identity="reviewer"
-                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); flex: 1;">
+                style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); min-width: 0;">
                 <strong>Reviewer</strong><br>
                 <div style="margin-top: 0.5rem;">
                     <label for="reviewer-provider" style="font-size: 0.85em; color: var(--text-secondary);">Provider:</label>
@@ -77,138 +91,273 @@
                 </div>
             </div>
         </div>
-    </div>
+    </fieldset>
 
-    <div style="display: flex; gap: 1rem;">
-        <button id="dispatch-start-btn" class="btn btn-primary">Start Dispatch Run</button>
-        <button id="dispatch-stop-btn" class="btn btn-danger" disabled>Stop Run</button>
+    <div class="dispatch-row">
+        <button type="button" id="dispatch-start-btn" class="btn btn-primary" disabled>Start Dispatch Run</button>
+        <button type="button" id="dispatch-stop-btn" class="btn btn-danger" disabled>Stop Run</button>
+        <div id="dispatch-check-control" hidden>
+            <button type="button" id="dispatch-check-btn" class="btn btn-secondary">Check Run Status</button>
+        </div>
+    </div>
+    <p id="dispatch-action-message" class="dispatch-help" role="status"></p>
+    <p id="dispatch-error" role="alert"></p>
+</div>
+
+<div class="panel card" style="margin-top: 1.5rem;">
+    <div class="dispatch-row" style="justify-content: space-between; margin-bottom: 0.75rem;">
+        <h2 id="dispatch-transcript-title" style="margin: 0;">Live Transcript</h2>
+        <span id="dispatch-status" class="status status-badge pending" role="status">Status not checked</span>
+    </div>
+    <p id="dispatch-status-message" class="dispatch-help" role="status"></p>
+    <div id="dispatch-transcript" role="region" aria-labelledby="dispatch-transcript-title" tabindex="0">
+        <p class="dispatch-placeholder">Run output will appear here when available.</p>
     </div>
 </div>
 
-<div class="panel" style="margin-top: 2rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <h2>Live Transcript</h2>
-        <span id="dispatch-status" class="status warning">Inactive</span>
-    </div>
-    <div id="dispatch-transcript"
-        style="background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; min-height: 400px; max-height: 600px; overflow-y: auto; font-family: 'Fira Code', monospace; font-size: 0.9em; white-space: pre-wrap;">
-        <div style="color: var(--text-secondary); text-align: center; margin-top: 2rem;">No active dispatch run. Please
-            start a run above.</div>
-    </div>
-</div>
+<style>
+    .dispatch-row,
+    .dispatch-turn-header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .dispatch-help,
+    .dispatch-placeholder {
+        margin-top: 0.5rem;
+        color: var(--text-secondary);
+    }
+
+    #dispatch-agents {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+        gap: 1rem;
+    }
+
+    #dispatch-error,
+    #dispatch-status-message {
+        overflow-wrap: anywhere;
+    }
+
+    #dispatch-error {
+        color: var(--error-color);
+    }
+
+    #dispatch-error:not(:empty),
+    #dispatch-status-message:not(:empty) {
+        margin: 0.75rem 0;
+    }
+
+    #dispatch-transcript {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 1rem;
+        min-height: 12rem;
+        max-height: 37.5rem;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.9em;
+    }
+
+    .dispatch-turn {
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .dispatch-turn-header {
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+</style>
 
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const startBtn = document.getElementById('dispatch-start-btn');
-        const stopBtn = document.getElementById('dispatch-stop-btn');
-        const promptInput = document.getElementById('dispatch-prompt');
-        const todoInput = document.getElementById('dispatch-todo');
-        const statusBadge = document.getElementById('dispatch-status');
-        const transcriptDiv = document.getElementById('dispatch-transcript');
-        let pollInterval = null;
+    (() => {
+        const form = document.getElementById('dispatch-agents');
+        const start = document.getElementById('dispatch-start-btn');
+        const stop = document.getElementById('dispatch-stop-btn');
+        const check = document.getElementById('dispatch-check-btn');
+        const prompt = document.getElementById('dispatch-prompt');
+        const todo = document.getElementById('dispatch-todo');
+        const status = document.getElementById('dispatch-status');
+        const statusMessage = document.getElementById('dispatch-status-message');
+        const actionMessage = document.getElementById('dispatch-action-message');
+        const actionError = document.getElementById('dispatch-error');
+        const transcript = document.getElementById('dispatch-transcript');
+        const endpoint = '/api/agent/dispatch';
+        let active = null;
+        let changing = false;
+        let followRun = false;
+        let timer;
+        let statusRequest;
+        let transcriptRun;
+        let turnCount = 0;
 
-        function updateTranscript(turns) {
-            if (!turns || turns.length === 0) return;
-            let html = '';
-            turns.forEach(turn => {
-                const color = turn.provider === 'antigravity' ? 'var(--accent-color)' : (turn.provider === 'claude_code' ? '#d97757' : '#3c82f6');
-                html += `<div style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
-                    <div style="margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
-                        <strong style="color: ${escapeHtml(color)};"><span aria-hidden="true">■</span> ${escapeHtml(turn.speaker)}</strong>
-                        <small style="color: var(--text-secondary);">${escapeHtml(turn.provider)} | ${escapeHtml(turn.elapsed_seconds)}s | ~${escapeHtml(turn.token_estimate)} tokens</small>
-                    </div>
-                    <div>${escapeHtml(turn.content)}</div>
-                </div>`;
-            });
-            transcriptDiv.innerHTML = html;
-            transcriptDiv.scrollTop = transcriptDiv.scrollHeight;
+        function setText(element, message) {
+            if (element.textContent !== message) element.textContent = message;
         }
 
-        async function pollStatus() {
-            try {
-                const res = await fetch('/api/agent/dispatch/status');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.active) {
-                        statusBadge.className = 'status success';
-                        statusBadge.textContent = 'Running';
-                        startBtn.disabled = true;
-                        stopBtn.disabled = false;
-                    } else {
-                        statusBadge.className = 'status warning';
-                        statusBadge.textContent = 'Completed / Inactive';
-                        startBtn.disabled = false;
-                        stopBtn.disabled = true;
-                        if (pollInterval) {
-                            clearInterval(pollInterval);
-                            pollInterval = null;
-                        }
-                    }
-                    if (data.turns && data.turns.length > 0) {
-                        updateTranscript(data.turns);
-                    }
-                }
-            } catch (e) {
-                console.error("Polling error", e);
+        function showStatus(label, tone, message = '') {
+            status.className = `status status-badge ${tone}`;
+            setText(status, label);
+            setText(statusMessage, message);
+        }
+
+        function updateButtons() {
+            start.disabled = changing || active !== false;
+            stop.disabled = changing || !followRun;
+            check.disabled = changing;
+        }
+
+        function resetTranscript(message) {
+            const placeholder = document.createElement('p');
+            placeholder.className = 'dispatch-placeholder';
+            placeholder.textContent = message;
+            transcript.replaceChildren(placeholder);
+            turnCount = 0;
+        }
+
+        function updateTranscript({ summary, turns, active }) {
+            if (!summary) return; // A stop clears server-side state; keep output already received.
+            const key = `${summary.channel_id}:${summary.started_at}`;
+            if (key !== transcriptRun) {
+                transcriptRun = key;
+                resetTranscript('Waiting for the first agent turn…');
             }
+            if (!turns.length) {
+                if (!active) setText(transcript.firstElementChild, 'No agent turns were reported.');
+                return;
+            }
+            if (turns.length <= turnCount) return;
+
+            const atBottom = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 24;
+            const fragment = document.createDocumentFragment();
+            for (let i = turnCount; i < turns.length; i++) {
+                const turn = turns[i];
+                const entry = document.createElement('article');
+                entry.className = 'dispatch-turn';
+                const header = document.createElement('div');
+                header.className = 'dispatch-turn-header';
+                const name = document.createElement('strong');
+                name.style.color = 'var(--accent-color)';
+                name.textContent = turn.speaker;
+                const metadata = document.createElement('small');
+                metadata.textContent = `${turn.provider} · ${turn.elapsed_seconds}s · ~${turn.token_estimate} tokens`;
+                header.append(name, metadata);
+                const content = document.createElement('div');
+                content.style.whiteSpace = 'pre-wrap';
+                content.textContent = turn.content;
+                entry.append(header, content);
+                fragment.appendChild(entry);
+            }
+            if (turnCount === 0) transcript.replaceChildren(fragment);
+            else transcript.appendChild(fragment);
+            turnCount = turns.length;
+            if (atBottom) transcript.scrollTop = transcript.scrollHeight;
         }
 
-        startBtn.addEventListener('click', async () => {
-            startBtn.disabled = true;
-            statusBadge.className = 'status warning';
-            statusBadge.textContent = 'Starting...';
-            transcriptDiv.innerHTML = '<div style="color: var(--text-secondary); text-align: center; margin-top: 2rem;">Initializing Agents...</div>';
+        async function requestJson(url, options) {
+            const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000), ...options });
+            const data = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+            if (!response.ok) {
+                throw new Error(data?.error ? `${data.error} (HTTP ${response.status})` : `HTTP ${response.status}`);
+            }
+            if (data?.error) throw new Error(data.error);
+            if (!data) throw new Error('The Admin server did not return dispatch JSON');
+            return data;
+        }
 
-            const agentConfigs = Array.from(document.querySelectorAll('.agent-config')).map(el => {
-                return {
-                    identity: el.dataset.identity,
-                    provider: el.querySelector('.agent-provider').value,
-                    persona: el.querySelector('.agent-persona').value
-                };
-            });
-
+        async function checkStatus() {
+            if (changing || statusRequest) return;
+            clearTimeout(timer);
+            const request = requestJson(`${endpoint}/status`);
+            statusRequest = request;
             try {
-                const res = await fetch('/api/agent/dispatch', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        prompt: promptInput.value,
-                        todo: todoInput.value,
-                        agents: agentConfigs
-                    })
-                });
-
-                if (res.ok) {
-                    if (!pollInterval) {
-                        pollInterval = setInterval(pollStatus, 2000);
-                    }
+                const data = await request;
+                if (statusRequest !== request) return;
+                if (typeof data.active !== 'boolean' || !Array.isArray(data.turns)) {
+                    throw new Error('The response did not report run state and turns');
+                }
+                active = data.active;
+                followRun = active;
+                updateTranscript(data);
+                if (active) {
+                    showStatus('Running', 'active');
+                } else if (data.summary?.status === 'completed') {
+                    showStatus('Completed', 'defined', 'Review the transcript for provider errors and results.');
+                } else if (data.summary) {
+                    showStatus('Ended', 'error', 'The server did not report completion. Review the transcript and Admin server logs.');
                 } else {
-                    const data = await res.json();
-                    statusBadge.className = 'status error';
-                    statusBadge.textContent = 'Error';
-                    alert(data.error || "Failed to start");
-                    startBtn.disabled = false;
+                    showStatus('No active run', 'pending');
                 }
-            } catch (e) {
-                statusBadge.className = 'status error';
-                statusBadge.textContent = 'Error';
-                alert(e.message);
-                startBtn.disabled = false;
+            } catch (error) {
+                if (statusRequest !== request) return;
+                active = null;
+                showStatus('Status unavailable', 'error',
+                    `Could not read run status: ${error.message}. Open Dispatch through the local Admin server, then choose Check Run Status.`);
+            } finally {
+                if (statusRequest === request) {
+                    statusRequest = null;
+                    updateButtons();
+                    if (followRun) timer = setTimeout(checkStatus, 2000);
+                }
             }
-        });
+        }
 
-        stopBtn.addEventListener('click', async () => {
-            stopBtn.disabled = true;
-            statusBadge.textContent = 'Stopping...';
+        async function sendAction(starting, body) {
+            changing = true;
+            clearTimeout(timer);
+            statusRequest = null; // Ignore a read that began before this action.
+            updateButtons();
+            actionError.textContent = '';
+            actionMessage.textContent = starting ? 'Requesting dispatch…' : 'Sending stop request…';
             try {
-                await fetch('/api/agent/dispatch/stop', { method: 'POST' });
-            } catch (e) {
-                console.error(e);
+                const data = await requestJson(starting ? endpoint : `${endpoint}/stop`, body
+                    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+                    : { method: 'POST' });
+                if (data.success !== true) throw new Error('The server did not confirm the request');
+                followRun = starting;
+                if (starting) {
+                    transcriptRun = null;
+                    resetTranscript('Waiting for the first agent turn…');
+                    actionMessage.textContent = `Dispatch accepted for ${data.channel}.`;
+                } else {
+                    actionMessage.textContent = 'Stop signal sent. The current turn may still finish.';
+                }
+            } catch (error) {
+                const next = starting
+                    ? 'Check run status before retrying. For setup errors, verify the selected providers and the TO-DO path on the server.'
+                    : 'Check run status before trying to stop again.';
+                actionMessage.textContent = '';
+                actionError.textContent = `Could not ${starting ? 'start' : 'stop'} dispatch: ${error.message}. ${next}`;
+            } finally {
+                changing = false;
+                checkStatus();
             }
-        });
+        }
 
-        // Initial poll to catch an already-running dispatch
-        pollStatus();
-    });
+        if (window.location.protocol === 'file:') {
+            showStatus('Static page', 'pending', 'Open this page through the local Admin server to run dispatch.');
+            return;
+        }
+
+        start.addEventListener('click', () => {
+            const agents = Array.from(form.querySelectorAll('.agent-config'), card => ({
+                identity: card.dataset.identity,
+                provider: card.querySelector('.agent-provider').value,
+                persona: card.querySelector('.agent-persona').value
+            }));
+            sendAction(true, { prompt: prompt.value, todo: todo.value, agents });
+        });
+        stop.addEventListener('click', () => sendAction(false));
+        check.addEventListener('click', checkStatus);
+        document.getElementById('dispatch-check-control').hidden = false;
+        showStatus('Checking status…', 'pending');
+        checkStatus();
+    })();
 </script>
 {% endblock %}

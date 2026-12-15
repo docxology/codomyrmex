@@ -9,8 +9,13 @@ Zero-mock policy: All tests use real objects, tmp_path, and real subprocesses.
 """
 
 import os
+import shlex
 import subprocess
 import sys
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -22,6 +27,38 @@ def _import_website():
     from codomyrmex.documentation import documentation_website
 
     return documentation_website
+
+
+@contextmanager
+def _preview_server(
+    status=200, *, content_type="text/html", body=b"<html>Docs</html>", cold=False
+):
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            requests.append(self.path)
+            self.send_response(503 if cold and len(requests) == 1 else status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            if status == 302:
+                port = self.server.server_address[1]
+                self.send_header("Location", f"http://localhost:{port}/elsewhere")
+            self.end_headers()
+            if body:
+                self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+        thread.start()
+        try:
+            yield server.server_port, requests
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 # ---------------------------------------------------------------------------
@@ -48,9 +85,11 @@ class TestModuleConstants:
 
     def test_effective_docs_url_contains_host_and_port(self):
         mod = _import_website()
-        expected_host = os.getenv("DOCS_HOST", "localhost")
-        assert expected_host in mod.EFFECTIVE_DOCS_URL
-        assert str(mod.DEFAULT_DOCS_PORT) in mod.EFFECTIVE_DOCS_URL
+        host = os.getenv("DOCS_HOST", "localhost").strip("[]")
+        expected_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+        url = urlsplit(mod.EFFECTIVE_DOCS_URL)
+        assert url.hostname == expected_host.lower()
+        assert url.port == mod.DEFAULT_DOCS_PORT
 
     def test_effective_docs_url_contains_base_path(self):
         mod = _import_website()
@@ -565,8 +604,7 @@ class TestPrintAssessmentChecklist:
 
 
 # ---------------------------------------------------------------------------
-# start_dev_server / build_static_site / serve_static_site — shallow tests
-# (These call real subprocesses; we only test return types and error handling)
+# Server launch and build
 # ---------------------------------------------------------------------------
 
 
@@ -616,13 +654,20 @@ class TestServeStaticSite:
 
         assert callable(serve_static_site)
 
-    def test_missing_build_dir_returns_false(self):
-        """If the build dir doesn't exist, serve_static_site should return False."""
+    def test_missing_build_dir_returns_false(self, tmp_path):
+        """The server must not start without a build in the requested checkout."""
+        assert _import_website().serve_static_site("npm", docs_root=tmp_path) is False
+
+    def test_nonzero_child_exit_reports_failure(self, tmp_path):
         mod = _import_website()
-        build_dir = os.path.join(mod.DOCUSAURUS_ROOT_DIR, "build")
-        if not os.path.exists(build_dir):
-            result = mod.serve_static_site("npm")
-            assert result is False
+        assert (
+            mod._run_docs_server(
+                [sys.executable, "-c", "raise SystemExit(7)"],
+                tmp_path,
+                open_browser=False,
+            )
+            is False
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -634,10 +679,42 @@ class TestServeStaticSite:
 class TestAssessSite:
     """Tests for assess_site function."""
 
-    def test_is_callable(self):
-        from codomyrmex.documentation.documentation_website import assess_site
+    @pytest.mark.parametrize(
+        ("status", "content_type", "body"),
+        [
+            (503, "text/html", b"<html>Not ready</html>"),
+            (200, "application/json", b"{}"),
+            (200, "text/html", b""),
+            (302, "text/html", b"<html>Redirect</html>"),
+        ],
+        ids=["unavailable", "not-html", "empty-page", "redirect"],
+    )
+    def test_unready_responses_do_not_pass(self, status, content_type, body):
+        mod = _import_website()
+        with _preview_server(status, content_type=content_type, body=body) as (
+            port,
+            requests,
+        ):
+            target = mod._local_docs_target(
+                f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+            )
+            assert target is not None
+            assert not mod._wait_for_docs_page(target, timeout=0.3)
+        assert set(requests) == {mod.DOCUSAURUS_BASE_PATH}
 
-        assert callable(assess_site)
+    def test_exited_child_is_not_ready_even_if_page_responds(self):
+        mod = _import_website()
+        with (
+            _preview_server() as (port, requests),
+            subprocess.Popen([sys.executable, "-c", "raise SystemExit(7)"]) as child,
+        ):
+            assert child.wait(timeout=5) == 7
+            target = mod._local_docs_target(
+                f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+            )
+            assert target is not None
+            assert not mod._wait_for_docs_page(target, child, timeout=0.3)
+        assert not requests
 
 
 # ---------------------------------------------------------------------------
@@ -668,21 +745,48 @@ class TestMainArgparse:
         finally:
             sys.argv = original_argv
 
-    def test_main_assess_action(self, capsys):
-        """main() with 'assess' prints checklist."""
-        from codomyrmex.documentation.documentation_website import main
-
-        original_argv = sys.argv
-        try:
-            sys.argv = ["documentation_website.py", "assess"]
-            main()
-        except SystemExit:
-            pass
-        finally:
-            sys.argv = original_argv
-
-        out = capsys.readouterr().out
-        assert "Assessment Checklist" in out
+    @pytest.mark.parametrize("open_browser", [False, True], ids=["offline", "opt-in"])
+    def test_main_assess_action(self, tmp_path, open_browser):
+        """Only an explicit choice contacts the preview and dispatches its URL."""
+        mod = _import_website()
+        navigation = tmp_path / "navigation.txt"
+        browser = tmp_path / "record_navigation.py"
+        browser.write_text(
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "Path(os.environ['DOCS_BROWSER_RECORD']).write_text(sys.argv[1])\n"
+        )
+        browser_command = (
+            f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
+        )
+        with _preview_server(cold=True) as (port, requests):
+            args = [sys.executable, mod.__file__, "assess"]
+            if open_browser:
+                args.append("--open")
+            result = subprocess.run(
+                args,
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_PORT": str(port),
+                    "BROWSER": browser_command,
+                    "DOCS_BROWSER_RECORD": str(navigation),
+                },
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+        expected_url = f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+        assert result.returncode == 0, result.stderr
+        assert "Assessment Checklist" in result.stdout
+        assert expected_url in result.stdout
+        if open_browser:
+            assert navigation.read_text() == expected_url
+            assert requests == [mod.DOCUSAURUS_BASE_PATH] * 2
+        else:
+            assert not navigation.exists()
+            assert not requests
 
     def test_main_aggregate_docs_action(self, tmp_path):
         """main() with 'aggregate_docs' copies module docs into --dest-root.

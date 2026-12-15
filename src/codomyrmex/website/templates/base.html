@@ -8,11 +8,6 @@
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
     <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
     <script>
         // Shared helper for page scripts that build markup from API responses,
         // file contents, tool output or user input before assigning innerHTML.
@@ -30,44 +25,104 @@
     {% block extra_head %}{% endblock %}
 </head>
 
+{% set navigation = [
+    ("Operations", [
+        ("index.html", "Dashboard", "1", "Workspace overview and data status"),
+        ("health.html", "Health", "2", "Diagnostics, module coverage and test runner"),
+        ("pipelines.html", "Pipelines", "3", "Inspect CI workflows and stages"),
+        ("telemetry.html", "Telemetry", "", "Browse metrics and dashboards"),
+    ]),
+    ("Agent workflows", [
+        ("agents.html", "Agents", "7", "Discover integrations and capabilities"),
+        ("dispatch.html", "Dispatch", "", "Prepare and monitor agent jobs"),
+        ("tools.html", "MCP Tools", "5", "Model Context Protocol tools, resources and prompts"),
+        ("awareness.html#skills", "Skills", "", "Browse discovered skills, workflows and hooks"),
+        ("chat.html", "Chat", "8", "Talk to a configured model"),
+        ("awareness.html", "Awareness", "0", "Review missions, projects and memory"),
+        ("pai_control.html", "Control", "", "Manage PAI settings and permissions"),
+    ]),
+    ("Development", [
+        ("modules.html", "Modules", "4", "Explore the package inventory"),
+        ("scripts.html", "Scripts", "6", "Find and run repository scripts"),
+        ("docs.html", "Docs", "9", "Read repository documentation"),
+        ("config.html", "Config", "", "Inspect and edit configuration files"),
+    ]),
+] %}
+{% set primary_pages = ["index.html", "agents.html", "dispatch.html", "tools.html"] %}
+{% macro nav_link(href, label, shortcut, show_key=false) -%}
+<a href="{{ href }}" class="nav-link"{% if shortcut %} data-shortcut="{{ shortcut }}"
+    aria-keyshortcuts="Alt+{{ shortcut }}"{% endif %}>
+    <span>{{ label }}</span>
+    {% if shortcut and show_key %}<kbd aria-hidden="true">Alt+{{ shortcut }}</kbd>{% endif %}
+</a>
+{%- endmacro %}
+
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
-    <header>
-        <nav aria-label="Main navigation">
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Main navigation">
             <a href="index.html" class="logo">
-                <span style="color: var(--accent-color)" aria-hidden="true">◆</span> Codomyrmex
+                <span class="logo-mark" aria-hidden="true">◆</span> Codomyrmex
             </a>
             <div class="nav-links">
-                <div class="nav-group" role="group" aria-label="Operations">
-                    <span class="nav-group-label">Operations</span>
-                    <a href="index.html" class="nav-link" data-shortcut="1">Dashboard</a>
-                    <a href="health.html" class="nav-link" data-shortcut="2">Health</a>
-                    <a href="pipelines.html" class="nav-link" data-shortcut="3">Pipelines</a>
-                    <a href="telemetry.html" class="nav-link">Telemetry</a>
-                </div>
-                <div class="nav-divider" aria-hidden="true"></div>
-                <div class="nav-group" role="group" aria-label="Development">
-                    <span class="nav-group-label">Development</span>
-                    <a href="modules.html" class="nav-link" data-shortcut="4">Modules</a>
-                    <a href="tools.html" class="nav-link" data-shortcut="5">Tools</a>
-                    <a href="scripts.html" class="nav-link" data-shortcut="6">Scripts</a>
-                    <a href="config.html" class="nav-link">Config</a>
-                </div>
-                <div class="nav-divider" aria-hidden="true"></div>
-                <div class="nav-group" role="group" aria-label="Intelligence">
-                    <span class="nav-group-label">Intelligence</span>
-                    <a href="agents.html" class="nav-link" data-shortcut="7">Agents</a>
-                    <a href="dispatch.html" class="nav-link">Dispatch</a>
-                    <a href="chat.html" class="nav-link" data-shortcut="8">Chat</a>
-                    <a href="docs.html" class="nav-link" data-shortcut="9">Docs</a>
-                    <a href="awareness.html" class="nav-link" data-shortcut="0">Awareness</a>
-                    <a href="pai_control.html" class="nav-link">Control</a>
-                </div>
+                {% for _, pages in navigation %}
+                {% for href, label, shortcut, description in pages %}
+                {% if href in primary_pages %}{{ nav_link(href, label, shortcut) }}{% endif %}
+                {% endfor %}
+                {% endfor %}
+            </div>
+            <div class="shell-controls">
+                <button type="button" id="open-page-finder" class="shell-action" aria-haspopup="dialog"
+                    aria-controls="page-finder" aria-keyshortcuts="Alt+K" hidden>
+                    Find page <kbd aria-hidden="true">Alt+K</kbd>
+                </button>
+                <details id="site-menu" class="site-menu">
+                    <summary class="shell-action">All pages <span aria-hidden="true">▾</span></summary>
+                    <div class="site-menu-panel">
+                        {% for group, pages in navigation %}
+                        <div role="group" aria-label="{{ group }}">
+                            <p class="site-menu-label" aria-hidden="true">{{ group }}</p>
+                            <ul>
+                                {% for href, label, shortcut, description in pages %}
+                                <li>{{ nav_link(href, label, shortcut, show_key=true) }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
             </div>
         </nav>
     </header>
 
-    <main id="main-content">
+    <dialog id="page-finder" class="page-finder" aria-labelledby="page-finder-title">
+        <div class="finder-heading">
+            <h2 id="page-finder-title">Find a page</h2>
+            <form method="dialog">
+                <button type="submit" class="shell-action">Close <kbd aria-hidden="true">Esc</kbd></button>
+            </form>
+        </div>
+        <label for="page-finder-query" class="sr-only">Search pages and workflows</label>
+        <input id="page-finder-query" type="search" placeholder="Search pages and workflows"
+            aria-describedby="page-finder-hint" autocomplete="off" spellcheck="false" autofocus>
+        <p id="page-finder-hint" class="finder-hint">Use ↑ and ↓ to move through matches. Enter opens the first match
+            from the search field.</p>
+        <p id="page-finder-status" class="finder-hint" role="status"></p>
+        <ul class="finder-results">
+            {% for _, pages in navigation %}
+            {% for href, label, shortcut, description in pages %}
+            <li data-page-match="{{ label }} {{ description }} {{ href }}">
+                <a href="{{ href }}" class="finder-result">
+                    <span>{{ label }}</span>
+                    <span class="finder-description">{{ description }}</span>
+                </a>
+            </li>
+            {% endfor %}
+            {% endfor %}
+        </ul>
+    </dialog>
+
+    <main id="main-content" tabindex="-1">
         {% block content %}{% endblock %}
     </main>
 

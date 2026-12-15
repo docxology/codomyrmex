@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 
 import yaml
@@ -7,6 +8,15 @@ from codomyrmex.cli.utils import print_error, print_success
 from codomyrmex.logging_monitoring import get_logger
 
 logger = get_logger(__name__)
+
+
+def _print_missing_upstream_hint(upstream_dir: Path) -> None:
+    if not upstream_dir.is_dir():
+        print(
+            f"No local upstream checkout at {upstream_dir}. "
+            "Run `codomyrmex skills sync` to fetch upstream skills.",
+            file=sys.stderr,
+        )
 
 
 def handle_skills_sync(force: bool) -> bool:
@@ -36,14 +46,13 @@ def handle_skills_list(category: str | None) -> bool:
         from codomyrmex.skills import get_skills_manager
 
         manager = get_skills_manager()
-        manager.initialize()
-
         skills = manager.list_skills(category=category)
 
         if not skills:
             print(
                 "No skills found" + (f" in category '{category}'" if category else "")
             )
+            _print_missing_upstream_hint(manager.upstream_dir)
             return True
 
         print(f"Found {len(skills)} skill(s):\n")
@@ -66,12 +75,11 @@ def handle_skills_get(category: str, name: str, output: str | None) -> bool:
         from codomyrmex.skills import get_skills_manager
 
         manager = get_skills_manager()
-        manager.initialize()
-
         skill = manager.get_skill(category, name)
 
-        if not skill:
+        if skill is None:
             print_error(f"Skill not found: {category}/{name}")
+            _print_missing_upstream_hint(manager.upstream_dir)
             return False
 
         if output:
@@ -99,12 +107,11 @@ def handle_skills_search(query: str) -> bool:
         from codomyrmex.skills import get_skills_manager
 
         manager = get_skills_manager()
-        manager.initialize()
-
         results = manager.search_skills(query)
 
         if not results:
             print(f"No skills found matching '{query}'")
+            _print_missing_upstream_hint(manager.upstream_dir)
             return True
 
         print(f"Found {len(results)} matching skill(s):\n")

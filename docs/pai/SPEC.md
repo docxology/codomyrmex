@@ -26,7 +26,7 @@ Expanded reference documentation for the PAI-Codomyrmex integration. Supplements
 
 ### Codomyrmex Admin Dashboard (port 8787)
 
-Started with: `uv run python -m codomyrmex.website.server` or `scripts/website/launch_dashboard.py`
+From the repository root, run `uv run python scripts/website/launch_dashboard.py`. Admin binds to `127.0.0.1:8787` by default; use `--port 0` for an available port and open the URL printed by the launcher. The root path redirects to `/output/website/index.html`. No browser opens unless `--open` is passed; that flag opens Admin only after it is ready.
 
 | Tab | Endpoint | Data Source | Live/Async |
 |-----|----------|-------------|------------|
@@ -47,7 +47,7 @@ Started with: `uv run python -m codomyrmex.website.server` or `scripts/website/l
 
 ### PAI Command Center (port 8888)
 
-Started with: `uv run python scripts/pai/dashboard.py` or `bun run src/codomyrmex/agents/pai/pm/server.ts`
+From the repository root, `uv run python scripts/pai/dashboard.py` starts Admin and attempts to start the optional Project Manager on port `8888` if Bun is available. Add `--no-pai-pm` to skip the Project Manager. The combined launcher opens no browser by default (`--no-open` is still accepted); `--open` opens only the ready Admin page. Open the Project Manager URL manually once reported ready. Port `3000` is for Docusaurus, not either dashboard.
 
 **Server**: `src/codomyrmex/agents/pai/pm/server.ts` (TypeScript/Bun, modular routes)
 
