@@ -1,15 +1,17 @@
-"""Exercise the Pages workflow's Bash entry points with real Git and site ZIPs."""
+"""Exercise the Pages workflow's Bash entry points and mounted-link policy."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.request import HTTPRedirectHandler, Request
 
 import pytest
 import yaml
@@ -20,6 +22,7 @@ from tests.support.repo_paths import REPO_ROOT
 pytestmark = pytest.mark.unit
 _WORKFLOW = REPO_ROOT / ".github/workflows/documentation.yml"
 _POLICY = REPO_ROOT / "scripts/documentation/check_mounted_navigation.py"
+_METADATA_ROOT = "https://api.github.com/repos/docxology/codomyrmex"
 _BROKEN = '<a href="/codomyrmex/missing/">Missing</a>'
 
 
@@ -45,6 +48,87 @@ def _run_step(tmp_path: Path, job: str, step_id: str, **inputs: str):
         text=True,
         check=False,
     )
+
+
+@pytest.fixture(scope="module")
+def metadata_request(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("metadata-transport")
+    result = _run_step(tmp_path, "link-checker", "metadata_transport")
+    assert result.returncode == 0, result.stderr
+    return runpy.run_path(str(tmp_path / "metadata_transport.py"))["metadata_request"]
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "",
+        "/deployments?environment=github-pages&per_page=100&page=2",
+        "/deployments/123/statuses?per_page=100&page=2",
+        "/actions/workflows/documentation.yml",
+        "/actions/runs/456",
+        "/actions/jobs/789",
+        "/actions/runs/456/artifacts?per_page=100&page=2",
+    ],
+)
+def test_metadata_request_authenticates_protected_endpoints(metadata_request, endpoint):
+    url = _METADATA_ROOT + endpoint
+    token = "fixture"
+
+    request = metadata_request(url, token)
+
+    assert isinstance(request, Request)
+    assert request.full_url == url
+    assert request.get_method() == "GET"
+    if request.get_header("Authorization") != f"Bearer {token}":
+        pytest.fail("Metadata request is missing the expected bearer header")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://api.github.com.example.invalid/repos/docxology/codomyrmex/deployments",
+        "https://example.invalid/repos/docxology/codomyrmex/deployments",
+        "https://api.github.com/repos/docxology/codomyrmex-sibling/deployments",
+        "https://api.github.com/repos/other/codomyrmex/deployments",
+        "http://api.github.com/repos/docxology/codomyrmex/deployments",
+        "https://api.github.com:443/repos/docxology/codomyrmex/deployments",
+        "https://user@api.github.com/repos/docxology/codomyrmex/deployments",
+        f"{_METADATA_ROOT}/deployments#fragment",
+        f"{_METADATA_ROOT}/deployments#",
+        f"{_METADATA_ROOT}/%64eployments",
+        f"{_METADATA_ROOT}/deployments/%31/statuses",
+        f"{_METADATA_ROOT}/deployments/../issues",
+        f"{_METADATA_ROOT}/deploy\tments",
+        f" {_METADATA_ROOT}/deployments",
+        f"{_METADATA_ROOT}/issues",
+        f"{_METADATA_ROOT}/actions/workflows/other.yml",
+        f"{_METADATA_ROOT}/actions/artifacts/456/zip",
+        f"{_METADATA_ROOT}/actions/runs/456/logs",
+    ],
+)
+def test_metadata_request_rejects_untrusted_urls(metadata_request, url):
+    with pytest.raises(ValueError):
+        metadata_request(url, "fixture")
+
+
+@pytest.mark.parametrize(
+    "destination",
+    [
+        f"{_METADATA_ROOT}/deployments?page=2",
+        "https://example.invalid/redirect",
+    ],
+    ids=["same-origin", "cross-origin"],
+)
+def test_urllib_redirect_drops_metadata_bearer(metadata_request, destination):
+    request = metadata_request(f"{_METADATA_ROOT}/deployments", "fixture")
+    assert request.has_header("Authorization")
+
+    redirected = HTTPRedirectHandler().redirect_request(
+        request, None, 302, "Found", {}, destination
+    )
+
+    assert redirected.full_url == destination
+    assert not redirected.has_header("Authorization")
 
 
 @pytest.mark.parametrize(("event", "expected"), [("pull_request", "a"), ("push", "b")])

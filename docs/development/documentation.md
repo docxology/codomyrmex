@@ -91,6 +91,14 @@ audit JSON files, summaries and `link-baseline-provenance.json`. If selection
 itself fails, inspect the authentication step before rerunning. Candidate
 health alone is diagnostic and cannot satisfy either comparison.
 
+The link checker requests only `deployments: read` and `actions: read` to
+verify deployment and workflow provenance. Only the isolated publication step
+receives the token for these requests; it is removed from the environment
+before Git runs and is not passed to candidate code. Metadata requests are
+limited to this repository's provenance endpoints and never follow redirects.
+The archive download separately validates its storage redirect and does not
+forward the token. These read permissions cannot publish to Pages.
+
 The `pull_request` workflow definition itself is reviewable PR content.
 Review changes to the orchestration before merging: checkout isolation does
 not enforce a server-side required workflow. When changing a build step's

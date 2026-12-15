@@ -389,6 +389,7 @@ jobs:
     needs: [protected-base, build-documentation]
     permissions:
       actions: read
+      deployments: read
     env:
       BASE_SHA: ${{ needs.protected-base.outputs.source }}
       BASE_ID: ${{ needs.protected-base.outputs.artifact-id }}
@@ -424,6 +425,36 @@ jobs:
             test -s "$RUNNER_TEMP/$policy"
           done
 
+      - name: Write the same-repository metadata request builder
+        id: metadata_transport
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/metadata_transport.py" <<'PYTHON'
+          import re
+          from urllib.request import Request
+
+          METADATA_URL = re.compile(
+              r"https://api\.github\.com/repos/docxology/codomyrmex"
+              r"(?:/deployments(?:/[1-9][0-9]*/statuses)?"
+              r"|/actions/(?:workflows/documentation\.yml"
+              r"|runs/[1-9][0-9]*(?:/artifacts)?|jobs/[1-9][0-9]*))?"
+              r"(?:\?[!-~]*)?"
+          )
+
+          def metadata_request(url: str, token: str) -> Request:
+              if "#" in url or not METADATA_URL.fullmatch(url):
+                  raise ValueError("Unexpected GitHub provenance metadata URL")
+              if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", token):
+                  raise ValueError("GitHub read credentials are unavailable for provenance metadata")
+              request = Request(url, headers={
+                  "User-Agent": "Codomyrmex mounted documentation check",
+                  "Accept": "application/vnd.github+json",
+                  "Cache-Control": "no-cache",
+              })
+              request.add_unredirected_header("Authorization", f"Bearer {token}")
+              return request
+          PYTHON
+
       - name: Authenticate the nearest successful first-parent publication
         id: publication
         env:
@@ -434,11 +465,21 @@ jobs:
           python3 -I - <<'PYTHON'
           import json, os, sys
           from pathlib import Path
+          from urllib.request import build_opener
 
           token = os.environ.pop("DOCUMENTATION_ARCHIVE_TOKEN")
           root = Path(os.environ["RUNNER_TEMP"])
           sys.path.insert(0, str(root))
           import select_link_baseline as policy
+          from metadata_transport import metadata_request
+
+          metadata_opener = build_opener(policy.GitHubArchiveRedirect())
+
+          def authenticated_metadata(url):
+              return metadata_opener.open(metadata_request(url, token), timeout=30)
+
+          # Preserve the protected API parser, pagination, and archive transport.
+          policy.public_request = authenticated_metadata
 
           # A published site is history, not a substitute for rebuilding BASE_SHA.
           # Stop at the first success. Authentication failure must not select an
