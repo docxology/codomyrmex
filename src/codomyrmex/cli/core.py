@@ -480,6 +480,9 @@ def main(argv: list[str] | None = None) -> int:
     The console script (and ``python -m codomyrmex.cli``) pass the value to
     :func:`sys.exit`. ``argv`` defaults to ``sys.argv[1:]``.
     """
+    if (sys.argv[1:] if argv is None else argv) == ["--version"]:
+        print(codomyrmex.get_version())
+        return 0
     try:
         result = fire.Fire(Cli, command=argv, serialize=_serialize_result)
     except KeyboardInterrupt:

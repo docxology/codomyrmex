@@ -6,6 +6,8 @@
 Validation coverage, fixtures, and regression checks for Release.
 
 ## Active Components
+- `test_calver.py` – Calendar boundaries and package identity
+- `test_test_evidence.py` – Source-bound release checks
 - `PAI.md` – Project file
 - `README.md` – Project file
 - `SPEC.md` – Project file

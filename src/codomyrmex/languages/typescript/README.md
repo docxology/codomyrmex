@@ -4,7 +4,10 @@
 
 ## Overview
 
-Automation and utility scripts.
+`TypeScriptManager` runs scripts with a local Bun, `tsx`, or Node.js with
+built-in TypeScript support, in that order. Node's strip-only mode requires
+erasable TypeScript syntax. No runtime is downloaded implicitly. Scaffolding
+requires Bun or both `npm` and `tsc` on `PATH`.
 
 ## Directory Contents
 - `README.md` – File

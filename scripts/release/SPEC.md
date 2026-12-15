@@ -4,7 +4,10 @@
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: August 2026
 
 ## Purpose
-Signpost and optional automation for `release`. Extend this file when public script CLIs or stable entry points are added.
+`calver.py` checks the package identity, prints the next calendar version
+with `--next`, or validates a release candidate with `--release VERSION`.
+`verify_build.py` accepts an empty `--out-dir` and optional expected `--version`.
+Any metadata, build, installation or CLI mismatch must fail before publication.
 
 ## Scope
 - Library behavior is specified under `src/codomyrmex/release/` and `docs/modules/release/`.

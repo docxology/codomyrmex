@@ -20,6 +20,7 @@ Documentation tooling, generated references, and publishing assets for Documenta
 - `test_education.py` – Project file
 - `test_maintenance.py` – Project file
 - `test_markdown.py` – Project file
+- `test_mounted_baselines.py` – Real isolated Git history and rendered ZIP comparisons
 - `test_pai_generation.py` – Project file
 - `test_quality_comprehensive.py` – Project file
 - `test_rasp_audit.py` – Project file

@@ -27,6 +27,15 @@
 - Artifacts: coverage.xml, junit-*.xml
 - Codecov upload: `codecov/codecov-action@v7` with `token: ${{ secrets.CODECOV_TOKEN }}`
 
+### documentation.yml
+
+Check the rendered candidate against the isolated protected base **and** the
+nearest authenticated first-parent Pages publication. A PR uses its base SHA;
+a `main` push uses the previous SHA, not the newly merged source. The isolated
+job may read the protected repository but never the candidate workspace or
+artifacts. Policy comes from that same protected SHA. Both verified comparisons
+are required for the [Pages status and deployment gate](../../docs/development/documentation.md#github-pages-regression-checks).
+
 ### security.yml
 
 - Triggers: daily schedule + push to `main`/`develop` when `pyproject.toml` or `uv.lock` changes
@@ -36,11 +45,12 @@
 
 ### release.yml
 
-- Triggers: `v*.*.*` tag push
-- Flow: quality-gate → build-artifacts → publish-pypi → verify-install (retry loop 10×) → GitHub Release;
-  the release gate uses the same Ruff/ty/security contracts as CI and opens a reviewable documentation
-  update PR for stable releases.
-- Git identity: `github-actions[bot]` for automated version bumps
+- Triggers: `v*.*.*` tag push or explicit dispatch. Require the exact UTC CalVer
+  in `pyproject.toml`, matching current metadata and changelog, and the next
+  monthly serial from Git history. Draft notes use the project version too.
+- Flow: quality gate → inspect and install one wheel/sdist pair → GitHub
+  Release → PyPI or TestPyPI → verify installation. No source or documentation
+  rewrites. The stable and test publication environments remain separate.
 
 ### benchmarks.yml
 
@@ -54,5 +64,5 @@
 | `astral-sh/setup-uv` | `@v7` | All UV installations; version from `UV_VERSION` |
 | `actions/checkout` | `@v7` | Standard across all jobs |
 | `codecov/codecov-action` | `@v7` | Token in `with:`, not `env:` |
-| `peter-evans/create-pull-request` | `@v8` | For automated dependency and release-documentation PRs |
+| `peter-evans/create-pull-request` | `@v8` | For automated dependency PRs |
 | `actions/setup-python` | `@v7` | Jobs needing an exact interpreter (integration, docs deploy, release, SBOM, Lighthouse) |

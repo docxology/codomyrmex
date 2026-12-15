@@ -524,7 +524,7 @@ class TestJavaScriptManager:
 
 
 # ---------------------------------------------------------------------------
-# TypeScriptManager — guarded by node (TS falls back to node via npx)
+# TypeScriptManager — local TypeScript runtime detection
 # ---------------------------------------------------------------------------
 
 

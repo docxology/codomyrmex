@@ -1,7 +1,7 @@
 from codomyrmex.languages.typescript.manager import TypeScriptManager
 
 
-def test_typescript_manager_operations():
+def test_typescript_manager_operations(tmp_path):
     """Test TS manager functions."""
     manager = TypeScriptManager()
 
@@ -18,3 +18,11 @@ def test_typescript_manager_operations():
         )
         result = manager.use_script(script)
         assert "Hello from TS zero-mock test" in result
+
+        existing = tmp_path / "script.ts"
+        existing.write_text("// user file")
+        assert "Hello from TS zero-mock test" in manager.use_script(
+            script, str(tmp_path)
+        )
+        assert existing.read_text() == "// user file"
+        assert list(tmp_path.glob("*.ts")) == [existing]

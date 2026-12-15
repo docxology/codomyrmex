@@ -11,6 +11,9 @@ Functional and technical requirements for the `Typescript` module.
 
 - Adherence to Zero-Mock implementation standards.
 - Modular self-containment for reliable orchestrator interaction.
+- Availability and execution use the same local runtime selection. A plain
+  Node.js installation without TypeScript support does not qualify.
+- Running a snippet must leave existing files in the working directory intact.
 
 ## Navigation
 

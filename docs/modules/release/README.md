@@ -22,6 +22,10 @@ The implementation:
 
 ## Canonical Commands
 
+See [UTC CalVer and distribution checks](../../../scripts/release/README.md).
+Package defaults use the installed or checkout version. The examples below
+use the independent `1.3.0` technical-report edition.
+
 ```bash
 uv run --locked pytest tests/unit/release -q
 uv run --locked python -m codomyrmex.release publication prepare

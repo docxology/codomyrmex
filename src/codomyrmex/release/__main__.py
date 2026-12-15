@@ -7,7 +7,6 @@ import json
 import os
 import re
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -23,13 +22,9 @@ from codomyrmex.release.publication import (
 
 def _project_metadata(project_root: Path) -> PublicationMetadata:
     config_path = project_root / "docs" / "manuscript" / "config.yaml"
-    pyproject_path = project_root / "pyproject.toml"
     config: dict[str, Any] = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    with pyproject_path.open("rb") as handle:
-        pyproject = tomllib.load(handle)
     paper = config["paper"]
     publication = config["publication"]
-    package = pyproject["project"]
     doi = str(publication.get("doi", "")).strip() or None
     repository = str(publication.get("github_repository", "")).strip()
     if repository and not repository.startswith(("http://", "https://")):
@@ -51,7 +46,7 @@ def _project_metadata(project_root: Path) -> PublicationMetadata:
     return PublicationMetadata(
         title=str(paper["title"]),
         subtitle=str(paper.get("subtitle", "")),
-        version=str(package["version"]),
+        version=str(paper["version"]),
         authors=tuple(str(author["name"]) for author in config["authors"]),
         publication_type=str(publication.get("type", "technical-report")),
         abstract=abstract,

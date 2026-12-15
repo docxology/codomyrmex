@@ -4,7 +4,7 @@ description: Full-spectrum coding workspace skill providing 627 production MCP `
 ---
 # Codomyrmex Skill for PAI
 
-**Package version**: v1.3.0 (tracks [pyproject.toml](pyproject.toml)) | **Type**: Infrastructure Skill | **MCP**: `codomyrmex-mcp-server` | **Skills**: 15 | **Tools**: 627 production `@mcp_tool` lines; 612 merged runtime tools in the complete locked dependency profile ([inventory](docs/reference/inventory.md))
+**Package version**: [pyproject.toml](pyproject.toml) (UTC CalVer) | **Type**: Infrastructure Skill | **MCP**: `codomyrmex-mcp-server` | **Skills**: 15 | **Tools**: 627 production `@mcp_tool` lines; 612 merged runtime tools in the complete locked dependency profile ([inventory](docs/reference/inventory.md))
 
 ## Description
 

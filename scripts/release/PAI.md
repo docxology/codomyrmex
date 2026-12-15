@@ -5,4 +5,6 @@
 
 ## AI Capabilities
 
-Scripts surface for `release`: coordinate with module docs at `docs/modules/release/`.
+Use `make version-check` for read-only consistency checks. `verify_build.py`
+writes local distributions and a temporary environment, not a release.
+See the [release module](../../docs/modules/release/README.md).

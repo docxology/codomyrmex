@@ -1,42 +1,104 @@
 """Measure public ordinary navigation on the actual Pages mount."""
 
 import argparse
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
-from html.parser import HTMLParser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path, PurePosixPath
 import posixpath
 import re
+import zipfile
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path, PurePosixPath
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
-import zipfile
-
 
 SITE = "https://docxology.github.io"
 MOUNT = "/codomyrmex/"
-MODULES = set(
-    """
-    audio autograd cache compression concurrency cost_management data_curation
-    data_lineage data_visualization database_management dependency_injection
-    distillation distributed_training docs_gen documents dpo environment_setup
-    eval_harness events exceptions feature_flags feature_store file_system finance
-    formal_verification fpf git_analysis image interpretability languages
-    logging_monitoring logit_processor lora manuscript market matmul_kernel meme
-    ml_pipeline model_merger model_ops module_template multimodal nas neural peft
-    performance quantization quantum relations rlhf search semantic_router
-    serialization simulation slm softmax_opt spatial ssm synthetic_data templating
-    testing text_to_sql tokenizer tree_sitter utils validation vector_store video
-    vision website
-    """.split()
-)
+MODULES = {
+    "audio",
+    "autograd",
+    "cache",
+    "compression",
+    "concurrency",
+    "cost_management",
+    "data_curation",
+    "data_lineage",
+    "data_visualization",
+    "database_management",
+    "dependency_injection",
+    "distillation",
+    "distributed_training",
+    "docs_gen",
+    "documents",
+    "dpo",
+    "environment_setup",
+    "eval_harness",
+    "events",
+    "exceptions",
+    "feature_flags",
+    "feature_store",
+    "file_system",
+    "finance",
+    "formal_verification",
+    "fpf",
+    "git_analysis",
+    "image",
+    "interpretability",
+    "languages",
+    "logging_monitoring",
+    "logit_processor",
+    "lora",
+    "manuscript",
+    "market",
+    "matmul_kernel",
+    "meme",
+    "ml_pipeline",
+    "model_merger",
+    "model_ops",
+    "module_template",
+    "multimodal",
+    "nas",
+    "neural",
+    "peft",
+    "performance",
+    "quantization",
+    "quantum",
+    "relations",
+    "rlhf",
+    "search",
+    "semantic_router",
+    "serialization",
+    "simulation",
+    "slm",
+    "softmax_opt",
+    "spatial",
+    "ssm",
+    "synthetic_data",
+    "templating",
+    "testing",
+    "text_to_sql",
+    "tokenizer",
+    "tree_sitter",
+    "utils",
+    "validation",
+    "vector_store",
+    "video",
+    "vision",
+    "website",
+}
 MODULE_DOCUMENTS = {
-    "agents", "readme", "spec", "api_specification", "usage_examples", "changelog", "index",
+    "agents",
+    "readme",
+    "spec",
+    "api_specification",
+    "usage_examples",
+    "changelog",
+    "index",
 }
 ORDINARY_ROUTES = {
     "",
@@ -105,17 +167,23 @@ class Links(HTMLParser):
         self.feed(raw.decode())
         self.close()
 
-    def handle_starttag(self, tag, attributes):
-        attrs = dict(attributes)
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
         if tag == "article":
             self.article = True
         if tag == "a" and attrs.get("href"):
-            self.links.append(("article" if self.article else "site-navigation", attrs["href"]))
+            self.links.append(
+                ("article" if self.article else "site-navigation", attrs["href"])
+            )
         if tag in {"img", "script", "source"} and attrs.get("src"):
             self.links.append(("asset", attrs["src"]))
         if tag == "script" and attrs.get("src"):
             self.scripts.append(attrs["src"])
-        if tag == "link" and attrs.get("href") and attrs.get("rel") in {"stylesheet", "icon", "preload"}:
+        if (
+            tag == "link"
+            and attrs.get("href")
+            and attrs.get("rel") in {"stylesheet", "icon", "preload"}
+        ):
             self.links.append(("asset", attrs["href"]))
 
     def handle_endtag(self, tag):
@@ -130,7 +198,10 @@ def local_destination(route, href):
         address = urlsplit(urljoin(SITE + route, href))
     except ValueError:
         return None
-    if address.scheme not in {"http", "https"} or address.hostname != "docxology.github.io":
+    if (
+        address.scheme not in {"http", "https"}
+        or address.hostname != "docxology.github.io"
+    ):
         return None
     decoded = unquote(address.path)
     path = "/" + posixpath.normpath(decoded).lstrip("/")
@@ -150,7 +221,11 @@ class MountedArchive:
                 continue
             name = info.filename
             path = PurePosixPath(name)
-            assert not path.is_absolute() and ".." not in path.parts and name not in self.members
+            assert (
+                not path.is_absolute()
+                and ".." not in path.parts
+                and name not in self.members
+            )
             self.members[name] = info
             self.directories.update(parent.as_posix() for parent in path.parents)
             if name.endswith(".html"):
@@ -183,9 +258,11 @@ class MountedArchive:
 def check_http(site, targets):
     class HeadRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
-            assert urlsplit(newurl).netloc == urlsplit(req.full_url).netloc
+            if urlsplit(newurl).netloc != urlsplit(req.full_url).netloc:
+                raise ValueError("Documentation redirect changed the local origin")
             redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-            redirected.method = "HEAD"
+            if redirected is not None:
+                redirected.method = "HEAD"
             return redirected
 
     class Preview(BaseHTTPRequestHandler):
@@ -197,7 +274,7 @@ def check_http(site, targets):
                 self.send_header("Location", quote(redirect, safe="/"))
             self.end_headers()
 
-        def log_message(self, *args):
+        def log_message(self, format, *args):
             pass
 
     def request(path):
@@ -217,7 +294,7 @@ def check_http(site, targets):
         thread.start()
         try:
             with ThreadPoolExecutor(max_workers=12) as pool:
-                statuses = dict(zip(targets, pool.map(request, targets)))
+                statuses = dict(zip(targets, pool.map(request, targets), strict=True))
         finally:
             server.shutdown()
             thread.join()
@@ -236,7 +313,9 @@ class DirectoryContents:
         items = []
         for path in sorted(self.root.rglob("*")):
             if path.is_symlink():
-                raise ValueError("The rendered documentation artifact contains a symbolic link")
+                raise ValueError(
+                    "The rendered documentation artifact contains a symbolic link"
+                )
             if path.is_file():
                 name = path.relative_to(self.root).as_posix()
                 info = zipfile.ZipInfo(name)
@@ -264,8 +343,12 @@ def measure(site):
     targets = sorted({target for _, target, _ in occurrences} | set(selected))
     status = check_http(site, targets)
     if any(status[route] != 200 for route in selected):
-        raise ValueError("At least one selected ordinary page was unavailable at the Pages mount")
-    broken = Counter({key: count for key, count in occurrences.items() if status[key[1]] == 404})
+        raise ValueError(
+            "At least one selected ordinary page was unavailable at the Pages mount"
+        )
+    broken = Counter(
+        {key: count for key, count in occurrences.items() if status[key[1]] == 404}
+    )
     return set(selected), len(site.pages) - len(selected), broken
 
 
@@ -322,11 +405,15 @@ def audit(args):
                 result = compare(site, MountedArchive(archive))
         else:
             result = compare(site)
-            result["diagnostic_error"] = "No authenticated documentation build archive for the protected base"
+            result["diagnostic_error"] = (
+                "No authenticated documentation build archive for the protected base"
+            )
     except (AssertionError, ValueError, OSError, zipfile.BadZipFile) as error:
         if result is None:
             result = {"health": "unverified", "regression": "unverified"}
-        result["diagnostic_error"] = str(error) or "Incomplete mounted ordinary-page audit"
+        result["diagnostic_error"] = (
+            str(error) or "Incomplete mounted ordinary-page audit"
+        )
 
     result["protected_base"] = args.base
     result["published_baseline_source"] = args.baseline_source or args.base
@@ -353,7 +440,8 @@ def gate(args):
     values = {"health": health, "regression": gate_result}
     if "broken_occurrences" in report:
         values |= {
-            "occurrences": report["broken_occurrences"], "destinations": report["distinct_broken_destinations"],
+            "occurrences": report["broken_occurrences"],
+            "destinations": report["distinct_broken_destinations"],
         }
     lines = [
         "# Mounted documentation links",
@@ -363,22 +451,25 @@ def gate(args):
     ]
     if "broken_occurrences" in report:
         lines += [
-            f'{report["broken_occurrences"]} broken occurrences across '
-            f'{report["distinct_broken_destinations"]} destinations.',
-            f'{len(report["ordinary_pages"])} checked ordinary pages. '
-            f'{report["html_paths_metadata_only"]} other HTML paths indexed by filename.',
+            f"{report['broken_occurrences']} broken occurrences across "
+            f"{report['distinct_broken_destinations']} destinations.",
+            f"{len(report['ordinary_pages'])} checked ordinary pages. "
+            f"{report['html_paths_metadata_only']} other HTML paths indexed by filename.",
         ]
     if "retained_issue_debt" in report:
         published = report["published_baseline_source"]
         lines += [
-            f'{report["retained_issue_debt"]} retained occurrences from the published baseline '
-            f'[{published[:12]}](https://github.com/docxology/codomyrmex/commit/{published}) '
-            f'for protected base `{report["protected_base"][:12]}`. '
+            f"{report['retained_issue_debt']} retained occurrences from the published baseline "
+            f"[{published[:12]}](https://github.com/docxology/codomyrmex/commit/{published}) "
+            f"for protected base `{report['protected_base'][:12]}`. "
             "[Tracked documentation issue](https://github.com/docxology/codomyrmex/issues/731).",
-            f'{sum(row["occurrences"] for row in report["new_or_increased_findings"])} added or increased broken occurrences.',
+            f"{sum(row['occurrences'] for row in report['new_or_increased_findings'])} added or increased broken occurrences.",
         ]
     if "diagnostic_error" in report:
-        lines += ["", "The audit did not verify a protected-base comparison. See the retained JSON and log."]
+        lines += [
+            "",
+            "The audit did not verify a protected-base comparison. See the retained JSON and log.",
+        ]
     text = "\n".join(lines) + "\n"
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     args.summary.write_text(text)
@@ -393,7 +484,9 @@ def gate(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Measure mounted ordinary links and gate new failures.")
+    parser = argparse.ArgumentParser(
+        description="Measure mounted ordinary links and gate new failures."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     collect = commands.add_parser("audit")
     collect.add_argument("--current", type=Path, required=True)

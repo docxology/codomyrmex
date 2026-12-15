@@ -6,6 +6,8 @@
 
 Three MCP tools expose strict release validation and real local builds. No MCP
 tool publishes remotely or prepares a technical-report bundle.
+All three tools default to the running package version, not a protocol
+version. Explicit versions are still accepted. Skips never count as executed tests.
 
 ## `release_validate`
 

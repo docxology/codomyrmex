@@ -22,13 +22,13 @@ work; it does not upload or reserve identifiers.
 ```python
 from codomyrmex.release import ReleaseValidator
 
-validator = ReleaseValidator(version="1.3.0")
+validator = ReleaseValidator()  # Defaults to the package version.
 # Supply every measured category explicitly.
 certification = validator.certify()
 assert not certification.certified  # missing evidence fails closed
 ```
 
-For publication planning:
+For publication planning with the separately versioned `1.3.0` report:
 
 ```bash
 uv run --locked python -m codomyrmex.release publication verify \

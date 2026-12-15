@@ -21,6 +21,7 @@ Documentation tooling, generated references, and publishing assets for Documenta
 - `test_education.py` – File
 - `test_maintenance.py` – File
 - `test_markdown.py` – File
+- `test_mounted_baselines.py` – Pages source selection and dual ZIP regression checks
 - `test_pai_generation.py` – File
 - `test_quality_comprehensive.py` – File
 - `test_rasp_audit.py` – File

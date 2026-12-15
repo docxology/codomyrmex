@@ -3,7 +3,18 @@ name: Documentation Build and Deploy
 on:
   push:
     branches: [main]
-    paths:
+    paths: &documentation_paths
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'uv.toml'
+      - '.python-version'
+      - '.npmrc'
+      - '.node-version'
+      - '.gitattributes'
+      - '.gitmodules'
+      - '.gitignore'
+      - 'src/README.md'
+      - 'src/codomyrmex/**/SECURITY.md'
       - '*.md'
       - 'docs/**'
       - 'scripts/documentation/**'
@@ -18,19 +29,7 @@ on:
       - '.github/workflows/documentation.yml'
   pull_request:
     branches: [main]
-    paths:
-      - '*.md'
-      - 'docs/**'
-      - 'scripts/documentation/**'
-      - 'scripts/validate_manuscript_*.py'
-      - 'src/codomyrmex/**/README.md'
-      - 'src/codomyrmex/**/docs/**'
-      - 'src/codomyrmex/**/CHANGELOG.md'
-      - 'src/codomyrmex/**/API_SPECIFICATION.md'
-      - 'src/codomyrmex/**/MCP_TOOL_SPECIFICATION.md'
-      - 'src/codomyrmex/**/USAGE_EXAMPLES.md'
-      - 'src/codomyrmex/documentation/**'
-      - '.github/workflows/documentation.yml'
+    paths: *documentation_paths
   workflow_dispatch:
 
 concurrency:
@@ -48,31 +47,11 @@ jobs:
   validate-documentation:
     name: Validate Documentation
     runs-on: ubuntu-latest
-    outputs:
-      docs-changed: ${{ steps.changes.outputs.docs }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
         with:
-          fetch-depth: 0
-
-      - name: Check for documentation changes
-        id: changes
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          GIT_REF: ${{ github.ref }}
-        run: |
-          set -euo pipefail
-          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$GIT_REF" == "refs/heads/main" ]]; then
-            echo "docs=true" >> "$GITHUB_OUTPUT"
-          else
-            # Check if documentation files have changed in PR
-            if git diff --name-only origin/main...HEAD | grep -E "(README\.md|docs/|CHANGELOG\.md|API_SPECIFICATION\.md|MCP_TOOL_SPECIFICATION\.md|USAGE_EXAMPLES\.md|documentation/|^\.github/workflows/documentation\.yml$)" > /dev/null; then
-              echo "docs=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "docs=false" >> "$GITHUB_OUTPUT"
-            fi
-          fi
+          persist-credentials: false
 
       - name: Install UV
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
@@ -140,22 +119,9 @@ jobs:
     name: Aggregate Module Documentation
     runs-on: ubuntu-latest
     needs: validate-documentation
-    if: needs.validate-documentation.outputs.docs-changed == 'true'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
-
-      - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
-        with:
-          version: ${{ env.UV_VERSION }}
-
-      - name: Set up Python
-        run: uv python install ${{ env.PYTHON_VERSION }}
-
-      - name: Install dependencies
-        run: |
-          uv sync --locked --group docs --all-extras --dev
 
       - name: Aggregate documentation
         run: |
@@ -212,7 +178,7 @@ jobs:
 
             # Copy docs directory if it exists
             if [[ -d "${module_dir}/docs" ]]; then
-              cp -r "${module_dir}docs" "docs/modules/$module_name/"
+              cp -R "${module_dir}docs" "docs/modules/$module_name/"
               printf '%s\t%s\n' "docs/modules/$module_name/docs/" "${module_dir}docs/" \
                 >> docs/source-origins.tsv
             fi
@@ -226,14 +192,6 @@ jobs:
             echo "✅ Completed processing: $module_name"
           done
 
-      - name: Run custom aggregation script
-        run: |
-          cd src/codomyrmex/documentation
-          if [ -f "documentation_website.py" ]; then
-            echo "🔄 Running custom aggregation script..."
-            uv run python documentation_website.py aggregate_docs || echo "Custom aggregation not fully implemented"
-          fi
-
       - name: Upload aggregated documentation
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         with:
@@ -244,7 +202,9 @@ jobs:
     name: Build Documentation Website
     runs-on: ubuntu-latest
     needs: [validate-documentation, aggregate-documentation]
-    if: needs.validate-documentation.outputs.docs-changed == 'true'
+    outputs:
+      artifact-id: ${{ steps.site.outputs.artifact-id }}
+      digest: ${{ steps.site.outputs.artifact-digest }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
@@ -291,16 +251,113 @@ jobs:
           fi
 
       - name: Upload documentation build
+        id: site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
         with:
           name: documentation-build
           path: src/codomyrmex/documentation/build/
+          if-no-files-found: error
 
       - name: Upload GitHub Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # actions/upload-pages-artifact@v5.0.0
         with:
           path: src/codomyrmex/documentation/build
+
+  protected-base:
+    name: Build Isolated Protected Documentation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      source: ${{ steps.source.outputs.sha }}
+      artifact-id: ${{ steps.base.outputs.artifact-id }}
+      digest: ${{ steps.base.outputs.artifact-digest }}
+    steps:
+      - name: Resolve the protected source
+        id: source
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) test "$GITHUB_BASE_REF" = main; sha="$PR_BASE" ;;
+            push) test "$GITHUB_REF" = refs/heads/main; sha="$BEFORE" ;;
+            workflow_dispatch)
+              ref=$(git ls-remote --exit-code https://github.com/docxology/codomyrmex.git refs/heads/main)
+              sha=${ref%%[[:space:]]*}
+              ;;
+            *) exit 1 ;;
+          esac
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$sha" != 0000000000000000000000000000000000000000 ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout only the protected commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          repository: docxology/codomyrmex
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify the clean checkout before running any build code
+        env:
+          BASE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          changes=$(git status --porcelain --untracked-files=all)
+          test -z "$changes"
+
+      # Read the build recipe itself from the verified checkout, not aliases
+      # in the proposed workflow. Fail on an absent or changed step contract.
+      - name: Load the protected site's build recipe
+        id: recipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -ryaml <<'RUBY'
+          workflow = YAML.safe_load(File.read('.github/workflows/documentation.yml'), aliases: true)
+          node = workflow.fetch('env').fetch('NODE_VERSION')
+          abort 'Invalid protected Node major' unless /\A[1-9][0-9]*\z/.match?(node)
+          File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') { |f| f.puts "node=#{node}" }
+          {
+            'aggregate' => ['aggregate-documentation', 'Aggregate documentation'],
+            'install' => ['build-documentation', 'Install documentation dependencies'],
+            'render' => ['build-documentation', 'Build documentation'],
+            'validate' => ['build-documentation', 'Test documentation build']
+          }.each do |file, (job, name)|
+            steps = workflow.fetch('jobs').fetch(job).fetch('steps').select { |s| s['name'] == name }
+            abort "Unsupported protected step: #{name}" unless steps.size == 1 && steps.first.keys.sort == %w[name run]
+            command = steps.first.fetch('run')
+            abort "Invalid protected command: #{name}" if command.strip.empty? || command.include?('$' + '{{')
+            File.write(File.join(ENV.fetch('RUNNER_TEMP'), "#{file}.sh"), command)
+          end
+          RUBY
+
+      - name: Aggregate protected modules
+        run: bash -eo pipefail "$RUNNER_TEMP/aggregate.sh"
+      - name: Set up isolated Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ steps.recipe.outputs.node }}
+          package-manager-cache: false
+      - name: Render the protected checkout
+        run: |
+          set -euo pipefail
+          for step in install render validate; do
+            bash -eo pipefail "$RUNNER_TEMP/$step.sh"
+          done
+      - name: Upload isolated base ZIP
+        id: base
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
+        with:
+          name: protected-documentation-${{ steps.source.outputs.sha }}
+          path: src/codomyrmex/documentation/build/
+          if-no-files-found: error
+          retention-days: 7
 
   deploy-documentation:
     name: Deploy Documentation
@@ -309,7 +366,6 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      needs.validate-documentation.outputs.docs-changed == 'true' &&
       needs.build-documentation.result == 'success' &&
       needs.link-checker.result == 'success'
     environment:
@@ -330,32 +386,29 @@ jobs:
   link-checker:
     name: Check Documentation Links
     runs-on: ubuntu-latest
-    needs: [validate-documentation, build-documentation]
-    if: needs.validate-documentation.outputs.docs-changed == 'true'
+    needs: [protected-base, build-documentation]
     permissions:
       actions: read
+      deployments: read
     env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+      BASE_SHA: ${{ needs.protected-base.outputs.source }}
+      BASE_ID: ${{ needs.protected-base.outputs.artifact-id }}
+      BASE_DIGEST: ${{ needs.protected-base.outputs.digest }}
+      CURRENT_ID: ${{ needs.build-documentation.outputs.artifact-id }}
+      CURRENT_DIGEST: ${{ needs.build-documentation.outputs.digest }}
     outputs:
-      health: ${{ steps.regressions.outputs.health }}
-      occurrences: ${{ steps.regressions.outputs.occurrences }}
-      destinations: ${{ steps.regressions.outputs.destinations }}
+      health: ${{ steps.health.outputs.health }}
+      occurrences: ${{ steps.health.outputs.occurrences }}
+      destinations: ${{ steps.health.outputs.destinations }}
     steps:
-      - name: Download documentation build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
-        with:
-          name: documentation-build
-          path: ./build
-
       - name: Read the protected mounted link policy
         id: policy
-        continue-on-error: true
         shell: bash
-        env:
-          INTRODUCING_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 751 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'docs/gate-mounted-links-and-repair-utility-navigation' }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BASE_ID" =~ ^[1-9][0-9]*$ && "$CURRENT_ID" =~ ^[1-9][0-9]*$ && "$BASE_ID" != "$CURRENT_ID" ]]
+          [[ "$BASE_DIGEST" =~ ^(sha256:)?[0-9a-f]{64}$ && "$CURRENT_DIGEST" =~ ^(sha256:)?[0-9a-f]{64}$ ]]
           export GIT_DIR="$RUNNER_TEMP/documentation-link-policy.git"
           export GIT_TERMINAL_PROMPT=0
           git init --bare --quiet "$GIT_DIR"
@@ -364,94 +417,190 @@ jobs:
           git remote add origin https://github.com/docxology/codomyrmex.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter tree:0
-          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' && "$GITHUB_REF" != 'refs/heads/main' ]]; then
-            main_ref="$(git ls-remote origin refs/heads/main)"
-            [[ "$main_ref" =~ ^([0-9a-f]{40})[[:space:]]refs/heads/main$ ]]
-            BASE_SHA="${BASH_REMATCH[1]}"
-          fi
-          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA"
           [[ "$(git rev-parse FETCH_HEAD)" == "$BASE_SHA" ]]
 
-          policies=(scripts/documentation/{check_mounted_navigation,select_link_baseline}.py)
-          base_policies="$(git ls-tree --format='%(objecttype)' "$BASE_SHA" -- "${policies[@]}")"
-          policy_commit="$BASE_SHA"
-          if [[ -z "$base_policies" ]]; then
-            if [[ "$INTRODUCING_PR" == 'true' && "$GITHUB_REF" == 'refs/pull/751/merge' ]]; then
-              policy_ref="$GITHUB_REF"
-            elif [[ "$GITHUB_EVENT_NAME" == 'push' && "$GITHUB_REF" == 'refs/heads/main' ]]; then
-              policy_ref="$GITHUB_SHA"
-            else
-              echo 'The protected base does not contain the mounted link policy.' >&2
-              exit 1
-            fi
-            git fetch --quiet --no-tags --filter=tree:0 origin "$policy_ref"
-            [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]
-            policy_commit="$GITHUB_SHA"
-          else
-            [[ "$base_policies" == $'blob\nblob' ]]
-          fi
-          for policy in "${policies[@]}"; do
-            git show "$policy_commit:$policy" > "$RUNNER_TEMP/${policy##*/}"
+          for policy in check_mounted_navigation.py select_link_baseline.py; do
+            git show "$BASE_SHA:scripts/documentation/$policy" > "$RUNNER_TEMP/$policy"
+            test -s "$RUNNER_TEMP/$policy"
           done
-          printf 'protected_sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Bind the protected base documentation build
-        id: baseline
-        if: steps.policy.outcome == 'success'
-        continue-on-error: true
+      - name: Write the same-repository metadata request builder
+        id: metadata_transport
         shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/metadata_transport.py" <<'PYTHON'
+          import re
+          from urllib.request import Request
+
+          METADATA_URL = re.compile(
+              r"https://api\.github\.com/repos/docxology/codomyrmex"
+              r"(?:/deployments(?:/[1-9][0-9]*/statuses)?"
+              r"|/actions/(?:workflows/documentation\.yml"
+              r"|runs/[1-9][0-9]*(?:/artifacts)?|jobs/[1-9][0-9]*))?"
+              r"(?:\?[!-~]*)?"
+          )
+
+          def metadata_request(url: str, token: str) -> Request:
+              if "#" in url or not METADATA_URL.fullmatch(url):
+                  raise ValueError("Unexpected GitHub provenance metadata URL")
+              if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", token):
+                  raise ValueError("GitHub read credentials are unavailable for provenance metadata")
+              request = Request(url, headers={
+                  "User-Agent": "Codomyrmex mounted documentation check",
+                  "Accept": "application/vnd.github+json",
+                  "Cache-Control": "no-cache",
+              })
+              request.add_unredirected_header("Authorization", f"Bearer {token}")
+              return request
+          PYTHON
+
+      - name: Authenticate the nearest successful first-parent publication
+        id: publication
         env:
-          BASE_SHA: ${{ steps.policy.outputs.protected_sha }}
           GIT_DIR: ${{ runner.temp }}/documentation-link-policy.git
           GIT_TERMINAL_PROMPT: '0'
           DOCUMENTATION_ARCHIVE_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          python3 -I "$RUNNER_TEMP/select_link_baseline.py" --base "$BASE_SHA" \
-            --archive "$RUNNER_TEMP/protected-base-documentation.zip" \
-            --provenance "$RUNNER_TEMP/link-baseline-provenance.json"
-          unset DOCUMENTATION_ARCHIVE_TOKEN
-          python3 - "$RUNNER_TEMP/link-baseline-provenance.json" <<'PYTHON'
-          import json
-          import os
+          python3 -I - <<'PYTHON'
+          import json, os, sys
           from pathlib import Path
-          import sys
+          from urllib.request import build_opener
 
-          evidence = json.loads(Path(sys.argv[1]).read_text())
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-              print("digest=" + evidence["digest"], file=output)
-              print("published_sha=" + evidence["published_sha"], file=output)
+          token = os.environ.pop("DOCUMENTATION_ARCHIVE_TOKEN")
+          root = Path(os.environ["RUNNER_TEMP"])
+          sys.path.insert(0, str(root))
+          import select_link_baseline as policy
+          from metadata_transport import metadata_request
+
+          metadata_opener = build_opener(policy.GitHubArchiveRedirect())
+
+          def authenticated_metadata(url):
+              return metadata_opener.open(metadata_request(url, token), timeout=30)
+
+          # Preserve the protected API parser, pagination, and archive transport.
+          policy.public_request = authenticated_metadata
+
+          # A published site is history, not a substitute for rebuilding BASE_SHA.
+          # Stop at the first success. Authentication failure must not select an
+          # older archive, even if its links would pass.
+          base = os.environ["BASE_SHA"]
+          ancestry = policy.first_parent(base)
+          by_sha = {}
+          for row in policy.exact_deployments(policy.api):
+              by_sha.setdefault(row["sha"], []).append(row)
+          for distance, sha in enumerate(ancestry):
+              selection = policy.published_status(policy.api, by_sha.get(sha, []))
+              if selection:
+                  break
+          else:
+              raise SystemExit("No successful protected first-parent publication")
+
+          binding = policy.select(sha)
+          if (binding["protected_sha"] != sha or binding["published_sha"] != sha
+                  or binding["first_parent_distance"] != 0
+                  or binding["deployment"] != selection[0]["id"]):
+              raise SystemExit("Publication changed during verification")
+          policy.download(binding, root / "published.zip", token)
+          evidence = {
+              "protected_sha": base, "first_parent_distance": distance,
+              "protected_artifact": os.environ["BASE_ID"], "protected_digest": os.environ["BASE_DIGEST"],
+              "current_sha": os.environ["GITHUB_SHA"], "current_artifact": os.environ["CURRENT_ID"],
+              "current_digest": os.environ["CURRENT_DIGEST"], "publication": binding,
+          }
+          (root / "link-baseline-provenance.json").write_text(json.dumps(evidence, indent=2) + "\n")
+          print(json.dumps(evidence, indent=2))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("sha=" + sha, file=output)
+              print("digest=" + binding["digest"], file=output)
           PYTHON
 
-      - name: Measure mounted link health
-        if: ${{ !cancelled() }}
-        id: mounted-health
-        continue-on-error: true
-        shell: bash
-        env:
-          BASE_SHA: ${{ steps.policy.outputs.protected_sha || env.BASE_SHA }}
-          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
-          BASE_PUBLICATION: ${{ steps.baseline.outputs.published_sha }}
-        run: |
-          set -euo pipefail
-          python3 "$RUNNER_TEMP/check_mounted_navigation.py" audit \
-            --current build --current-source "$GITHUB_SHA" \
-            --baseline "$RUNNER_TEMP/protected-base-documentation.zip" \
-            --base "$BASE_SHA" --baseline-source "$BASE_PUBLICATION" --baseline-sha256 "$BASE_DIGEST" \
-            --report "$RUNNER_TEMP/link-audit.json" 2>&1 | tee "$RUNNER_TEMP/link-checker.log"
+      - name: Download isolated base without extracting its ZIP
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.protected-base.outputs.artifact-id }}
+          path: ${{ runner.temp }}/base-archive
+          merge-multiple: true
+          skip-decompress: true
+          digest-mismatch: error
 
-      - name: Check mounted link regressions
-        if: ${{ !cancelled() }}
+      - name: Download candidate as data only
+        id: candidate
+        if: ${{ !cancelled() && steps.policy.outcome == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.build-documentation.outputs.artifact-id }}
+          path: ./build
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Require both mounted link comparisons
         id: regressions
         shell: bash
         env:
-          RAW_HEALTH_OUTCOME: ${{ steps.mounted-health.outcome }}
+          PUBLISHED_SHA: ${{ steps.publication.outputs.sha }}
+          PUBLISHED_DIGEST: ${{ steps.publication.outputs.digest }}
         run: |
           set -euo pipefail
-          echo "Mounted health step outcome: $RAW_HEALTH_OUTCOME"
-          python3 "$RUNNER_TEMP/check_mounted_navigation.py" regression \
-            --report "$RUNNER_TEMP/link-audit.json" --summary "$RUNNER_TEMP/link-report.md"
+          shopt -s nullglob
+          archives=("$RUNNER_TEMP"/base-archive/*)
+          [[ ${#archives[@]} == 1 && -f "${archives[0]}" ]]
+          [[ "$PUBLISHED_SHA" =~ ^[0-9a-f]{40}$ && "$PUBLISHED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          checker="$RUNNER_TEMP/check_mounted_navigation.py"
+          failed=0
+          for reference in protected published; do
+            if [[ "$reference" == protected ]]; then
+              archive=${archives[0]}
+              source=$BASE_SHA
+              digest=$BASE_DIGEST
+            else
+              archive="$RUNNER_TEMP/published.zip"
+              source=$PUBLISHED_SHA
+              digest=$PUBLISHED_DIGEST
+            fi
+            report="$RUNNER_TEMP/link-audit-$reference.json"
+            echo "## Comparing against $reference source $source" >> "$GITHUB_STEP_SUMMARY"
+            # Raw health reports retained debt with exit 1. Only a verified
+            # regression verdict can accept it. Never accept a missing report.
+            status=0
+            python3 -I "$checker" audit --current build --current-source "$GITHUB_SHA" \
+              --baseline "$archive" --base "$BASE_SHA" --baseline-source "$source" \
+              --baseline-sha256 "$digest" --report "$report" || status=$?
+            if (( status > 1 )) || [[ ! -s "$report" ]]; then
+              failed=1
+            fi
+            # The protected checker predates isolated builds. Preserve its raw
+            # evidence and verdict; label the human summary by actual origin.
+            summary="$RUNNER_TEMP/link-report-$reference.md"
+            GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' python3 -I "$checker" regression \
+              --report "$report" --summary "$summary" > /dev/null || failed=1
+            if [[ "$reference" == protected ]]; then
+              sed -i.bak 's/from the published baseline/from the isolated protected build/' "$summary"
+            fi
+            tee -a "$GITHUB_STEP_SUMMARY" < "$summary"
+          done
+          exit "$failed"
+
+      - name: Report candidate health independently of regression verdicts
+        id: health
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/link-audit-protected.json"
+          if [[ ! -s "$report" ]] || ! jq -e 'has("broken_occurrences")' "$report" > /dev/null; then
+            # No usable comparison: measure only. This cannot turn any failed
+            # download, authentication or regression step into a success.
+            report="$RUNNER_TEMP/link-audit-health.json"
+            status=0
+            python3 -I "$RUNNER_TEMP/check_mounted_navigation.py" audit \
+              --current build --current-source "$GITHUB_SHA" --base "$BASE_SHA" \
+              --baseline "$RUNNER_TEMP/no-baseline" --baseline-sha256 '' --report "$report" || status=$?
+            (( status <= 1 ))
+          fi
+          jq -er 'select(has("broken_occurrences")) | "health=\(.health)",
+            "occurrences=\(.broken_occurrences)", "destinations=\(.distinct_broken_destinations)"' \
+            "$report" >> "$GITHUB_OUTPUT"
 
       - name: Upload link check report
         if: ${{ !cancelled() }}
@@ -459,9 +608,8 @@ jobs:
         with:
           name: link-check-report
           path: |
-            ${{ runner.temp }}/link-report.md
-            ${{ runner.temp }}/link-checker.log
-            ${{ runner.temp }}/link-audit.json
+            ${{ runner.temp }}/link-report-*.md
+            ${{ runner.temp }}/link-audit-*.json
             ${{ runner.temp }}/link-baseline-provenance.json
 
   documentation-pr-preview:
@@ -470,7 +618,6 @@ jobs:
     needs: [validate-documentation, build-documentation]
     if: >-
       github.event_name == 'pull_request' &&
-      needs.validate-documentation.outputs.docs-changed == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
@@ -515,6 +662,7 @@ jobs:
       - validate-documentation
       - aggregate-documentation
       - build-documentation
+      - protected-base
       - link-checker
       - documentation-pr-preview
       - deploy-documentation
@@ -524,7 +672,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           GIT_REF: ${{ github.ref }}
-          DOCS_CHANGED: ${{ needs.validate-documentation.outputs.docs-changed }}
+          BASE_RESULT: ${{ needs.protected-base.result }}
           SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
           VALIDATION_RESULT: ${{ needs.validate-documentation.result }}
           AGGREGATE_RESULT: ${{ needs.aggregate-documentation.result }}
@@ -562,9 +710,10 @@ jobs:
             echo "## Documentation Workflow Status"
             echo ""
             format_status "Validation" "$VALIDATION_RESULT" "unexpected"
-            format_status "Aggregation" "$AGGREGATE_RESULT" "no doc changes"
-            format_status "Build" "$BUILD_RESULT" "no doc changes"
-            format_status "Rendered-link regressions" "$LINK_RESULT" "no documentation build"
+            format_status "Aggregation" "$AGGREGATE_RESULT" "unexpected"
+            format_status "Build" "$BUILD_RESULT" "unexpected"
+            format_status "Isolated protected build" "$BASE_RESULT" "unexpected"
+            format_status "Rendered-link regressions" "$LINK_RESULT" "requires successful candidate and protected builds"
             if [[ -n "$LINK_OCCURRENCES" && -n "$LINK_DESTINATIONS" ]]; then
               echo "**Rendered-link health**: $LINK_HEALTH. $LINK_OCCURRENCES broken occurrences across $LINK_DESTINATIONS destinations in the ordinary Pages scope."
             elif [[ "$LINK_RESULT" != "skipped" ]]; then
@@ -574,7 +723,6 @@ jobs:
             format_status "Pages deployment" "$DEPLOY_RESULT" "not a push to main"
             echo ""
             echo "**Event**: ${EVENT_NAME} (\`${GIT_REF}\`)"
-            echo "**Docs Changed**: ${DOCS_CHANGED}"
           } >> "$GITHUB_STEP_SUMMARY"
 
           check_job() {
@@ -595,13 +743,8 @@ jobs:
             return 0
           }
 
-          docs_required="false"
-          if [[ "$DOCS_CHANGED" == "true" ]]; then
-            docs_required="true"
-          fi
-
           pr_preview_required="false"
-          if [[ "$EVENT_NAME" == "pull_request" && "$DOCS_CHANGED" == "true" && "$SAME_REPO_PR" == "true" ]]; then
+          if [[ "$EVENT_NAME" == "pull_request" && "$SAME_REPO_PR" == "true" ]]; then
             pr_preview_required="true"
           fi
 
@@ -612,9 +755,10 @@ jobs:
 
           failed=0
           check_job "validate-documentation" "$VALIDATION_RESULT" "true" || failed=1
-          check_job "aggregate-documentation" "$AGGREGATE_RESULT" "$docs_required" || failed=1
-          check_job "build-documentation" "$BUILD_RESULT" "$docs_required" || failed=1
-          check_job "link-checker" "$LINK_RESULT" "$docs_required" || failed=1
+          check_job "aggregate-documentation" "$AGGREGATE_RESULT" "true" || failed=1
+          check_job "build-documentation" "$BUILD_RESULT" "true" || failed=1
+          check_job "protected-base" "$BASE_RESULT" "true" || failed=1
+          check_job "link-checker" "$LINK_RESULT" "true" || failed=1
           check_job "documentation-pr-preview" "$PR_PREVIEW_RESULT" "$pr_preview_required" || failed=1
           check_job "deploy-documentation" "$DEPLOY_RESULT" "$deploy_required" || failed=1
 

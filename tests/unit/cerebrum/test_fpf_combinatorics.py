@@ -4,18 +4,17 @@ Tests the FPFCombinatoricsAnalyzer class covering pattern pair analysis,
 dependency chain analysis, concept co-occurrence analysis, cross-part
 relationships, visualization generation, and helper methods.
 
-Zero-mock policy: all objects are real. Network access is required for
-FPF spec fetching.
+Parse the repository's real FPF specification without network access.
 """
 
 import csv
 import json
-import os
 
 import pytest
+from tests.support.repo_paths import PACKAGE_ROOT
 
-# Guard: the module requires network to fetch FPF spec and several optional libs
-_SKIP_REASON = "Requires network access and matplotlib/networkx/numpy"
+_SPEC = str(PACKAGE_ROOT / "fpf" / "FPF-Spec.md")
+_SKIP_REASON = "Requires matplotlib/networkx/numpy"
 
 try:
     from codomyrmex.cerebrum import Case, CerebrumEngine
@@ -29,10 +28,6 @@ except ImportError:
 pytestmark = [
     pytest.mark.unit,
     pytest.mark.skipif(not _HAS_DEPS, reason=_SKIP_REASON),
-    pytest.mark.skipif(
-        os.getenv("CI") == "true" and not os.getenv("ALLOW_NETWORK"),
-        reason="Skipping network-dependent test in CI without ALLOW_NETWORK",
-    ),
 ]
 
 
@@ -43,7 +38,7 @@ def analyzer(tmp_path_factory):
     Uses a temporary output directory so tests don't pollute the workspace.
     """
     out = tmp_path_factory.mktemp("combinatorics_output")
-    return FPFCombinatoricsAnalyzer(output_dir=str(out))
+    return FPFCombinatoricsAnalyzer(fpf_spec_path=_SPEC, output_dir=str(out))
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +57,7 @@ class TestFPFCombinatoricsAnalyzerInit:
 
     def test_init_creates_output_dir(self, tmp_path):
         out = tmp_path / "new_output"
-        FPFCombinatoricsAnalyzer(output_dir=str(out))
+        FPFCombinatoricsAnalyzer(fpf_spec_path=_SPEC, output_dir=str(out))
         assert out.exists()
         assert out.is_dir()
 
@@ -78,7 +73,7 @@ class TestFPFCombinatoricsAnalyzerInit:
 
     def test_init_with_custom_output_dir(self, tmp_path):
         custom = tmp_path / "custom"
-        a = FPFCombinatoricsAnalyzer(output_dir=str(custom))
+        a = FPFCombinatoricsAnalyzer(fpf_spec_path=_SPEC, output_dir=str(custom))
         assert a.output_dir == custom
 
 

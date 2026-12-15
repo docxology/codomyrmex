@@ -17,6 +17,8 @@ and remote planning:
 
 Remote planning returns `dry_run: true` and `executed: false`. It is not
 publication authority or evidence of external acceptance.
+Release diagnostics use the running package version by default. Even within
+the skip budget, at least one test must execute.
 
 ## Access
 

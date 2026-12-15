@@ -63,6 +63,55 @@ NO_MKDOCS_2_WARNING=1 uv run --locked --no-dev --group docs mkdocs build --stric
 
 Local task shortcuts `make serve-docs`, `just docs-serve`, and `just docs-build` also invoke MkDocs through `uv run --locked --group docs` with `NO_MKDOCS_2_WARNING=1`. In CI, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs `make docs-check` (`uv sync --locked --group docs --all-extras --dev`), [`.github/workflows/docs-deploy.yml`](../../.github/workflows/docs-deploy.yml) runs the non-publishing tag/manual strict MkDocs check with pinned `uv` (`0.13.5`) and `uv sync --locked --no-dev --group docs` (`contents: read` only), and [`.github/workflows/documentation.yml`](../../.github/workflows/documentation.yml) is the sole workflow that builds and publishes the Docusaurus site to GitHub Pages.
 
+### GitHub Pages regression checks
+
+The [Pages workflow](../../.github/workflows/documentation.yml) runs on matching
+PRs and pushes to `main`, including changes to the build configuration,
+`pyproject.toml`, `uv.lock`, `.gitmodules` and module `SECURITY.md` files.
+Only a successful push pipeline on `main` can deploy. Manual checks do not publish.
+
+The rendered site must pass **both** comparisons:
+
+1. The exact protected source (the PR base, the commit before a main push, or
+   `main` for a manual run) is built on a clean runner without candidate code,
+   dependency caches or artifacts. The runner reads the Node major and the
+   aggregation, install, render and validation commands from **that checkout's**
+   workflow. The comparison uses its verified build ZIP.
+2. The nearest successful Pages publication on that source's first-parent
+   history is authenticated separately. Its deployment, job, run, archive and
+   digest must match. Changes since publication do not turn the historical
+   archive into a build of the protected source.
+
+The checker and publication selector come from the protected commit. New or
+increased broken links or a removed reviewed page against **either** reference
+fail the gate. Existing debt is reported separately. Missing evidence, an
+unverifiable publication or a digest mismatch blocks the comparison; the job
+does not try an older publication. Inspect `link-check-report` for the two
+audit JSON files, summaries and `link-baseline-provenance.json`. If selection
+itself fails, inspect the authentication step before rerunning. Candidate
+health alone is diagnostic and cannot satisfy either comparison.
+
+The link checker requests only `deployments: read` and `actions: read` to
+verify deployment and workflow provenance. Only the isolated publication step
+receives the token for these requests; it is removed from the environment
+before Git runs and is not passed to candidate code. Metadata requests are
+limited to this repository's provenance endpoints and never follow redirects.
+The archive download separately validates its storage redirect and does not
+forward the token. These read permissions cannot publish to Pages.
+
+The `pull_request` workflow definition itself is reviewable PR content.
+Review changes to the orchestration before merging: checkout isolation does
+not enforce a server-side required workflow. When changing a build step's
+name, environment or execution model, keep the protected recipe reader
+compatible with both revisions before landing the new recipe.
+
+The protected checker's legacy JSON key `published_baseline_source` names the
+comparison source. In `link-audit-protected.json` this is the **isolated build**,
+not a publication. Only `publication` in the provenance file is a deployment.
+
+Run the local ZIP and Git history cases without a deployment:
+`uv run --locked --group docs python -m pytest tests/unit/documentation/test_mounted_baselines.py`.
+
 Run the manuscript integrity check separately when manuscript inputs or
 publication artifacts change:
 
