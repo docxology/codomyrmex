@@ -11,7 +11,6 @@ Zero-mock policy: All tests use real objects, tmp_path, and real subprocesses.
 import errno
 import os
 import select
-import shlex
 import signal
 import socket
 import subprocess
@@ -22,6 +21,19 @@ from threading import Thread
 from urllib.parse import urlsplit
 
 import pytest
+
+
+def _recorder_env(directory):
+    # BROWSER splits on os.pathsep before processing quotes. Resolve all
+    # fixture paths relative to the subprocess working directory.
+    if os.name == "posix":
+        (directory / "recorder-python").symlink_to(sys.executable)
+        return {"BROWSER": "./recorder-python record_navigation.py %s"}
+    return {
+        "BROWSER": "python.exe record_navigation.py %s",
+        "PATH": os.path.dirname(sys.executable),
+    }
+
 
 # Lazy import helper — keeps collection fast and avoids module-level side effects.
 
@@ -906,9 +918,6 @@ except (OSError, HTTPException):
     pass  # A fixture failure must not fall through to a real browser.
 """
         )
-        browser_command = (
-            f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
-        )
         read_fd, write_fd = os.pipe()
         with (
             os.fdopen(read_fd, "rb") as stdin,
@@ -936,10 +945,11 @@ except (OSError, HTTPException):
                     **os.environ,
                     "DOCS_HOST": "127.0.0.1",
                     "DOCS_PORT": str(port),
-                    "BROWSER": browser_command,
+                    **_recorder_env(tmp_path),
                     "DOCS_BROWSER_EXPECTED_URL": f"http://127.0.0.1:{port}{path}",
                     "DOCS_BROWSER_RECORD_PORT": str(recorder.getsockname()[1]),
                 },
+                cwd=tmp_path,
                 stdin=stdin,
                 start_new_session=True,
             ) as supervisor:
@@ -1059,9 +1069,6 @@ class TestMainArgparse:
             "from pathlib import Path\n"
             "Path(os.environ['DOCS_BROWSER_RECORD']).write_text(sys.argv[1])\n"
         )
-        browser_command = (
-            f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
-        )
         with _preview_server(
             cold=True,
             body=b" \t\r\n<html>Docs</html>",
@@ -1077,9 +1084,10 @@ class TestMainArgparse:
                     **os.environ,
                     "DOCS_HOST": "localhost",
                     "DOCS_PORT": str(port),
-                    "BROWSER": browser_command,
+                    **_recorder_env(tmp_path),
                     "DOCS_BROWSER_RECORD": str(navigation),
                 },
+                cwd=tmp_path,
                 capture_output=True,
                 text=True,
                 timeout=8,

@@ -289,7 +289,9 @@ def _wait_for_docs_page(
 
 
 def _open_docs_page(
-    target: _LocalDocsTarget | None, server_exited: Callable[[], bool] | None = None
+    target: _LocalDocsTarget | None,
+    server_exited: Callable[[], bool] | None = None,
+    stopping: threading.Event | None = None,
 ) -> None:
     if target is None:
         logger.warning(
@@ -304,12 +306,17 @@ def _open_docs_page(
 
     def open_browser() -> None:
         try:
-            if not webbrowser.open(url):
+            # Select one controller. A failed explicit BROWSER must not fall
+            # through to a different browser (or a different user session).
+            browser = webbrowser.get()
+            if stopping is not None and stopping.is_set():
+                return
+            if not browser.open(url):
                 logger.warning("Could not open a browser. Open %s manually.", url)
         except (OSError, webbrowser.Error) as error:
             logger.warning("Could not open %s: %s", url, error)
 
-    if server_exited is None:
+    if stopping is None:
         open_browser()
     else:
         # A foreground BROWSER command can outlive the docs server.
@@ -376,6 +383,7 @@ def _run_docs_server(
     timeout: float = _SERVER_TIMEOUT,
 ) -> bool:
     process = None
+    stopping = None
     pending_signal: int | None = None
     saved_handlers = {}
 
@@ -438,7 +446,8 @@ def _run_docs_server(
 
         deadline = time.monotonic() + timeout
         if open_browser:
-            _open_docs_page(target, server_exited)
+            stopping = threading.Event()
+            _open_docs_page(target, server_exited, stopping)
         if owns_group:
             while not server_exited():
                 remaining = deadline - time.monotonic()
@@ -455,6 +464,8 @@ def _run_docs_server(
         return False
     finally:
         try:
+            if stopping is not None:
+                stopping.set()
             # poll may already have reaped the leader and released its group ID.
             if process is not None and process.returncode is None:
                 _stop_docs_server(process, owns_group=owns_group)
