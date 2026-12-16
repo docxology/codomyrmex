@@ -6,11 +6,20 @@ environment, verifying dependencies, and managing the documentation lifecycle.
 
 import argparse
 import glob
+import http.client
 import os
-import shutil  # For checking if command exists
+import shutil
+import signal
+import socket
 import subprocess
 import sys
+import threading
+import time
 import webbrowser
+from collections.abc import Callable
+from http import HTTPStatus
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from codomyrmex.logging_monitoring import get_logger, setup_logging
 
@@ -28,22 +37,27 @@ CODOMYRMEX_SRC_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 # Script's directory is 'documentation/'
 DOCUSAURUS_ROOT_DIR = SCRIPT_DIR  # This script is inside the Docusaurus root
 
+
+def _docs_authority(host: str, port: int) -> str:
+    return f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+
+
 DEFAULT_DOCS_PORT = int(os.getenv("DOCS_PORT", "3000"))
-DOCUSAURUS_BASE_PATH = "/codomyrmex/"  # Standard Docusaurus baseUrl, ensure trailing slash if needed by join
+DOCUSAURUS_BASE_PATH = "/codomyrmex/"
+_DOCS_HOST = os.getenv("DOCS_HOST", "localhost").removeprefix("[").removesuffix("]")
+_url_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(_DOCS_HOST, _DOCS_HOST)
+EFFECTIVE_DOCS_URL = (
+    f"http://{_docs_authority(_url_host, DEFAULT_DOCS_PORT)}{DOCUSAURUS_BASE_PATH}"
+)
 
-# Construct the effective URL by joining, ensuring no double slashes if base_path is / or empty
-_docs_host = os.getenv("DOCS_HOST", "localhost")
-_base_url_for_construction = f"http://{_docs_host}:{DEFAULT_DOCS_PORT}"
-_docs_base_path_for_construction = DOCUSAURUS_BASE_PATH.strip("/")
-
-if _docs_base_path_for_construction:  # if base path is not empty or just "/"
-    EFFECTIVE_DOCS_URL = (
-        f"{_base_url_for_construction}/{_docs_base_path_for_construction}/"
-    )
-else:
-    EFFECTIVE_DOCS_URL = f"{_base_url_for_construction}/"
-
-DEFAULT_ACTION = "full_cycle"  # New default action
+DEFAULT_ACTION = "full_cycle"
+_READINESS_TIMEOUT = 10.0
+_READINESS_PREFIX_BYTES = 4096
+_SERVER_TIMEOUT = 300.0
+_CAN_OBSERVE_UNREAPED_EXIT = all(
+    hasattr(os, name) for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT")
+)
+_LocalDocsTarget = tuple[tuple[str, ...], int, str]
 
 
 def command_exists(command):
@@ -175,44 +189,317 @@ def install_dependencies(package_manager="npm", cwd=None):
     return run_command_stream_output(cmd, working_dir)
 
 
-def start_dev_server(package_manager="npm"):
-    """Starts the Docusaurus development server (hot-reloading)."""
-    logger.info("Attempting to start development server using %s...", package_manager)
-    logger.info(
-        "Docusaurus site should be available at %s once started.", EFFECTIVE_DOCS_URL
-    )
-    logger.info("This command will run until you stop it (Ctrl+C).")
+def _local_docs_target(url: str) -> _LocalDocsTarget | None:
+    parsed = urlsplit(url)
+    host, port = parsed.hostname, parsed.port
+    if parsed.scheme != "http" or host is None or port is None:
+        return None
+    if host == "localhost":
+        # Do not send the readiness probe through a proxy or DNS.
+        return ("127.0.0.1", "::1"), port, parsed.path
+    try:
+        if ip_address(host).is_loopback:
+            return (host,), port, parsed.path
+    except ValueError:
+        pass  # A hostname other than localhost is not a loopback literal.
+    return None
 
+
+def _has_nonblank_prefix(response: http.client.HTTPResponse) -> bool:
+    remaining = _READINESS_PREFIX_BYTES
+    while remaining:
+        # Inspect available bytes without waiting for the whole prefix to arrive.
+        chunk = response.read1(remaining)
+        if not chunk:
+            return False
+        if not chunk.isspace():
+            return True
+        remaining -= len(chunk)
+    return False
+
+
+def _wait_for_docs_page(
+    target: _LocalDocsTarget,
+    server_exited: Callable[[], bool] | None = None,
+    *,
+    timeout: float = _READINESS_TIMEOUT,
+) -> str | None:
+    if server_exited is not None and server_exited():
+        return None
+
+    hosts, port, path = target
+    ready = threading.Event()
+    stop = threading.Event()
+    active_socket: socket.socket | None = None
+    ready_url: str | None = None
+
+    def probe():
+        nonlocal active_socket, ready_url
+        while not stop.is_set():
+            for host in hosts:
+                connection = http.client.HTTPConnection(host, port, timeout=0.25)
+                try:
+                    connection.connect()
+                    active_socket = connection.sock
+                    if stop.is_set():
+                        return
+                    # HTTPConnection sends the numeric Host the browser will use.
+                    connection.request("GET", path)
+                    with connection.getresponse() as response:
+                        if (
+                            response.status == HTTPStatus.OK
+                            and response.headers.get_content_type() == "text/html"
+                            and _has_nonblank_prefix(response)
+                        ):
+                            ready_url = f"http://{_docs_authority(host, port)}{path}"
+                            ready.set()
+                            return
+                except (OSError, http.client.HTTPException):
+                    pass  # The listener may not be up or serving HTTP yet.
+                finally:
+                    connection.close()
+                    active_socket = None
+                if stop.is_set():
+                    return
+            stop.wait(0.1)
+
+    deadline = time.monotonic() + timeout
+    # The caller's deadline also applies if a server trickles response bytes:
+    # a socket timeout alone only bounds individual reads.
+    threading.Thread(target=probe, daemon=True).start()
+    try:
+        while (remaining := deadline - time.monotonic()) > 0:
+            if server_exited is not None and server_exited():
+                break
+            if ready.wait(min(remaining, 0.1)):
+                if time.monotonic() < deadline and (
+                    server_exited is None or not server_exited()
+                ):
+                    return ready_url
+                break
+        return None
+    finally:
+        stop.set()
+        sock = active_socket
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # The probe already closed its connection.
+
+
+def _open_docs_page(
+    target: _LocalDocsTarget | None,
+    server_exited: Callable[[], bool] | None = None,
+    stopping: threading.Event | None = None,
+) -> None:
+    if target is None:
+        logger.warning(
+            "Browser opening requires a loopback URL: %s", EFFECTIVE_DOCS_URL
+        )
+        return
+    if (url := _wait_for_docs_page(target, server_exited)) is None:
+        logger.warning(
+            "Documentation page did not become ready at %s.", EFFECTIVE_DOCS_URL
+        )
+        return
+
+    def open_browser() -> None:
+        try:
+            # Select one controller. A failed explicit BROWSER must not fall
+            # through to a different browser (or a different user session).
+            browser = webbrowser.get()
+            if stopping is not None and stopping.is_set():
+                return
+            if not browser.open(url):
+                logger.warning("Could not open a browser. Open %s manually.", url)
+        except (OSError, webbrowser.Error) as error:
+            logger.warning("Could not open %s: %s", url, error)
+
+    if stopping is None:
+        open_browser()
+    else:
+        # A foreground BROWSER command can outlive the docs server.
+        threading.Thread(target=open_browser, daemon=True).start()
+
+
+def _has_listener(target: _LocalDocsTarget) -> bool:
+    hosts, port, _ = target
+    for host in hosts:
+        try:
+            with socket.create_connection((host, port), timeout=0.25):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _group_leader_exited(pid: int) -> bool:
+    # Do not release the session leader's PID while it identifies our group.
+    flags = os.WEXITED | os.WNOHANG | os.WNOWAIT
+    return os.waitid(os.P_PID, pid, flags) is not None
+
+
+def _stop_docs_server(process: subprocess.Popen[bytes], *, owns_group: bool) -> None:
+    if owns_group:
+        try:
+            # Without waitid, do not reap the leader until both signals are sent.
+            if not _CAN_OBSERVE_UNREAPED_EXIT or not _group_leader_exited(process.pid):
+                os.killpg(process.pid, signal.SIGTERM)
+                time.sleep(1)
+                if _CAN_OBSERVE_UNREAPED_EXIT:
+                    _group_leader_exited(process.pid)  # The leader must still be ours.
+            # An exited wrapper only needs its leftover group members stopped.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except PermissionError:
+                # Darwin can report EPERM when TERM left only an unreaped
+                # leader. Poll only after the last group signal: it can free
+                # the group ID. Never mask a denial for a live wrapper.
+                if sys.platform != "darwin" or process.poll() is None:
+                    raise
+                logger.warning(
+                    "Preview wrapper exited; macOS denied final group escalation."
+                )
+        except (ChildProcessError, ProcessLookupError):
+            pass
+        process.wait()
+        return
+
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def _run_docs_server(
+    cmd: list[str],
+    cwd,
+    *,
+    open_browser: bool,
+    timeout: float = _SERVER_TIMEOUT,
+) -> bool:
+    process = None
+    stopping = None
+    pending_signal: int | None = None
+    saved_handlers = {}
+
+    def request_shutdown(signum, _frame):
+        nonlocal pending_signal
+        # A terminating signal takes precedence over Ctrl+C.
+        if pending_signal is None or pending_signal == signal.SIGINT:
+            pending_signal = signum
+
+    def check_cancellation() -> None:
+        if pending_signal == signal.SIGINT:
+            raise KeyboardInterrupt
+        if pending_signal is not None:
+            raise SystemExit(128 + pending_signal)
+
+    # Keep the caller's group if we cannot relay termination or cannot keep
+    # the child unreaped ourselves. An ignored or handled SIGCHLD can reap it.
+    owns_group = (
+        os.name == "posix"
+        and threading.current_thread() is threading.main_thread()
+        and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+        and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
+    )
+    try:
+        if owns_group:
+            for signum, default in (
+                (signal.SIGTERM, signal.SIG_DFL),
+                (signal.SIGHUP, signal.SIG_DFL),
+                (signal.SIGQUIT, signal.SIG_DFL),
+                (signal.SIGINT, signal.default_int_handler),
+            ):
+                if signal.getsignal(signum) == default:
+                    signal.signal(signum, request_shutdown)
+                    saved_handlers[signum] = default
+        target = _local_docs_target(EFFECTIVE_DOCS_URL) if open_browser else None
+        if target is not None and _has_listener(target):
+            logger.warning(
+                "A listener already owns %s; not opening a browser for this launch.",
+                EFFECTIVE_DOCS_URL,
+            )
+            open_browser = False
+
+        logger.info("Running command: %s in %s", " ".join(cmd), cwd)
+        logger.info("Documentation URL: %s (stop with Ctrl+C).", EFFECTIVE_DOCS_URL)
+        check_cancellation()
+        try:
+            process = subprocess.Popen(cmd, cwd=cwd, start_new_session=owns_group)
+        except OSError as error:
+            logger.error("Could not start '%s': %s", cmd[0], error)
+            return False
+
+        def server_exited() -> bool:
+            check_cancellation()
+            if owns_group and _CAN_OBSERVE_UNREAPED_EXIT:
+                exited = _group_leader_exited(process.pid)
+            else:
+                exited = process.poll() is not None
+            check_cancellation()
+            return exited
+
+        deadline = time.monotonic() + timeout
+        if open_browser:
+            stopping = threading.Event()
+            _open_docs_page(target, server_exited, stopping)
+        if owns_group:
+            while not server_exited():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(cmd, timeout)
+                time.sleep(min(remaining, 0.05))
+        else:
+            process.wait(timeout=max(0.0, deadline - time.monotonic()))
+    except KeyboardInterrupt:
+        logger.info("Documentation server stopped by user (Ctrl+C).")
+        return True
+    except subprocess.TimeoutExpired:
+        logger.error("Documentation server timed out after %.1f seconds.", timeout)
+        return False
+    finally:
+        try:
+            if stopping is not None:
+                stopping.set()
+            # poll may already have reaped the leader and released its group ID.
+            if process is not None and process.returncode is None:
+                _stop_docs_server(process, owns_group=owns_group)
+        finally:
+            for signum, handler in saved_handlers.items():
+                signal.signal(signum, handler)
+        if pending_signal is not None and pending_signal != signal.SIGINT:
+            signal.raise_signal(pending_signal)
+
+    if process.returncode != 0:
+        logger.error("Documentation server exited with code %d.", process.returncode)
+        return False
+    return True
+
+
+def _server_address_args() -> list[str]:
+    return ["--host", _DOCS_HOST, "--port", str(DEFAULT_DOCS_PORT)]
+
+
+def start_dev_server(package_manager="npm", *, open_browser: bool = False):
+    """Run the Docusaurus development server until it stops."""
     if package_manager == "yarn" and command_exists("yarn"):
         cmd = ["yarn", "start"]
     elif command_exists("npm"):
-        cmd = ["npm", "run", "start"]
+        cmd = ["npm", "run", "start", "--"]
         if package_manager == "yarn":
             logger.warning("Yarn specified but not found, falling back to npm.")
     else:
         logger.error("Neither npm nor yarn found. Cannot start server.")
         return False
 
-    try:
-        logger.info("Running command: %s in %s", " ".join(cmd), DOCUSAURUS_ROOT_DIR)
-        logger.info(
-            "Try opening your browser at %s if it doesn't open automatically.",
-            EFFECTIVE_DOCS_URL,
-        )
-        subprocess.run(cmd, cwd=DOCUSAURUS_ROOT_DIR, check=False, timeout=300)
-        logger.info("Development server process finished or was stopped.")
-        return True
-    except FileNotFoundError:
-        logger.error(
-            "Error: Command '%s' not found. Is it installed and in PATH?", cmd[0]
-        )
-        return False
-    except KeyboardInterrupt:
-        logger.info("Development server process interrupted by user (Ctrl+C).")
-        return True
-    except Exception as e:
-        logger.error("An error occurred while trying to start the dev server: %s", e)
-        return False
+    return _run_docs_server(
+        [*cmd, *_server_address_args()], DOCUSAURUS_ROOT_DIR, open_browser=open_browser
+    )
 
 
 def build_static_site(package_manager="npm", docs_root=None):
@@ -243,16 +530,15 @@ def build_static_site(package_manager="npm", docs_root=None):
     return success
 
 
-def serve_static_site(package_manager="npm", docs_root=None):
+def serve_static_site(
+    package_manager="npm", docs_root=None, *, open_browser: bool = False
+):
     """Serve a previously built static Docusaurus site.
 
     ``docs_root`` is an optional explicit working directory for isolated
     validation and alternate documentation checkouts.  The package-local
     Docusaurus root remains the default CLI behavior.
     """
-    logger.info(
-        "Attempting to serve the built static site using %s...", package_manager
-    )
     working_dir = os.fspath(docs_root) if docs_root is not None else DOCUSAURUS_ROOT_DIR
     build_dir = os.path.join(working_dir, "build")
     if not os.path.exists(build_dir) or not os.listdir(build_dir):
@@ -262,67 +548,21 @@ def serve_static_site(package_manager="npm", docs_root=None):
         )
         return False
 
-    logger.info(
-        "Site will be served from '%s' and should be available at %s.",
-        build_dir,
-        EFFECTIVE_DOCS_URL,
-    )
-    logger.info("This command will run until you stop it (Ctrl+C).")
-
-    # Docusaurus `serve` command should be run from the Docusaurus root directory.
     if package_manager == "yarn" and command_exists("yarn"):
-        # `yarn docusaurus serve` is the typical command
         cmd = ["yarn", "docusaurus", "serve"]
     elif command_exists("npm"):
-        # `npx docusaurus serve` is the typical command for npm
-        # Ensure npx is available or handle if not. `npm exec` is an alternative for npm v7+
-        if command_exists("npx"):
-            cmd = ["npx", "docusaurus", "serve"]
-        elif command_exists(
-            "npm"
-        ):  # Fallback to `npm exec` if npx not found, for npm v7+
-            logger.info(
-                "npx not found, trying 'npm exec docusaurus serve'. Requires npm v7+."
-            )
-            cmd = ["npm", "exec", "--", "docusaurus", "serve"]
-        else:  # Should not happen if npm was found by check_doc_environment and install_dependencies
-            logger.error(
-                "npm found, but npx not found and 'npm exec' attempt might also fail. Cannot determine serve command."
-            )
-            return False
-
-        if (
-            package_manager == "yarn"
-        ):  # This warning is if yarn was preferred but npm is used
-            logger.warning(
-                "Yarn specified but not found or serve command unclear, falling back to npm/npx for serving."
-            )
+        cmd = ["npm", "exec", "--", "docusaurus", "serve"]
+        if package_manager == "yarn":
+            logger.warning("Yarn specified but not found, falling back to npm.")
     else:
-        logger.error(
-            "Neither npm nor yarn found, or cannot determine serve command. Cannot serve site."
-        )
+        logger.error("Neither npm nor yarn found. Cannot serve site.")
         return False
 
-    try:
-        logger.info("Running command: %s in %s", " ".join(cmd), DOCUSAURUS_ROOT_DIR)
-        logger.info(
-            "Try opening your browser at %s if it doesn't open automatically.",
-            EFFECTIVE_DOCS_URL,
-        )
-        subprocess.run(cmd, cwd=working_dir, check=False, timeout=300)
-        logger.info("Static site server process finished or was stopped.")
-        return True
-    except FileNotFoundError:
-        logger.error(
-            "Error: Command for serving (e.g., 'npx', 'yarn', or 'docusaurus') not found. Is Docusaurus installed and in PATH?"
-        )
-        return False
-    except KeyboardInterrupt:
-        logger.info("Static site server process interrupted by user (Ctrl+C).")
-        return True
-    except Exception as e:
-        logger.error("An error occurred while trying to serve the static site: %s", e)
-        return False
+    return _run_docs_server(
+        [*cmd, "--no-open", *_server_address_args()],
+        working_dir,
+        open_browser=open_browser,
+    )
 
 
 def print_assessment_checklist():
@@ -340,7 +580,7 @@ def print_assessment_checklist():
     ]
     for item in checklist:
         print(f"- [ ] {item}")
-    print("--- End of Checklist ---")
+    print("--- End of Checklist ---", flush=True)
 
 
 def aggregate_docs(source_root: str | None = None, dest_root: str | None = None):
@@ -538,27 +778,12 @@ def validate_doc_versions():
     return len(validation_errors) == 0, validation_errors, validation_warnings
 
 
-def assess_site():
-    """Guides user through assessing the site by opening browser and printing checklist."""
-    logger.info("Attempting to open %s in your web browser.", EFFECTIVE_DOCS_URL)
-    logger.info(
-        "Ensure a local server (dev or static) is running and accessible at this URL."
-    )
-    try:
-        if not webbrowser.open(EFFECTIVE_DOCS_URL):
-            logger.warning(
-                "webbrowser.open() returned False. Could not open %s automatically.",
-                EFFECTIVE_DOCS_URL,
-            )
-            logger.info("Please open manually: %s", EFFECTIVE_DOCS_URL)
-    except Exception as e:
-        logger.warning(
-            "Could not open web browser automatically: %s. Please open manually: %s",
-            e,
-            EFFECTIVE_DOCS_URL,
-        )
-
+def assess_site(*, open_browser: bool = False):
+    """Print the local URL and manual checklist; optionally open a ready page."""
+    print(f"Documentation URL: {EFFECTIVE_DOCS_URL}")
     print_assessment_checklist()
+    if open_browser:
+        _open_docs_page(_local_docs_target(EFFECTIVE_DOCS_URL))
 
 
 def main():
@@ -596,10 +821,10 @@ def main():
             "'start'      Run the Docusaurus development server (hot-reloading).\n"
             "'build'      Build the static Docusaurus site to the 'build/' directory.\n"
             "'serve'      Serve the statically built site from 'build/'.\n"
-            "'assess'     Open browser to site and print assessment checklist.\n"
+            "'assess'     Print the local URL and assessment checklist.\n"
             "'aggregate_docs' Aggregate module documentation into 'docs/modules'.\n"
             "'validate_docs' Validate version consistency between source and aggregated docs.\n"
-            f"'{DEFAULT_ACTION}' (Default) Perform: checkenv -> install -> build -> assess -> serve."
+            f"'{DEFAULT_ACTION}' (Default) Perform: checkenv -> install -> build -> serve with checklist."
         ),
     )
     parser.add_argument(
@@ -607,6 +832,11 @@ def main():
         choices=["npm", "yarn"],
         default="npm",
         help="Package manager to use (npm or yarn). Default: npm.",
+    )
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="Open a browser only once the local page is ready (start, serve, assess, full_cycle).",
     )
     parser.add_argument(
         "--source-root",
@@ -622,6 +852,13 @@ def main():
     args = parser.parse_args()
 
     action_to_perform = args.action
+    if args.open and action_to_perform not in {
+        "start",
+        "serve",
+        "assess",
+        DEFAULT_ACTION,
+    }:
+        parser.error("--open requires start, serve, assess, or full_cycle")
 
     if action_to_perform == "checkenv":
         check_doc_environment()
@@ -629,18 +866,20 @@ def main():
         if check_doc_environment():
             install_dependencies(args.pm)
     elif action_to_perform == "start":
-        if check_doc_environment():
-            start_dev_server(args.pm)
+        if not check_doc_environment() or not start_dev_server(
+            args.pm, open_browser=args.open
+        ):
+            sys.exit(1)
     elif action_to_perform == "build":
         if check_doc_environment():
             install_dependencies(args.pm)  # Ensure deps are there before build
             build_static_site(args.pm)
     elif action_to_perform == "serve":
-        # For 'serve', we assume build is done. We don't re-check env or install.
-        serve_static_site(args.pm)
-        assess_site()  # Assess after starting the server
-    elif action_to_perform == "assess":
         assess_site()
+        if not serve_static_site(args.pm, open_browser=args.open):
+            sys.exit(1)
+    elif action_to_perform == "assess":
+        assess_site(open_browser=args.open)
     elif action_to_perform == "aggregate_docs":
         aggregate_docs(source_root=args.source_root, dest_root=args.dest_root)
     elif action_to_perform == "validate_docs":
@@ -666,13 +905,10 @@ def main():
             logger.error("Static site build failed. Aborting '%s'.", DEFAULT_ACTION)
             sys.exit(1)
 
-        logger.info("--- Step 3 (%s): Assessing and serving site ---", DEFAULT_ACTION)
-        assess_site()  # Open browser and print checklist
-        serve_static_site(args.pm)  # Serve the built site (blocking)
-        logger.info(
-            "--- '%s' sequence potentially finished (server might have been stopped) ---",
-            DEFAULT_ACTION,
-        )
+        logger.info("--- Step 3 (%s): Serving site ---", DEFAULT_ACTION)
+        assess_site()
+        if not serve_static_site(args.pm, open_browser=args.open):
+            sys.exit(1)
 
 
 if __name__ == "__main__":

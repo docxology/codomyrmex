@@ -54,7 +54,7 @@ def main():
     # 1. Data Provider
     print_info("Testing DataProvider aggregation...")
     try:
-        provider = DataProvider(root_dir=current_root)
+        provider = DataProvider(root_dir=current_root, start_push=False)
         summary = provider.get_system_summary()
         if summary:
             print_success(f"  System summary status: {summary.get('status')}")

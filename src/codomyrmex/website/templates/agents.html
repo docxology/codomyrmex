@@ -5,58 +5,110 @@
 {% block content %}
 <h1>AI Agent Integrations</h1>
 
-<p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-    {{ agents|length }} agent frameworks and integrations available in the Codomyrmex agents module.
+<p style="color: var(--text-secondary); margin-bottom: 1rem;">
+    Browse {{ agents|length }} integrations in the generated Codomyrmex inventory.
+    Categories describe the integration, not whether a provider is installed, configured, or running.
 </p>
 
-<div style="margin-bottom: 1.5rem;">
-    <input
-        id="agent-search"
-        type="search"
-        placeholder="Search agents…"
-        aria-label="Search agent integrations"
-        style="width: 100%; max-width: 400px; padding: 0.5rem 0.75rem;
-               background: var(--bg-secondary); border: 1px solid var(--border-color);
-               border-radius: 6px; color: var(--text-primary); font-size: 0.9rem;"
-    >
+<nav aria-label="Agent workflows"
+    style="flex-wrap: wrap; justify-content: flex-start; gap: 0.75rem; padding: 0; margin-bottom: 1.5rem;">
+    <a class="btn btn-primary" href="dispatch.html">Open Agent Dispatch</a>
+    <a class="btn btn-secondary" href="awareness.html#skills">Browse PAI Skills &amp; Hooks</a>
+</nav>
+<p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+    Dispatch uses only the providers offered on its configuration page; an inventory entry is not a dispatch option.
+</p>
+
+{% if agents %}
+<div id="agent-filters" hidden>
+    <div class="agent-filter-row">
+        <div>
+            <label for="agent-search">Search integrations</label>
+            <input class="search-input" id="agent-search" type="search" placeholder="Name, path, or description"
+                aria-controls="agents-grid">
+        </div>
+        <div>
+            <label for="agent-type">Integration type</label>
+            <select class="search-input" id="agent-type" aria-controls="agents-grid">
+                <option value="">All types</option>
+                {% for type in agents | map(attribute='type') | unique | sort %}
+                <option value="{{ type|lower }}">{{ type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <p id="agent-results" role="status" style="color: var(--text-secondary); margin: 0.75rem 0;"></p>
 </div>
+{% endif %}
 
 <div class="grid" id="agents-grid">
     {% for agent in agents %}
-    <div class="card" data-name="{{ agent.name|lower }}" data-type="{{ agent.type|lower }}">
+    <article class="card" data-name="{{ agent.name|lower }}" data-type="{{ agent.type|lower }}">
         <h2 class="card-title">
             {{ agent.name }}
-            <span
-                class="status-badge {% if agent.type == 'CLI Integration' %}active{% elif agent.type == 'API Integration' %}running{% else %}pending{% endif %}">
-                {{ agent.type }}
-            </span>
+            <span class="status-badge defined">{{ agent.type }}</span>
         </h2>
-        <p style="margin-bottom: 0.75rem;">{{ agent.description[:250] }}{% if agent.description|length > 250 %}...{%
-            endif %}</p>
-        <p class="console"
-            style="margin-top: 0; padding: 0.5rem; font-size: 0.8rem; color: var(--text-secondary); background: transparent; border: none;">
-            {{ agent.path }}
-        </p>
-    </div>
+        <p style="margin-bottom: 0.75rem;">{{ agent.description }}</p>
+        <p style="font-size: 0.8rem; color: var(--text-secondary);"><code>{{ agent.path }}</code></p>
+    </article>
     {% endfor %}
 </div>
 
 {% if not agents %}
-<div class="empty-state" aria-label="No agents found">
-    <div class="empty-state-icon" aria-hidden="true">🤖</div>
-    <p>No agent integrations found in <code>src/codomyrmex/agents/</code></p>
-</div>
+<p class="empty-state">No agent integrations found in <code>src/codomyrmex/agents/</code>.</p>
+{% else %}
+<script>
+    (() => {
+        const filters = document.getElementById('agent-filters');
+        const search = document.getElementById('agent-search');
+        const type = document.getElementById('agent-type');
+        const results = document.getElementById('agent-results');
+        const cards = Array.from(document.querySelectorAll('#agents-grid .card'), card => ({
+            card,
+            text: card.textContent.toLowerCase()
+        }));
+
+        function filterInventory() {
+            const query = search.value.trim().toLowerCase();
+            let matches = 0;
+            for (const { card, text } of cards) {
+                const visible = (!type.value || type.value === card.dataset.type) && text.includes(query);
+                card.hidden = !visible;
+                if (visible) matches++;
+            }
+            results.textContent = matches
+                ? `Showing ${matches} of ${cards.length} integrations.`
+                : 'No integrations match. Clear the search or select another type.';
+        }
+
+        search.addEventListener('input', filterInventory);
+        type.addEventListener('change', filterInventory);
+        filterInventory();
+        filters.hidden = false;
+    })();
+</script>
 {% endif %}
 
-<script>
-    document.getElementById('agent-search').addEventListener('input', function () {
-        const q = this.value.toLowerCase();
-        document.querySelectorAll('#agents-grid .card').forEach(function (card) {
-            const name = card.dataset.name || '';
-            const type = card.dataset.type || '';
-            const desc = card.querySelector('p') ? card.querySelector('p').textContent.toLowerCase() : '';
-            card.style.display = (name.includes(q) || type.includes(q) || desc.includes(q)) ? '' : 'none';
-        });
-    });
-</script>
+<style>
+    .agent-filter-row {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .agent-filter-row label {
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+
+    #agents-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        overflow-wrap: anywhere;
+    }
+
+    #agents-grid .card-title {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+</style>
 {% endblock %}

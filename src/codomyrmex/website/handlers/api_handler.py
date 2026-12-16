@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import unquote, urlparse
 
 from codomyrmex.logging_monitoring import get_logger
+from codomyrmex.website.data_provider import unavailable_mcp_catalogue
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -131,12 +132,20 @@ class APIHandler:
             self.send_json_response(detail)
 
     def handle_tools_list(self) -> None:
-        """Handle GET /api/tools -- return all MCP tools, resources, and prompts."""
-        if not self.data_provider:
-            self.send_error(500, "Data provider missing")
-            return
-        tools_data = self.data_provider.get_mcp_tools()
-        self.send_json_response(tools_data)
+        """Handle GET /api/tools -- return the MCP catalogue or a 503."""
+        provider = getattr(self, "data_provider", None)
+        if provider is None:
+            tools_data = unavailable_mcp_catalogue()
+        else:
+            try:
+                tools_data = provider.get_mcp_tools()
+            except Exception:
+                logger.warning("MCP catalogue provider failed")
+                tools_data = unavailable_mcp_catalogue()
+
+        self.send_json_response(
+            tools_data, status=503 if "error" in tools_data else 200
+        )
 
     def handle_agents_list(self) -> None:
         """Handle GET /api/agents -- return actual AI agents."""

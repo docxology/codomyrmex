@@ -2,75 +2,42 @@
 
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: March 2026
 
-Two dashboards exist in the PAI-Codomyrmex ecosystem. They serve different purposes and run on different ports.
-
----
+**Codomyrmex Admin** is the Python dashboard for modules, agents, tools, and PAI status. The optional **PAI Project Manager** is a separate Bun app for missions, projects, and tasks. Port `3000` is the default for Docusaurus, not either dashboard.
 
 ## Codomyrmex Admin Dashboard (port 8787)
 
-A Python/HTTP dashboard for inspecting and operating the codomyrmex module ecosystem.
-
-### Starting
+From the repository root, run:
 
 ```bash
-# From the codomyrmex repo root:
-uv run python -m codomyrmex.website.server
-
-# Or via the launch script:
 uv run python scripts/website/launch_dashboard.py
-
-# Then open:
-open http://localhost:8787/
 ```
 
-### Tabs
+Use the URL printed by the launcher (default: `http://127.0.0.1:8787/`). The root redirects to `/output/website/index.html`. The launcher does not open a browser by default; add `--open` to open Admin after it is ready.
 
-| Tab | URL | What It Shows |
-|-----|-----|---------------|
-| **Overview** | `/` | System status, module count, uptime, git branch, coverage |
-| **Modules** | `/modules` | All **130** top-level modules with status (Active / ImportError / SyntaxError) |
-| **Agents** | `/agents` | AI agent integrations (Claude, Jules, Codex, Aider, etc.) |
-| **Scripts** | `/scripts` | Executable scripts in `scripts/`; run them with args from UI |
-| **Config** | `/config` | Read/edit `.json`, `.toml`, `.yaml` config files |
-| **Docs** | `/docs` | Browse `docs/` directory and module READMEs |
-| **Tools** | `/tools` | MCP tools (627 production `@mcp_tool`; see [inventory](../reference/inventory.md)) with trust classification (safe / destructive) |
-| **Tests** | `/tests` | Run pytest async; poll for results; view JUnit XML summary |
-| **Chat** | `/chat` | Direct LLM chat via Ollama (requires Ollama running) |
-| **Health** | `/health` | Python version, architecture layers, git status, pipeline status |
-| **Telemetry** | `/telemetry` | In-process time-series metrics (module count, tool count, etc.) |
-| **PAI Control** | `/awareness` | PAI missions, projects, tasks, TELOS, memory directory counts |
-| **Dispatch** | `/dispatch` | Start/stop `ConversationOrchestrator`; view live agent transcript |
+If a tab at port `3000` is blank, return to the URL printed by the Admin launcher rather than reloading the docs port. If port `8787` is busy, choose a free Admin port without stopping the other service:
 
-### Keyboard Shortcuts
+```bash
+uv run python scripts/website/launch_dashboard.py --port 0
+```
 
-| Shortcut | Tab |
-|----------|-----|
-| Alt+1 | Overview |
-| Alt+2 | Modules |
-| Alt+3 | Agents |
-| Alt+4 | Scripts |
-| Alt+5 | Config |
-| Alt+6 | Docs |
-| Alt+7 | Tools |
-| Alt+8 | Tests |
-| Alt+9 | Chat |
+Use the new URL it prints. If the page still does not load, check the launcher's generation and startup messages and leave it running while you browse. Admin has no built-in authentication; keep the default loopback bind for local use. The `--host` and `--port` flags control the bind address and port.
 
-### Environment Variables
+### Admin pages
 
-| Variable | Default | Effect |
-|----------|---------|--------|
-| `CODOMYRMEX_DASHBOARD_PORT` | `8787` | HTTP listen port |
-| `CODOMYRMEX_DASHBOARD_HOST` | `localhost` | Bind address |
-| `CODOMYRMEX_CORS_ORIGINS` | `localhost:8787,8888,8889` | Allowed CORS origins |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API for chat tab |
+Use the navigation bar or keyboard page finder. Page paths are on the Admin server; `/api/...` paths serve JSON rather than dashboard HTML.
 
-### Security Model
-
-- **No authentication by design** — assumes trusted local network access
-- **CORS origin validation**: only allowed origins can POST (prevents drive-by CSRF)
-- **Path traversal protection**: all file reads/writes resolve and check against project root
-- **Shell injection protection**: script args validated against metacharacter blocklist
-- **ReDoS protection**: search queries run through `re.escape()` before compilation
+| Page | Path | Purpose |
+|------|------|---------|
+| **Dashboard** | `/output/website/index.html` | System and module overview |
+| **Health**, **Pipelines**, **Telemetry** | `/output/website/health.html`, `/output/website/pipelines.html`, `/output/website/telemetry.html` | Operational status |
+| **Modules** | `/output/website/modules.html` | Module inventory and status |
+| **Agents** | `/output/website/agents.html` | Browse available agent integrations; separate from execution |
+| **Dispatch** | `/output/website/dispatch.html` | Start or stop an agent conversation and monitor its status |
+| **Tools** | `/output/website/tools.html` | Browse MCP tools and read-only or elevated classifications from the trust policy; a label does not grant approval |
+| **Awareness** | `/output/website/awareness.html` | PAI status; open `/output/website/awareness.html#skills` for the PAI skill inventory |
+| **Control** | `/output/website/pai_control.html` | PAI bridge status and workflow controls |
+| **Scripts**, **Config**, **Docs** | `/output/website/scripts.html`, `/output/website/config.html`, `/output/website/docs.html` | Run scripts, manage config, and browse documentation |
+| **Chat** | `/output/website/chat.html` | Optional chat through a running Ollama service |
 
 ---
 
@@ -80,16 +47,19 @@ A TypeScript/Bun dashboard for managing PAI missions, projects, and tasks. The m
 
 ### Starting
 
+Install the optional PM dependencies once by running `bun install --frozen-lockfile`
+in `src/codomyrmex/agents/pai/pm`. The launcher does not install packages.
+From the repository root, run the combined launcher:
+
 ```bash
-# Recommended — launches both dashboards (:8787 + :8888):
 uv run python scripts/pai/dashboard.py
-
-# Or start the PM server directly:
-bun run src/codomyrmex/agents/pai/pm/server.ts
-
-# Then open:
-open http://localhost:8888/
 ```
+
+It starts Admin and attempts to start the Project Manager. The PM URL is printed only after both its health endpoint and its dashboard page respond (default: `http://127.0.0.1:8888/`). The combined launcher does not open a browser by default; `--no-open` still works, and `--open` opens only Admin after it is ready.
+
+If Bun is missing or PM fails to start, the launcher explains the problem and continues with Admin only. Install Bun or check its startup errors before retrying; if the PM port is busy, use `--pm-port <free-port>`. To intentionally run only Admin, use the standalone launcher above or pass `--no-pai-pm`.
+
+To replace a running dashboard, press Ctrl+C in its original terminal and run the launcher again. With `--restart`, the combined launcher only stops listeners it can verify as dashboards from this checkout running as your user. Automatic stopping requires `lsof` and Linux process handles (pidfds). If verification is unavailable or a listener is unrelated, it is left alone; stop your own dashboard manually or choose another port (`--port 0` for Admin or `--pm-port <free-port>` for PM).
 
 ### 15 Interface Tabs
 
@@ -101,7 +71,7 @@ open http://localhost:8888/
 | **Board** | Kanban: ACTIVE, PLANNING, IN PROGRESS, BLOCKED, PAUSED, COMPLETED |
 | **Calendar** | Google Calendar integration, event creation, attendee management |
 | **Email** | AgentMail + Gmail dual-provider, AI-assisted compose (ollama/gemini/claude) |
-| **Data** | Full CRUD tables — Missions (7), Projects (19), Tasks (831) with status badges |
+| **Data** | Mission, project, and task tables with filters and status badges |
 | **Dispatch** | Algorithm phase execution (Summarize, Scope & Plan, Review, Enact) |
 | **Git** | Repository sync, branch management, push/pull/unlink per project |
 | **Integration** | GitHub bridge, PR/issue tracking, JSON/CSV data export |
@@ -135,51 +105,40 @@ src/codomyrmex/agents/pai/pm/
     └── oauth.ts        # Gmail/Calendar OAuth helpers
 ```
 
-### API Endpoints
+### Selected PM API endpoints
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/api/health` | GET | Server health check |
-| `/api/awareness` | GET | Full PAI awareness data |
-| `/api/missions` | GET/POST/PUT/DELETE | Mission CRUD |
-| `/api/projects` | GET/POST/PUT/DELETE | Project CRUD |
-| `/api/tasks` | GET/POST/PUT/DELETE | Task CRUD |
+| `/api/awareness` | GET | PAI awareness data |
+| `/api/missions`, `/api/projects`, `/api/tasks` | GET/POST | List or create records |
+| `/api/missions/{id}`, `/api/projects/{id}` | GET/PUT/DELETE | Read, update, or delete a record |
+| `/api/tasks/{project}/{task}` | PUT | Update a task |
 | `/api/github/sync` | POST | GitHub repository sync |
 | `/api/dispatch/execute` | POST | Algorithm phase execution |
 | `/api/interview/start` | POST | Task specification interview |
-| `/api/calendar/*` | GET/POST | Google Calendar integration |
+| `/api/calendar/` routes | Varies | Google Calendar integration |
 | `/api/email/compose` | POST | LLM-powered email drafting |
-| `/api/bikeride/load` | POST | Load unanswered Gmail threads + generate drafts |
+| `/api/bikeride/load` | POST | Load unanswered Gmail threads and generate drafts |
 | `/api/bikeride/send` | POST | Send a selected draft reply |
 | `/api/bikeride/tts` | POST | Text-to-speech for email briefings |
-| `/api/bikeride/improve` | POST | Improve a draft with LLM (grammar, clarity) |
+| `/api/bikeride/improve` | POST | Revise a draft for grammar and clarity |
 
 ### LLM Configuration
 
-The Bike Ride and Dispatch tabs use a configurable LLM backend:
+Optional LLM features, such as email drafting, require a configured backend.
 
 | Variable | Default | Purpose |
 |----------|---------|--------|
-| `PAI_PM_LLM_BACKEND` | `ollama` | Backend: `ollama`, `gemini`, `claude` |
-| `PAI_PM_LLM_MODEL` | `gemma3:4b` | Model name — gemma3 preferred (no thinking artifacts) |
+| `PAI_PM_LLM_BACKEND` | `ollama` | Backend: `ollama`, `gemini`, or `claude` |
+| `PAI_PM_LLM_MODEL` | `gemma3:4b` | Model name |
 | `PAI_PM_LLM_TIMEOUT` | `60000` | Subprocess timeout (ms) |
-
-All LLM output passes through `stripThinking()` to remove chain-of-thought artifacts (`<think>` blocks, "Thinking..." preambles) from models that include reasoning in their responses.
 
 ---
 
-## Connecting Both Dashboards
+## Viewing PAI state in Admin
 
-The two dashboards are independent but share data:
-
-```
-PAI Dashboard (8888)              Codomyrmex Dashboard (8787)
-   TypeScript/Bun                       Python/HTTP
-   PAI missions & tasks  <—MCP—>    Module tools & execution
-   ~/.claude/MEMORY/               src/codomyrmex/
-```
-
-The Codomyrmex Admin's **PAI Control** tab reads from `~/.claude/` to surface PAI missions and tasks alongside module status — giving a unified view without running both dashboards simultaneously.
+Use **Awareness** to inspect available PAI mission, project, task, and skill data without starting the Project Manager. If a local PAI installation or data is unavailable, Admin can still be used for repository views such as Modules and Tools.
 
 ---
 

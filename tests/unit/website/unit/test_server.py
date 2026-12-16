@@ -12,6 +12,7 @@ import os
 import socket
 import socketserver
 import threading
+from functools import partial
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -93,14 +94,15 @@ def _build_project(tmp_path: Path) -> Path:
 class _LiveServer:
     """Context-like helper wrapping a real TCPServer + WebsiteServer."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, directory: Path | None = None):
         self.root = root
         self.provider = DataProvider(root)
         WebsiteServer.root_dir = root
         WebsiteServer.data_provider = self.provider
         # Allow port reuse across rapid test runs
         socketserver.TCPServer.allow_reuse_address = True
-        self.httpd = socketserver.TCPServer(("127.0.0.1", 0), WebsiteServer)
+        handler = partial(WebsiteServer, directory=directory)
+        self.httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
         self.port = self.httpd.server_address[1]
         self.base = f"http://127.0.0.1:{self.port}"
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -125,6 +127,24 @@ class _LiveServer:
         assert not self._thread.is_alive(), "HTTP server thread did not stop"
 
     # -- convenience request helpers --
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        headers: dict[str, str] | None = None,
+        body: bytes | None = None,
+        timeout: int = 10,
+    ) -> tuple[int, http.client.HTTPMessage, bytes]:
+        """Return the actual HTTP response without following redirects."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            response = conn.getresponse()
+            return response.status, response.headers, response.read()
+        finally:
+            conn.close()
 
     def get(self, path: str) -> tuple[int, dict | list | str]:
         """Make a GET request and return (status, parsed_json)."""
@@ -160,21 +180,17 @@ class _LiveServer:
         tools before sending its response.
         """
         body_bytes = json.dumps(payload or {}).encode()
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
         headers = {"Content-Type": "application/json"}
         if origin:
             headers["Origin"] = origin
+        status, response_headers, body = self.request(
+            "POST", path, headers=headers, body=body_bytes, timeout=timeout
+        )
+        assert response_headers["Content-Length"] == str(len(body))
         try:
-            conn.request("POST", path, body=body_bytes, headers=headers)
-            resp = conn.getresponse()
-            body = resp.read().decode()
-            assert resp.getheader("Content-Length") == str(len(body.encode("utf-8")))
-            try:
-                return resp.status, json.loads(body)
-            except json.JSONDecodeError:
-                return resp.status, body  # type: ignore
-        finally:
-            conn.close()
+            return status, json.loads(body)
+        except json.JSONDecodeError:
+            return status, body.decode()  # type: ignore
 
 
 @pytest.fixture
@@ -198,6 +214,22 @@ def live_server(tmp_path):
     srv = _LiveServer(root)
     yield srv
     srv.shutdown()
+
+
+@pytest.fixture
+def generated_site(live_server):
+    """Put a small linked website in the configured project's output."""
+    site = live_server.root / "output" / "website"
+    css = site / "assets" / "css"
+    css.mkdir(parents=True)
+    (css / "style.css").write_text("body { color: navy; }\n", encoding="utf-8")
+    (site / "index.html").write_text(
+        '<link rel="stylesheet" href="assets/css/style.css">'
+        '<a href="tools.html">Tool catalog</a>\n',
+        encoding="utf-8",
+    )
+    (site / "tools.html").write_text("<h1>Tool catalog</h1>\n", encoding="utf-8")
+    return site
 
 
 # ── Class-level Config Tests ────────────────────────────────────────
@@ -481,6 +513,61 @@ class TestOriginValidation:
         status, _data = live_server.post("/api/refresh", {}, origin=None)
         assert status == 200
 
+    @pytest.mark.parametrize("hostname", ["127.0.0.1", "localhost"])
+    def test_same_origin_on_bound_port(self, live_server, hostname):
+        authority = f"{hostname}:{live_server.port}"
+        origin = f"http://{authority}"
+        headers = {
+            "Host": authority,
+            "Origin": origin,
+            "Content-Type": "application/json",
+        }
+
+        status, response_headers, body = live_server.request(
+            "POST", "/api/tests", headers=headers, body=b'{"validate_only": true}'
+        )
+        assert status == 200
+        assert json.loads(body)["worker_started"] is False
+        assert response_headers["Access-Control-Allow-Origin"] == origin
+        assert response_headers["Vary"] == "Origin"
+
+        status, response_headers, body = live_server.request(
+            "OPTIONS", "/api/tests", headers=headers
+        )
+        assert status == 204
+        assert response_headers["Access-Control-Allow-Origin"] == origin
+        assert body == b""
+
+    def test_referer_on_bound_port(self, live_server):
+        status, _, body = live_server.request(
+            "POST",
+            "/api/tests",
+            headers={
+                "Referer": f"{live_server.base}/output/website/health.html",
+                "Content-Type": "application/json",
+            },
+            body=b'{"validate_only": true}',
+        )
+        assert status == 200
+        assert json.loads(body)["worker_started"] is False
+
+    def test_unlisted_origins_are_not_reflected_or_accepted(self, live_server):
+        port = live_server.port
+        for host, origin in (
+            (f"127.0.0.1:{port}", f"http://localhost:{port}"),
+            ("127.0.0.1:1", "http://127.0.0.1:1"),
+            (f"dashboard.invalid:{port}", f"http://dashboard.invalid:{port}"),
+        ):
+            status, headers, body = live_server.request(
+                "POST",
+                "/api/tests",
+                headers={"Host": host, "Origin": origin},
+                body=b'{"validate_only": true}',
+            )
+            assert status == 403
+            assert json.loads(body)["error"] == "Origin not allowed"
+            assert headers["Access-Control-Allow-Origin"] != origin
+
 
 # ── POST Error Handling ─────────────────────────────────────────────
 
@@ -695,10 +782,40 @@ class TestRouting:
         assert WebsiteServer._test_running is False
         assert WebsiteServer._test_thread is None
 
-    def test_unknown_api_returns_404(self, live_server):
-        """Test that unknown API endpoint returns 404."""
-        status, _ = live_server.post("/api/nonexistent", {})
-        assert status == 404
+    @pytest.mark.parametrize("path", ["/api", "/api/nonexistent", "/api/configuration"])
+    def test_unknown_api_returns_actionable_json(self, live_server, path):
+        headers = {"Origin": live_server.base}
+        url = f"{path}?ignored=1"
+        get_response = live_server.request("GET", url, headers=headers)
+        post_response = live_server.request("POST", url, headers=headers)
+        for status, response_headers, body in (get_response, post_response):
+            assert status == 404
+            assert response_headers["Content-Type"] == "application/json"
+            assert response_headers["Content-Length"] == str(len(body))
+            assert response_headers["Access-Control-Allow-Origin"] == live_server.base
+            assert response_headers["Vary"] == "Origin"
+            data = json.loads(body)
+            assert path in data["error"]
+            assert "/api/status" in data["hint"]
+
+        head_status, head_headers, head_body = live_server.request(
+            "HEAD", path, headers=headers
+        )
+        get_status, get_headers, _ = get_response
+        assert head_status == get_status
+        assert head_headers["Content-Type"] == get_headers["Content-Type"]
+        assert head_headers["Content-Length"] == get_headers["Content-Length"]
+        assert head_body == b""
+
+    def test_head_matches_api_get(self, live_server):
+        get_status, get_headers, body = live_server.request("GET", "/api/config")
+        head_status, head_headers, head_body = live_server.request(
+            "HEAD", "/api/config"
+        )
+        assert head_status == get_status == 200
+        assert head_headers["Content-Type"] == get_headers["Content-Type"]
+        assert head_headers["Content-Length"] == str(len(body))
+        assert head_body == b""
 
     def test_get_trust_status_routes_correctly(self, live_server):
         """Test that GET /api/trust/status resolves."""
@@ -715,6 +832,145 @@ class TestRouting:
         WebsiteServer._dispatch_orch = None
         status, _ = live_server.get("/api/agent/dispatch/status")
         assert status == 200
+
+
+# ── Static Site Tests ───────────────────────────────────────────────
+
+
+@pytest.mark.unit
+class TestStaticSite:
+    def test_pages_and_assets_use_project_not_cwd(
+        self, live_server, generated_site, tmp_path, monkeypatch
+    ):
+        cwd = tmp_path / "different-cwd"
+        other_site = cwd / "output" / "website"
+        other_site.mkdir(parents=True)
+        (other_site / "index.html").write_text(
+            "<p>Not the dashboard</p>", encoding="utf-8"
+        )
+        (cwd / "cwd-only.html").write_text("<p>Private</p>", encoding="utf-8")
+        monkeypatch.chdir(cwd)
+
+        for method in ("GET", "HEAD"):
+            status, headers, body = live_server.request(method, "/?view=compact")
+            assert status == 302
+            assert headers["Location"] == "/output/website/index.html?view=compact"
+            assert headers["Content-Length"] == "0"
+            assert body == b""
+
+        for url, file, content_type in (
+            ("/output/website/", "index.html", "text/html"),
+            ("/output/website/index.html", "index.html", "text/html"),
+            ("/output/website/tools.html", "tools.html", "text/html"),
+            (
+                "/output/website/assets/css/style.css?v=1",
+                "assets/css/style.css",
+                "text/css",
+            ),
+        ):
+            data = (generated_site / file).read_bytes()
+            for method in ("GET", "HEAD"):
+                status, headers, body = live_server.request(method, url)
+                assert status == 200
+                assert headers["Content-Type"] == content_type
+                assert headers["Content-Length"] == str(len(data))
+                assert body == (data if method == "GET" else b"")
+        assert live_server.request("GET", "/cwd-only.html")[0] == 404
+
+    def test_documented_local_routes(self, live_server, generated_site):
+        status, headers, _ = live_server.request("GET", "/tools")
+        assert status == 302
+        assert headers["Location"] == "/output/website/tools.html"
+        status, headers, _ = live_server.request("HEAD", "/tests")
+        assert status == 302
+        assert headers["Location"] == "/output/website/health.html#run-tests-btn"
+
+        report = live_server.root / "docs" / "manuscript" / "technical-report.html"
+        report.parent.mkdir(parents=True)
+        report.write_text(
+            '<a href="../../output/paper.html">Report</a>\n', encoding="utf-8"
+        )
+        paper = generated_site.parent / "paper.html"
+        paper.write_text("<h1>Semantic report</h1>\n", encoding="utf-8")
+        pdf = generated_site.parent / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4\n")
+        for url, file in (
+            ("/docs/manuscript/technical-report.html", report),
+            ("/output/paper.html", paper),
+            ("/output/paper.pdf", pdf),
+        ):
+            status, _, body = live_server.request("GET", url)
+            assert status == 200
+            assert body == file.read_bytes()
+
+    def test_static_scope_blocks_listings_and_escapes(
+        self, live_server, generated_site
+    ):
+        private_file = live_server.root / "README.md"
+        (generated_site / "escaped.html").symlink_to(private_file)
+        nested = generated_site / "nested"
+        nested.mkdir()
+        (nested / "index.html").symlink_to(private_file)
+        (generated_site.parent / "private.html").write_text("Private", encoding="utf-8")
+
+        for path in (
+            "/README.md",
+            "/pyproject.toml",
+            "/output/private.html",
+            "/output/website/assets/",
+            "/output/website/nested/",
+            "/output/website/escaped.html",
+            "/output/website/../private.html",
+            "/output/website/%2e%2e/private.html",
+        ):
+            status, _, body = live_server.request("GET", path)
+            assert status == 404
+            assert b"Test Project" not in body
+
+    def test_missing_site_error_does_not_follow_external_output(self, live_server):
+        path = "/output/website/index.html"
+        status, headers, body = live_server.request("GET", path)
+        assert status == 404
+        assert b"scripts/website/launch_dashboard.py" in body
+        head_status, head_headers, head_body = live_server.request("HEAD", path)
+        assert head_status == status
+        assert head_headers["Content-Type"] == headers["Content-Type"]
+        assert head_headers["Content-Length"] == headers["Content-Length"]
+        assert head_body == b""
+
+        unrelated = live_server.root / "unrelated"
+        unrelated_site = unrelated / "website"
+        unrelated_site.mkdir(parents=True)
+        (unrelated_site / "index.html").write_text("Private", encoding="utf-8")
+        (live_server.root / "output").symlink_to(unrelated, target_is_directory=True)
+
+        status, _, body = live_server.request("GET", path)
+        assert status == 404
+        assert b"Private" not in body
+
+    def test_explicit_directory_retains_direct_file_serving(self, tmp_path):
+        root = _build_project(tmp_path / "project")
+        public = tmp_path / "public"
+        public.mkdir()
+        page = public / "index.html"
+        page.write_text("<h1>Explicit output</h1>\n", encoding="utf-8")
+        (public / "escaped.html").symlink_to(root / "README.md")
+        canonical_page = root / "output" / "website" / "index.html"
+        canonical_page.parent.mkdir(parents=True)
+        canonical_page.write_text("<h1>Canonical dashboard</h1>\n", encoding="utf-8")
+
+        server = _LiveServer(root, directory=public)
+        try:
+            status, _, body = server.request("GET", "/index.html")
+            assert status == 200
+            assert body == page.read_bytes()
+            assert server.request("GET", "/escaped.html")[0] == 404
+
+            status, _, body = server.request("GET", "/output/website/index.html")
+            assert status == 200
+            assert body == canonical_page.read_bytes()
+        finally:
+            server.shutdown()
 
 
 # ── CORS Preflight Tests ────────────────────────────────────────────
@@ -746,8 +1002,8 @@ class TestCORSPreflight:
             )
             resp = conn.getresponse()
             resp.read()
-            assert "GET, POST, OPTIONS" in resp.getheader(
-                "Access-Control-Allow-Methods", ""
+            assert {"GET", "HEAD", "POST", "OPTIONS"} <= set(
+                resp.getheader("Access-Control-Allow-Methods", "").split(", ")
             )
             assert "Content-Type" in resp.getheader("Access-Control-Allow-Headers", "")
             assert (
@@ -812,8 +1068,8 @@ class TestResponseHeaders:
             resp.read()
             origin = resp.getheader("Access-Control-Allow-Origin")
             assert origin in ("http://127.0.0.1:8787", "http://localhost:8787", "*")
-            assert "GET, POST, OPTIONS" in resp.getheader(
-                "Access-Control-Allow-Methods", ""
+            assert {"GET", "HEAD", "POST", "OPTIONS"} <= set(
+                resp.getheader("Access-Control-Allow-Methods", "").split(", ")
             )
             if getattr(resp, "getheader", lambda k, d="": "")(
                 "Access-Control-Allow-Headers"

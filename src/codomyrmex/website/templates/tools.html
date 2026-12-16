@@ -1,144 +1,308 @@
 {% extends "base.html" %}
 
-{% block title %}MCP Tools - Codomyrmex{% endblock %}
+{% block title %}MCP Catalogue - Codomyrmex{% endblock %}
+
+{% block extra_head %}
+<style>
+    .mcp-catalog .catalog-intro { max-width: 70ch; margin-bottom: 1rem; }
+    .mcp-catalog [hidden] { display: none; }
+    .catalog-secondary { color: var(--text-secondary); }
+    .catalog-toolbar, .catalog-filters, .catalog-entry-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1rem;
+    }
+    .catalog-toolbar { margin-bottom: 1rem; }
+    .catalog-toolbar a, .catalog-entry-name { color: var(--accent-hover); }
+    .catalog-toolbar a { text-underline-offset: 0.2em; }
+    .catalog-toolbar p { flex: 1 1 18rem; }
+    .mcp-catalog :focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; }
+    .catalog-counts, .catalog-related {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+        gap: 0.75rem;
+    }
+    .catalog-count {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-secondary);
+        padding: 0.75rem 1rem;
+    }
+    .catalog-count dt { color: var(--text-secondary); }
+    .catalog-count dd { font-size: 1.5rem; font-weight: 700; }
+    .mcp-catalog section { margin-top: 1.5rem; min-width: 0; }
+    .catalog-filters { align-items: end; margin-bottom: 0.75rem; }
+    .catalog-filters label { display: grid; gap: 0.25rem; flex: 1 1 12rem; min-width: 0; }
+    .catalog-filters label:first-child { flex: 2 1 16rem; }
+    .catalog-filters :is(input, select) {
+        width: 100%;
+        min-width: 0;
+        padding: 0.6rem 0.75rem;
+        min-height: 2.75rem;
+        font: inherit;
+        color: var(--text-primary);
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+    }
+    .catalog-related { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+    .catalog-list { list-style: none; display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+    .catalog-card {
+        min-width: 0;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-secondary);
+        overflow-wrap: anywhere;
+    }
+    .catalog-entry-heading { justify-content: space-between; align-items: start; }
+    .catalog-entry-name { font-size: 1rem; margin: 0; }
+    .catalog-card p { margin-top: 0.4rem; }
+    .catalog-trust { border: 1px solid currentColor; border-radius: 999px; padding: 0.1rem 0.65rem; font-size: 0.85rem; }
+    .catalog-trust.metadata-non-destructive { color: var(--success-color); }
+    .catalog-button { min-height: 2.75rem; padding: 0.45rem 0.75rem; }
+    .catalog-button[aria-disabled="true"] { opacity: 0.6; cursor: wait; }
+    .catalog-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+</style>
+{% endblock %}
 
 {% block content %}
-<h1>MCP Tools &amp; Resources</h1>
+<div class="mcp-catalog">
+    <h1>MCP Catalogue</h1>
+    <p class="catalog-intro catalog-secondary">
+        Browse tool, resource, and prompt metadata from the local manifest. Destructive and unclassified tools are
+        marked as requiring elevated trust. Labels do not indicate permission or current availability.
+    </p>
+    <div class="catalog-toolbar">
+        <p id="catalog-status" role="status">Start the local Admin server and enable JavaScript to browse the catalogue.</p>
+        <button type="button" class="btn btn-secondary catalog-button" id="catalog-refresh" hidden>Refresh catalogue</button>
+        <a href="/api/tools">Open JSON catalogue</a>
+    </div>
 
-<div class="search-container">
-    <label for="toolSearch" class="sr-only">Search tools</label>
-    <input type="text" class="search-input" id="toolSearch" placeholder="Filter tools...">
+    <div id="catalog-results" hidden>
+        <dl class="catalog-counts" aria-label="Catalogue totals">
+            <div class="catalog-count"><dt>Tools</dt><dd id="catalog-tool-count"></dd></div>
+            <div class="catalog-count"><dt>Non-destructive</dt><dd id="catalog-non-destructive-count"></dd></div>
+            <div class="catalog-count"><dt>Elevated trust</dt><dd id="catalog-elevated-count"></dd></div>
+            <div class="catalog-count"><dt>Resources</dt><dd id="catalog-resource-count"></dd></div>
+            <div class="catalog-count"><dt>Prompts</dt><dd id="catalog-prompt-count"></dd></div>
+        </dl>
+
+        <section aria-labelledby="catalog-tools-heading">
+            <h2 id="catalog-tools-heading">Tools</h2>
+            <div class="catalog-filters">
+                <label for="catalog-search">Search names, descriptions, or categories
+                    <input type="search" id="catalog-search" autocomplete="off" spellcheck="false">
+                </label>
+                <label for="catalog-trust">Trust classification
+                    <select id="catalog-trust">
+                        <option value="all">All classifications</option>
+                        <option value="non-destructive">Non-destructive</option>
+                        <option value="elevated">Elevated trust</option>
+                    </select>
+                </label>
+            </div>
+            <p id="catalog-match-status" class="catalog-secondary" role="status"></p>
+            <ul id="catalog-tools" class="catalog-list" role="list"></ul>
+        </section>
+
+        <div class="catalog-related">
+            <section aria-labelledby="catalog-resources-heading">
+                <h2 id="catalog-resources-heading">Resources</h2>
+                <p id="catalog-resources-empty" class="catalog-secondary" hidden>No resources are listed.</p>
+                <ul id="catalog-resources" class="catalog-list" role="list"></ul>
+            </section>
+            <section aria-labelledby="catalog-prompts-heading">
+                <h2 id="catalog-prompts-heading">Prompts</h2>
+                <p id="catalog-prompts-empty" class="catalog-secondary" hidden>No prompts are listed.</p>
+                <ul id="catalog-prompts" class="catalog-list" role="list"></ul>
+            </section>
+        </div>
+    </div>
 </div>
-
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-    <div class="card" style="text-align: center;">
-        <p style="font-size: 2rem; font-weight: 700; color: var(--accent-color);" id="total-tools">--</p>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Total Tools</p>
-    </div>
-    <div class="card" style="text-align: center;">
-        <p style="font-size: 2rem; font-weight: 700; color: #10b981;" id="safe-count">--</p>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Safe Tools</p>
-    </div>
-    <div class="card" style="text-align: center;">
-        <p style="font-size: 2rem; font-weight: 700; color: #f59e0b;" id="destructive-count">--</p>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Destructive Tools</p>
-    </div>
-    <div class="card" style="text-align: center;">
-        <p style="font-size: 2rem; font-weight: 700; color: var(--accent-color);" id="resource-count">--</p>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Resources</p>
-    </div>
-    <div class="card" style="text-align: center;">
-        <p style="font-size: 2rem; font-weight: 700; color: var(--accent-color);" id="prompt-count">--</p>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Prompts</p>
-    </div>
-</div>
-
-<h2 style="margin-top: 2rem;">Tools</h2>
-<div class="grid" id="toolsGrid" style="grid-template-columns: 1fr;"></div>
-<p id="no-results" class="hidden" role="status" style="color: var(--text-secondary); text-align: center; padding: 2rem;">No tools match your filter.</p>
-
-<h2 style="margin-top: 2rem;">Resources</h2>
-<div class="grid" id="resourcesGrid" style="grid-template-columns: 1fr;"></div>
-
-<h2 style="margin-top: 2rem;">Prompts</h2>
-<div class="grid" id="promptsGrid" style="grid-template-columns: 1fr;"></div>
-
-<style>
-    .trust-badge {
-        display: inline-flex; align-items: center; gap: 0.3rem;
-        padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem;
-        font-weight: 600; text-transform: uppercase;
-    }
-    .trust-badge.safe { background: rgba(16,185,129,0.15); color: #10b981; }
-    .trust-badge.destructive { background: rgba(245,158,11,0.15); color: #f59e0b; }
-    .tool-name { font-family: 'Fira Code', monospace; font-size: 0.9rem; color: var(--accent-color); }
-    .tool-desc { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.3rem; }
-    .tool-category { color: var(--text-secondary); font-size: 0.75rem; opacity: 0.7; }
-</style>
 
 <script>
-    async function loadTools() {
+(() => {
+    const byId = id => document.getElementById(`catalog-${id}`);
+    const status = byId('status');
+    const refresh = byId('refresh');
+    const results = byId('results');
+    const search = byId('search');
+    const trust = byId('trust');
+    const matchStatus = byId('match-status');
+    const tools = byId('tools');
+    const resources = byId('resources');
+    const prompts = byId('prompts');
+    const slowLoadDelayMs = 3000;
+    const requestTimeoutMs = 60000;
+    let entries = [];
+    let loading = false;
+
+    function element(tag, className, text = '') {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+    }
+
+    function nameHeading(name) {
+        const heading = element('h3', 'catalog-entry-name');
+        heading.append(element('code', '', name));
+        return heading;
+    }
+
+    async function copyName(name, code, feedback) {
         try {
-            const resp = await fetch('/api/tools');
-            const data = await resp.json();
-
-            document.getElementById('total-tools').textContent = data.tools ? data.tools.length : 0;
-            document.getElementById('resource-count').textContent = data.resources ? data.resources.length : 0;
-            document.getElementById('prompt-count').textContent = data.prompts ? data.prompts.length : 0;
-
-            let safeCount = 0, destructiveCount = 0;
-            const toolsGrid = document.getElementById('toolsGrid');
-            toolsGrid.innerHTML = '';
-
-            if (data.tools) {
-                data.tools.forEach(tool => {
-                    const isDestructive = tool.is_destructive;
-                    if (isDestructive) destructiveCount++;
-                    else safeCount++;
-
-                    const card = document.createElement('div');
-                    card.className = 'card tool-card';
-                    card.dataset.name = tool.name;
-                    card.innerHTML =
-                        '<div style="display: flex; justify-content: space-between; align-items: center;">'
-                        + '<span class="tool-name">' + escapeHtml(tool.name) + '</span>'
-                        + '<span class="trust-badge ' + (isDestructive ? 'destructive' : 'safe') + '">'
-                        + (isDestructive ? 'Destructive' : 'Safe') + '</span>'
-                        + '</div>'
-                        + '<p class="tool-desc">' + escapeHtml(tool.description || '') + '</p>'
-                        + '<p class="tool-category">Category: ' + escapeHtml(tool.category || 'general') + '</p>';
-                    toolsGrid.appendChild(card);
-                });
+            await navigator.clipboard.writeText(name);
+            feedback.textContent = 'Name copied.';
+        } catch {
+            const selection = window.getSelection();
+            if (!selection) {
+                feedback.textContent = 'Could not copy. Copy the visible tool name manually.';
+                return;
             }
-
-            document.getElementById('safe-count').textContent = safeCount;
-            document.getElementById('destructive-count').textContent = destructiveCount;
-
-            const resourcesGrid = document.getElementById('resourcesGrid');
-            resourcesGrid.innerHTML = '';
-            if (data.resources) {
-                data.resources.forEach(r => {
-                    const card = document.createElement('div');
-                    card.className = 'card';
-                    card.innerHTML =
-                        '<span class="tool-name">' + escapeHtml(r.uri) + '</span>'
-                        + '<p class="tool-desc">' + escapeHtml(r.description || r.name || '') + '</p>';
-                    resourcesGrid.appendChild(card);
-                });
-            }
-
-            const promptsGrid = document.getElementById('promptsGrid');
-            promptsGrid.innerHTML = '';
-            if (data.prompts) {
-                data.prompts.forEach(p => {
-                    const card = document.createElement('div');
-                    card.className = 'card';
-                    card.innerHTML =
-                        '<span class="tool-name">' + escapeHtml(p.name) + '</span>'
-                        + '<p class="tool-desc">' + escapeHtml(p.description || '') + '</p>';
-                    promptsGrid.appendChild(card);
-                });
-            }
-
-        } catch (err) {
-            document.getElementById('toolsGrid').innerHTML =
-                '<div class="card"><p style="color: #ef4444;">Error loading tools: ' + escapeHtml(err.message) + '</p></div>';
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            feedback.textContent = 'Clipboard unavailable. Use your device’s copy command to copy the selected name.';
         }
     }
 
-    document.getElementById('toolSearch').addEventListener('input', function(e) {
-        const filter = e.target.value.toLowerCase();
-        let visibleCount = 0;
-        document.querySelectorAll('.tool-card').forEach(card => {
-            const name = card.dataset.name.toLowerCase();
-            const desc = card.querySelector('.tool-desc').textContent.toLowerCase();
-            const visible = name.includes(filter) || desc.includes(filter);
-            card.style.display = visible ? '' : 'none';
-            if (visible) visibleCount++;
-        });
-        document.getElementById('no-results').classList.toggle('hidden', visibleCount > 0);
-    });
+    function toolEntry(tool) {
+        const elevated = tool.is_destructive;
+        const heading = nameHeading(tool.name);
+        const badge = element('span', elevated ? 'catalog-trust' : 'catalog-trust metadata-non-destructive',
+            elevated ? 'Elevated trust' : 'Non-destructive');
+        const header = element('div', 'catalog-entry-heading');
+        header.append(heading, badge);
+        const actions = element('div', 'catalog-copy');
+        const copy = element('button', 'btn btn-secondary catalog-button', 'Copy name');
+        copy.type = 'button';
+        copy.setAttribute('aria-label', `Copy name: ${tool.name}`);
+        const feedback = element('span', 'catalog-secondary');
+        feedback.setAttribute('role', 'status');
+        copy.addEventListener('click', () => copyName(tool.name, heading.firstElementChild, feedback));
+        actions.append(copy, feedback);
+        const card = element('li', 'catalog-card');
+        card.append(header);
+        if (tool.description) card.append(element('p', '', tool.description));
+        card.append(element('p', 'catalog-secondary', `Category: ${tool.category}`), actions);
+        return {
+            card,
+            elevated,
+            searchable: `${tool.name}\n${tool.description}\n${tool.category}`.toLowerCase(),
+        };
+    }
 
-    loadTools();
+    function renderMetadata(kind, rows, titleKey) {
+        const fragment = document.createDocumentFragment();
+        for (const row of rows) {
+            const card = element('li', 'catalog-card');
+            card.append(nameHeading(row[titleKey]));
+            if (titleKey === 'uri' && row.name) card.append(element('p', '', row.name));
+            if (row.description) card.append(element('p', 'catalog-secondary', row.description));
+            fragment.append(card);
+        }
+        byId(kind).replaceChildren(fragment);
+        byId(`${kind}-empty`).hidden = rows.length !== 0;
+    }
+
+    function filterTools() {
+        const query = search.value.trim().toLowerCase();
+        let shown = 0;
+        for (const entry of entries) {
+            const classification = entry.elevated ? 'elevated' : 'non-destructive';
+            const matches = (trust.value === 'all' || trust.value === classification)
+                && entry.searchable.includes(query);
+            entry.card.hidden = !matches;
+            if (matches) shown++;
+        }
+        if (!entries.length) {
+            matchStatus.textContent = 'No tools are listed in this catalogue.';
+        } else if (!shown) {
+            matchStatus.textContent = `No tools match these filters (${entries.length} listed).`;
+        } else {
+            matchStatus.textContent = `Tools shown: ${shown} of ${entries.length}.`;
+        }
+    }
+
+    async function fetchCatalogue() {
+        const controller = new AbortController();
+        const deadline = window.setTimeout(() => controller.abort(), requestTimeoutMs);
+        try {
+            const response = await fetch('/api/tools', { signal: controller.signal, cache: 'no-store' });
+            if (!response.ok) throw new Error('Catalogue request failed');
+            const data = await response.json();
+            if (!data || data.error || !Array.isArray(data.tools) || !Array.isArray(data.resources)
+                || !Array.isArray(data.prompts)
+                || !data.tools.every(tool => typeof tool?.name === 'string'
+                    && typeof tool.description === 'string' && typeof tool.category === 'string'
+                    && typeof tool.is_destructive === 'boolean')
+                || !data.resources.every(resource => typeof resource?.uri === 'string')
+                || !data.prompts.every(prompt => typeof prompt?.name === 'string')) {
+                throw new Error('Invalid catalogue response');
+            }
+            return data;
+        } finally {
+            window.clearTimeout(deadline);
+        }
+    }
+
+    async function loadCatalogue() {
+        if (loading) return;
+        loading = true;
+        refresh.setAttribute('aria-disabled', 'true');
+        refresh.textContent = 'Loading catalogue…';
+        status.textContent = 'Loading MCP catalogue…';
+        results.hidden = true;
+        entries = [];
+        tools.replaceChildren();
+        resources.replaceChildren();
+        prompts.replaceChildren();
+        const slowLoad = window.setTimeout(() => {
+            status.textContent = 'Still loading the MCP catalogue. When the cache is empty or expired, the local server scans installed modules. This can take a while.';
+        }, slowLoadDelayMs);
+        try {
+            const data = await fetchCatalogue();
+            const fragment = document.createDocumentFragment();
+            let elevated = 0;
+            for (const tool of data.tools) {
+                const entry = toolEntry(tool);
+                entries.push(entry);
+                if (entry.elevated) elevated++;
+                fragment.append(entry.card);
+            }
+            tools.replaceChildren(fragment);
+            renderMetadata('resources', data.resources, 'uri');
+            renderMetadata('prompts', data.prompts, 'name');
+            byId('tool-count').textContent = entries.length;
+            byId('elevated-count').textContent = elevated;
+            byId('non-destructive-count').textContent = entries.length - elevated;
+            byId('resource-count').textContent = data.resources.length;
+            byId('prompt-count').textContent = data.prompts.length;
+            results.hidden = false;
+            filterTools();
+            status.textContent = 'Catalogue loaded.';
+            refresh.textContent = 'Refresh catalogue';
+        } catch (error) {
+            status.textContent = error.name === 'AbortError'
+                ? 'The catalogue request timed out. The local scan may still be running; use Retry catalogue to check again.'
+                : 'Could not load the catalogue. Check that the local Admin server is running and retry.';
+            refresh.textContent = 'Retry catalogue';
+        } finally {
+            window.clearTimeout(slowLoad);
+            loading = false;
+            refresh.removeAttribute('aria-disabled');
+        }
+    }
+
+    refresh.hidden = false;
+    refresh.addEventListener('click', loadCatalogue);
+    search.addEventListener('input', filterTools);
+    trust.addEventListener('change', filterTools);
+    loadCatalogue();
+})();
 </script>
 {% endblock %}

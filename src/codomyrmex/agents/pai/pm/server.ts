@@ -110,6 +110,7 @@ async function handleAPI(req: Request): Promise<Response> {
 // ============================================================================
 
 const server = Bun.serve({
+    hostname: "127.0.0.1",
     port: PORT,
     async fetch(req) {
         // WebSocket upgrade
@@ -132,6 +133,6 @@ const server = Bun.serve({
     },
 });
 
-console.log(`\n🚀 PAI PM Server (modular) on http://localhost:${PORT}\n`);
+console.log(`\nPAI PM Server (modular) on http://${server.hostname}:${server.port}\n`);
 console.log(`   Routes: missions, projects, tasks, github, dispatch, interview, awareness, calendar, email`);
-console.log(`   WebSocket: ws://localhost:${PORT}\n`);
+console.log(`   WebSocket: ws://${server.hostname}:${server.port}\n`);

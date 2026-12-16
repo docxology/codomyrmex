@@ -385,7 +385,8 @@ sequenceDiagram
     participant PAI as PAI Algorithm
     participant MCP as MCP Bridge
     participant CDM as Codomyrmex
-    participant DB as Dashboard
+    participant A as Codomyrmex Admin
+    participant PM as PAI Project Manager
 
     U->>CC: Prompt
     CC->>PAI: Invoke Algorithm
@@ -399,10 +400,16 @@ sequenceDiagram
     PAI-->>CC: Completed work
     CC-->>U: Response
 
-    Note over DB: Dashboard runs at :8888
-    U->>DB: Browse http://localhost:8888
-    DB-->>U: 14-tab interface
+    Note over U,A: Admin default · 127.0.0.1:8787
+    U->>A: Open the URL printed by the Admin launcher
+    A-->>U: Modules, tools, agent catalog, and PAI awareness
+    opt Project Manager running with Bun on port 8888
+        U->>PM: Open the Project Manager URL manually
+        PM-->>U: Missions, projects, and tasks
+    end
 ```
+
+From the repository root, start Admin with `uv run python scripts/website/launch_dashboard.py`. Use `uv run python scripts/pai/dashboard.py` to also start the Project Manager when Bun is available. Neither launcher opens a browser by default. Port `3000` is for Docusaurus; if Admin's default port is busy, use `--port 0` and open the URL printed by the launcher. See the [dashboard setup guide](../pai/dashboard-setup.md).
 
 ---
 

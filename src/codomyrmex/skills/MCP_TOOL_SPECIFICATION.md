@@ -2,13 +2,15 @@
 
 ## Overview
 
-This document specifies the Model Context Protocol (MCP) tools provided by the `skills` module for managing and accessing skills from the vibeship-spawner-skills repository.
+The `skills` MCP tools discover YAML skills from local custom and upstream directories. Listing, searching, reading, and checking status work offline, even without an upstream checkout. Only an explicit `skills_sync` call clones or pulls upstream.
+
+When both sources have a skill with the same category and name, the custom skill replaces the upstream skill. Within each source, `<category>/<name>/skill.yaml` takes precedence over `<category>/<name>.yaml`.
 
 ## Available Tools
 
 ### `skills_list`
 
-**Description**: List available skills, optionally filtered by category.
+**Description**: List locally available skills, optionally filtered by category.
 
 **Parameters**:
 ```json
@@ -21,7 +23,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 }
 ```
 
-**Returns**: List of skill information dictionaries with category, name, and metadata.
+**Returns**: List of dictionaries with `category`, `name`, and `metadata`. `metadata.source` is `custom` or `upstream`. A category with no skills returns an empty list.
 
 **Example**:
 ```json
@@ -35,7 +37,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_get`
 
-**Description**: Get a specific skill by category and name.
+**Description**: Read a specific local skill by category and name, preferring custom YAML.
 
 **Parameters**:
 ```json
@@ -53,7 +55,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 }
 ```
 
-**Returns**: Skill data dictionary or null if not found.
+**Returns**: A skill data dictionary, or `null` if no skill was found. An empty YAML mapping (`{}`) is a valid skill and returns a dictionary with `_source`. A custom skill also includes `_upstream_available: true` when a valid upstream version exists.
 
 **Example**:
 ```json
@@ -68,7 +70,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_search`
 
-**Description**: Search skills by query string.
+**Description**: Search local skills by category, name, description, patterns, or anti-patterns. Matching is case-insensitive and supports regular expressions. An invalid regular expression is treated as literal text. For an overridden skill, only the effective custom version is searched.
 
 **Parameters**:
 ```json
@@ -81,7 +83,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 }
 ```
 
-**Returns**: List of matching skills with full data and metadata.
+**Returns**: List of matching skills with `category`, `name`, `data`, and `metadata`. `data` is the effective skill; `metadata.source` identifies its local source. No matches return an empty list.
 
 **Example**:
 ```json
@@ -95,7 +97,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_sync`
 
-**Description**: Sync with upstream vibeship-spawner-skills repository.
+**Description**: Explicitly clone the upstream vibeship-spawner-skills repository or pull updates to an existing checkout. This is the only skills tool that contacts upstream.
 
 **Parameters**:
 ```json
@@ -109,7 +111,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 }
 ```
 
-**Returns**: Success status and sync information.
+**Returns**: `success` and `upstream_status`.
 
 **Example**:
 ```json
@@ -123,7 +125,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_add_custom`
 
-**Description**: Add a custom skill that overrides upstream.
+**Description**: Write a local custom skill that overrides upstream. Does not clone or sync.
 
 **Parameters**:
 ```json
@@ -146,7 +148,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 }
 ```
 
-**Returns**: Success status.
+**Returns**: `success`, `category`, and `name`.
 
 **Example**:
 ```json
@@ -165,7 +167,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_get_categories`
 
-**Description**: Get all available skill categories.
+**Description**: List locally available skill categories in sorted order.
 
 **Parameters**: None
 
@@ -181,11 +183,11 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ### `skills_get_upstream_status`
 
-**Description**: Get status of upstream repository.
+**Description**: Inspect the local upstream checkout without cloning or syncing.
 
 **Parameters**: None
 
-**Returns**: Status dictionary with exists, is_git_repo, branch, has_changes, last_commit.
+**Returns**: Status dictionary with `exists`, `is_git_repo`, `branch`, `has_changes`, and `last_commit`. A missing upstream directory has `exists: false`. A directory can exist without being a Git checkout.
 
 **Example**:
 ```json
@@ -197,17 +199,7 @@ This document specifies the Model Context Protocol (MCP) tools provided by the `
 
 ## Tool Registration
 
-Tools are available through the SkillsManager instance:
-
-```python
-from codomyrmex.skills import get_skills_manager
-
-manager = get_skills_manager()
-manager.initialize()
-
-# Tools can be called via MCP protocol
-# The SkillsManager methods correspond to the MCP tools
-```
+The tools are discoverable in the `skills` MCP category. Local discovery does not require initializing or syncing a `SkillsManager` first.
 
 ## Related Documentation
 

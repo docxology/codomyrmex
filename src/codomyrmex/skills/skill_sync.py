@@ -5,11 +5,7 @@ from pathlib import Path
 from codomyrmex.logging_monitoring import get_logger
 
 try:
-    from codomyrmex.git_operations.core.git import (
-        clone_repository,
-        is_git_repository,
-        pull_changes,
-    )
+    from codomyrmex.git_operations.core.git import clone_repository, pull_changes
 except ImportError:
     # Fallback functions defined below
     def clone_repository(url: str, destination: str, branch: str | None = None) -> bool:
@@ -23,20 +19,6 @@ except ImportError:
             return True
         except Exception as e:
             logger.warning("Failed to clone repository via fallback: %s", e)
-            return False
-
-    def is_git_repository(path: str) -> bool:
-        """Fallback git check."""
-        try:
-            subprocess.run(
-                ["git", "rev-parse", "--git-dir"],
-                cwd=path,
-                check=True,
-                capture_output=True,
-            )
-            return True
-        except Exception as e:
-            logger.warning("Failed to detect git repository via fallback: %s", e)
             return False
 
     def pull_changes(repository_path: str) -> bool:
@@ -86,7 +68,7 @@ class SkillSync:
 
     def clone_upstream(self, force: bool = False) -> bool:
         """
-        Clone the upstream repository.
+        Clone the upstream repository into a missing or empty directory.
 
         Args:
             force: If True, remove existing directory before cloning
@@ -94,21 +76,27 @@ class SkillSync:
         Returns:
             True if successful, False otherwise
         """
-        if self.upstream_dir.exists():
-            if force:
-                logger.info(
-                    "Removing existing upstream directory: %s", self.upstream_dir
-                )
+        if force and self.upstream_dir.exists():
+            logger.info("Removing existing upstream directory: %s", self.upstream_dir)
+            shutil.rmtree(self.upstream_dir)
 
-                shutil.rmtree(self.upstream_dir)
-            else:
+        try:
+            if (
+                not force
+                and self.upstream_dir.exists()
+                and (
+                    self.upstream_dir.is_symlink()
+                    or not self.upstream_dir.is_dir()
+                    or any(self.upstream_dir.iterdir())
+                )
+            ):
                 logger.warning(
-                    "Upstream directory already exists: %s. Use force=True to overwrite.",
+                    "Upstream path is not an empty directory: %s. "
+                    "Use force=True to replace an existing directory.",
                     self.upstream_dir,
                 )
                 return False
 
-        try:
             logger.info("Cloning upstream repository to %s", self.upstream_dir)
             self.upstream_dir.parent.mkdir(parents=True, exist_ok=True)
 
@@ -126,26 +114,36 @@ class SkillSync:
             logger.error("Error cloning upstream repository: %s", e)
             return False
 
+    def _is_upstream_root(self) -> bool:
+        """Check that the upstream directory is itself a Git worktree root."""
+        if not self.upstream_dir.is_dir():
+            return False
+
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel"],
+                cwd=self.upstream_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+            return result.returncode == 0 and self.upstream_dir.samefile(
+                result.stdout.removesuffix("\n")
+            )
+        except (OSError, subprocess.TimeoutExpired) as e:
+            logger.warning("Failed to verify upstream Git worktree root: %s", e)
+            return False
+
     def pull_upstream(self) -> bool:
         """
-        Pull latest changes from upstream repository.
+        Pull changes at the upstream Git root, or clone into a missing or empty directory.
 
         Returns:
             True if successful, False otherwise
         """
-        if not self.upstream_dir.exists():
-            logger.warning(
-                "Upstream directory does not exist: %s. Cloning instead.",
-                self.upstream_dir,
-            )
+        if not self._is_upstream_root():
             return self.clone_upstream()
-
-        if not is_git_repository(str(self.upstream_dir)):
-            logger.warning(
-                "Upstream directory is not a git repository: %s. Cloning instead.",
-                self.upstream_dir,
-            )
-            return self.clone_upstream(force=True)
 
         try:
             logger.info("Pulling latest changes from upstream: %s", self.upstream_dir)
@@ -206,7 +204,7 @@ class SkillSync:
             "has_changes": False,
             "last_commit": None,
         }
-        if not status["exists"] or not is_git_repository(str(self.upstream_dir)):
+        if not status["exists"] or not self._is_upstream_root():
             return status
         status["is_git_repo"] = True
         status.update(self._query_git_status())
@@ -219,9 +217,7 @@ class SkillSync:
         Returns:
             Commit hash or None if unavailable
         """
-        if not self.upstream_dir.exists() or not is_git_repository(
-            str(self.upstream_dir)
-        ):
+        if not self._is_upstream_root():
             return None
 
         try:

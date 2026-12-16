@@ -290,7 +290,7 @@ def tool_pai_awareness(**_kwargs: Any) -> dict[str, Any]:
     try:
         from codomyrmex.website.data_provider import DataProvider
 
-        dp = DataProvider(root_dir=_PROJECT_ROOT)
+        dp = DataProvider(root_dir=_PROJECT_ROOT, start_push=False)
         return dp.get_pai_awareness_data()
     except (ImportError, AttributeError, OSError) as exc:
         logger.warning("PAI awareness data unavailable: %s", exc)

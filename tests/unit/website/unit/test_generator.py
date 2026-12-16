@@ -5,8 +5,10 @@ Tests use real Jinja2 templates and a real DataProvider against
 temporary project structures. No unittest.mock is used.
 """
 
+from os.path import relpath
+
 import pytest
-from jinja2 import ChoiceLoader, DictLoader
+from jinja2 import FileSystemLoader, TemplateNotFound, UndefinedError
 
 from codomyrmex.website.generator import WebsiteGenerator
 
@@ -92,20 +94,26 @@ class TestWebsiteGeneratorGenerate:
         assert output_dir.exists()
         assert (output_dir / "index.html").exists()
 
-    def test_generate_clears_existing_output(self, minimal_project):
-        """Test that generate clears existing output directory."""
+    def test_generate_replaces_dedicated_relative_output(
+        self, minimal_project, simple_template_dir
+    ):
+        """Replace stale site files without touching adjacent files."""
         output_dir = minimal_project / "website_output"
         output_dir.mkdir()
         (output_dir / "old_file.txt").write_text("old content")
+        marker = minimal_project / "unrelated.txt"
+        marker.write_text("keep me")
 
         gen = WebsiteGenerator(
-            output_dir=str(output_dir),
+            output_dir=relpath(output_dir),
             root_dir=str(minimal_project),
         )
-        gen.generate()
+        gen.env.loader = FileSystemLoader(simple_template_dir)
 
+        assert gen.generate() is None
         assert not (output_dir / "old_file.txt").exists()
-        assert (output_dir / "index.html").exists()
+        assert "<h1>" in (output_dir / "index.html").read_text()
+        assert marker.read_text() == "keep me"
 
     def test_generate_produces_all_pages(self, minimal_project):
         """Test that all 10 pages are generated."""
@@ -147,7 +155,7 @@ class TestWebsiteGeneratorRenderPage:
         gen = WebsiteGenerator(output_dir=str(output_dir))
         # Override templates dir to use our simple templates
         gen.templates_dir = simple_template_dir
-        from jinja2 import Environment, FileSystemLoader, select_autoescape
+        from jinja2 import Environment, select_autoescape
 
         gen.env = Environment(
             loader=FileSystemLoader(simple_template_dir),
@@ -165,7 +173,7 @@ class TestWebsiteGeneratorRenderPage:
         output_dir.mkdir()
 
         gen = WebsiteGenerator(output_dir=str(output_dir))
-        from jinja2 import Environment, FileSystemLoader, select_autoescape
+        from jinja2 import Environment, select_autoescape
 
         gen.env = Environment(
             loader=FileSystemLoader(simple_template_dir),
@@ -272,80 +280,120 @@ class TestWebsiteGeneratorIntegration:
 
 @pytest.mark.unit
 class TestGeneratorErrorHandling:
-    """Tests for template rendering error isolation."""
+    """Tests for template failures and preservation of the published site."""
 
-    def test_broken_template_is_skipped(self, tmp_path, minimal_project):
-        """Test that a template with errors is skipped without crashing."""
-        output_dir = tmp_path / "output"
-        gen = WebsiteGenerator(
-            output_dir=str(output_dir),
-            root_dir=str(minimal_project),
-        )
+    @pytest.mark.parametrize(
+        "template",
+        [None, "{{ undefined_var.method() }}"],
+        ids=["missing", "broken"],
+    )
+    def test_optional_template_is_skipped(
+        self, minimal_project, simple_template_dir, template
+    ):
+        output_dir = minimal_project / "output"
+        if template is not None:
+            (simple_template_dir / "health.html").write_text(template)
+        (simple_template_dir / "modules.html").write_text("<h1>Modules</h1>")
+        gen = WebsiteGenerator(str(output_dir), root_dir=str(minimal_project))
+        gen.env.loader = FileSystemLoader(simple_template_dir)
 
-        # Prepend a real in-memory loader so the error case cannot mutate the
-        # package template tree or race source inspection during coverage runs.
-        assert gen.env.loader is not None
-        gen.env.loader = ChoiceLoader(
-            [
-                DictLoader({"_broken_test.html": "{{ undefined_var.method() }}"}),
-                gen.env.loader,
-            ]
-        )
-
-        # Monkey-patch the pages list to include the broken template
-
-        def patched_generate():
-            """Generate with an extra broken page in the list."""
-            import shutil as _shutil
-
-            if gen.output_dir.exists():
-                _shutil.rmtree(gen.output_dir)
-            gen.output_dir.mkdir(parents=True)
-
-            context = {
-                "system": gen.data_provider.get_system_summary(),
-                "modules": gen.data_provider.get_modules(),
-                "agents": gen.data_provider.get_actual_agents(),
-                "scripts": gen.data_provider.get_available_scripts(),
-                "config_files": gen.data_provider.get_config_files(),
-                "doc_tree": gen.data_provider.get_doc_tree(),
-                "pipelines": gen.data_provider.get_pipeline_status(),
-                "health": gen.data_provider.get_health_status(),
-                "awareness": gen.data_provider.get_pai_awareness_data(),
-            }
-
-            pages = ["index.html", "_broken_test.html", "health.html"]
-            for page in pages:
-                try:
-                    gen._render_page(page, context)
-                except Exception:
-                    pass  # graceful skip
-
-            gen._copy_assets()
-
-        patched_generate()
-
-        # Broken template should NOT exist in output
-        assert not (output_dir / "_broken_test.html").exists()
-        # Other pages should still be rendered
-        assert (output_dir / "index.html").exists()
-        assert (output_dir / "health.html").exists()
-
-    def test_missing_template_is_skipped(self, minimal_project):
-        """Test that a non-existent template name is skipped gracefully."""
-        output_dir = minimal_project / "output_missing"
-        gen = WebsiteGenerator(
-            output_dir=str(output_dir),
-            root_dir=str(minimal_project),
-        )
-
-        # _render_page should raise TemplateNotFound for missing template
-        from jinja2 import TemplateNotFound
-
-        with pytest.raises(TemplateNotFound):
-            gen._render_page("nonexistent_page.html", {"system": {}})
-
-        # But generate() should catch it and continue
         gen.generate()
-        # index.html and other real templates should still exist
-        assert (output_dir / "index.html").exists()
+
+        assert not (output_dir / "health.html").exists()
+        assert "<h1>" in (output_dir / "index.html").read_text()
+        assert (output_dir / "modules.html").read_text() == "<h1>Modules</h1>"
+
+    @pytest.mark.parametrize(
+        ("template", "error", "message"),
+        [
+            (None, TemplateNotFound, r"index\.html"),
+            ("{{ undefined_var.method() }}", UndefinedError, "undefined_var"),
+            ("", ValueError, r"index\.html"),
+            (" \n ", ValueError, r"index\.html"),
+        ],
+        ids=["missing", "broken", "empty", "blank"],
+    )
+    def test_required_index_failure_keeps_published_site(
+        self, minimal_project, simple_template_dir, capsys, template, error, message
+    ):
+        output_dir = minimal_project / "output"
+        output_dir.mkdir()
+        published = "<h1>Previously published site</h1>"
+        (output_dir / "index.html").write_text(published)
+        marker = output_dir / "published.txt"
+        marker.write_text("previous generation")
+        index_template = simple_template_dir / "index.html"
+        if template is None:
+            index_template.unlink()
+        else:
+            index_template.write_text(template)
+        gen = WebsiteGenerator(str(output_dir), root_dir=str(minimal_project))
+        gen.env.loader = FileSystemLoader(simple_template_dir)
+        before = set(minimal_project.iterdir())
+
+        with pytest.raises(error, match=message):
+            gen.generate()
+
+        assert (output_dir / "index.html").read_text() == published
+        assert marker.read_text() == "previous generation"
+        assert set(minimal_project.iterdir()) == before
+        assert "Website generation complete." not in capsys.readouterr().out
+
+    def test_missing_index_does_not_publish_new_site(
+        self, minimal_project, simple_template_dir
+    ):
+        output_dir = minimal_project / "output"
+        (simple_template_dir / "index.html").unlink()
+        gen = WebsiteGenerator(str(output_dir), root_dir=str(minimal_project))
+        gen.env.loader = FileSystemLoader(simple_template_dir)
+
+        with pytest.raises(TemplateNotFound, match=r"index\.html"):
+            gen.generate()
+
+        assert not output_dir.exists()
+
+    def test_asset_copy_failure_keeps_published_site(
+        self, minimal_project, simple_template_dir
+    ):
+        output_dir = minimal_project / "output"
+        output_dir.mkdir()
+        published = "<h1>Previously published site</h1>"
+        (output_dir / "index.html").write_text(published)
+        bad_assets = minimal_project / "not-a-directory"
+        bad_assets.write_text("cannot be copied as a directory")
+        gen = WebsiteGenerator(str(output_dir), root_dir=str(minimal_project))
+        gen.env.loader = FileSystemLoader(simple_template_dir)
+        gen.assets_dir = bad_assets
+
+        with pytest.raises(NotADirectoryError):
+            gen.generate()
+
+        assert (output_dir / "index.html").read_text() == published
+
+    def test_symlink_output_does_not_replace_target(
+        self, minimal_project, simple_template_dir
+    ):
+        target = minimal_project / "existing_directory"
+        target.mkdir()
+        marker = target / "unrelated.txt"
+        marker.write_text("keep me")
+        output_dir = minimal_project / "output"
+        output_dir.symlink_to(target, target_is_directory=True)
+        gen = WebsiteGenerator(str(output_dir), root_dir=str(minimal_project))
+        gen.env.loader = FileSystemLoader(simple_template_dir)
+
+        with pytest.raises(ValueError, match="symlink"):
+            gen.generate()
+
+        assert output_dir.is_symlink()
+        assert marker.read_text() == "keep me"
+
+    def test_project_root_cannot_be_replaced(self, minimal_project):
+        marker = minimal_project / "unrelated.txt"
+        marker.write_text("keep me")
+        gen = WebsiteGenerator(str(minimal_project), root_dir=str(minimal_project))
+
+        with pytest.raises(ValueError, match="Website output cannot contain"):
+            gen.generate()
+
+        assert marker.read_text() == "keep me"

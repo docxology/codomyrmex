@@ -6,6 +6,16 @@
 
 Module implementation, resources, and local coordination for Skills.
 
+## Local skills storage
+
+Set `CODOMYRMEX_SKILLS_DIR` to choose the skills directory used by CLI commands
+and MCP tools. The default is the `skills/` directory next to this README. An
+explicit `skills_dir` passed to `get_skills_manager()` takes precedence over the
+environment variable.
+
+You can list and use local skills without an upstream checkout. Listing does
+not fetch from upstream; run an explicit skills sync to fetch or update it.
+
 ## Directory Contents
 - `API_SPECIFICATION.md` – File
 - `MCP_TOOL_SPECIFICATION.md` – File

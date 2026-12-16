@@ -693,34 +693,17 @@ graph TB
 
 ## 🏠 Personal AI Dashboard
 
-> See [docs/pai/](docs/pai/) for the full PAI reference.
+From the repository root, start Codomyrmex Admin:
 
-```mermaid
-graph LR
-    subgraph Dashboard["PAI Dashboard localhost:3000"]
-        Overview["Overview Tab"]
-        EmailTab["Email Tab"]
-        CalendarTab["Calendar Tab"]
-        SkillsTab["Skills Tab"]
-        AgentsTab["Agents Tab"]
-    end
-
-    subgraph Backend["Backend Services"]
-        Gmail["Gmail API"]
-        GCal["Google Calendar API"]
-        MCP2["MCP Tool Server"]
-        AgentAPI["Agent Dispatch API"]
-    end
-
-    subgraph External["External Services"]
-        Google["Google Workspace"]
-        Jules2["Jules Agents"]
-        Gemini["Gemini 2.5 Pro"]
-    end
-
-    Dashboard --> Backend
-    Backend --> External
+```bash
+uv run python scripts/website/launch_dashboard.py
 ```
+
+Open the URL printed by the launcher (default: `http://127.0.0.1:8787/`). Use Admin to browse the agent catalog, MCP tools, and the PAI skills inventory under **Awareness**. Agent execution is separate, under **Dispatch**.
+
+For project management, `uv run python scripts/pai/dashboard.py` also starts the optional Bun-based PAI Project Manager on port `8888` when Bun is available. Neither launcher opens a browser by default; `--open` opens only Admin once it is ready. Port `3000` is for Docusaurus, not either dashboard. If Admin's default port is busy, run its launcher with `--port 0` and use the new URL it prints.
+
+See the [dashboard setup guide](docs/pai/dashboard-setup.md) for navigation and troubleshooting.
 
 ---
 

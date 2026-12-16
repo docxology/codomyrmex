@@ -4,9 +4,9 @@ This document defines the Model Context Protocol (MCP) tools for the `cli` modul
 
 ## General Considerations for CLI Tools
 
-- **Scope**: Two tools wrap the `codomyrmex.cli.core.Cli` class: one lists its public commands, the other calls one of them by name. There are no per-command MCP tools.
+- **Scope**: Two tools wrap the `codomyrmex.cli.core.Cli` class: one lists the CLI commands available through MCP, the other calls a command by name. There are no per-command MCP tools.
 - **Error Handling**: Both tools catch exceptions and return `{"status": "error", "message": "<description>"}`.
-- **Security**: `cli_run_command` runs any public `Cli` method with the permissions of the server process. Treat it as an execute-class tool.
+- **Security**: `cli_run_command` runs commands with the permissions of the server process. Treat it as an execute-class tool.
 
 ---
 
@@ -14,7 +14,7 @@ This document defines the Model Context Protocol (MCP) tools for the `cli` modul
 
 ### 1. Tool Purpose and Description
 
-Introspects the `Cli` class and lists every public callable attribute with the first line of its docstring.
+Introspects the `Cli` class and lists public commands available through `cli_run_command` with the first line of each docstring. The foreground `dashboard` command is not listed.
 
 ### 2. Invocation Name
 
@@ -56,7 +56,7 @@ None.
 
 ### 1. Tool Purpose and Description
 
-Instantiates `Cli`, looks up the method named `command` and calls it with keyword arguments decoded from the `args` JSON object.
+Instantiates `Cli`, looks up the method named `command` and calls it with keyword arguments decoded from the `args` JSON object. To launch the foreground dashboard, run `codomyrmex dashboard` in a terminal instead.
 
 ### 2. Invocation Name
 
@@ -80,6 +80,7 @@ Instantiates `Cli`, looks up the method named `command` and calls it with keywor
 
 ### 5. Error Handling
 
+- **Dashboard**: Returns `"status": "error"` and directs the caller to run `codomyrmex dashboard` in a terminal. The refusal also covers case variants and surrounding whitespace.
 - **Unknown command**: `{"status": "error", "message": "Unknown CLI command: <command>"}`.
 - **Bad arguments**: `args` that decode to anything other than a JSON object return `"args must be a JSON object (dict), not <type>"`; invalid JSON returns the decoder error.
 - Exceptions raised by the command are returned as the error shape.

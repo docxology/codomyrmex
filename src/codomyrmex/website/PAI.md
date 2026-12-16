@@ -10,28 +10,30 @@ The Website module is the **human interface layer** for the Codomyrmex ecosystem
 
 ### Live Dashboard (Command Center)
 
-The dashboard receives real-time updates via a loopback WebSocket push
-listener (`ws://127.0.0.1:8890` by default), providing live visibility into:
+Admin displays the generated snapshot and refreshes health and awareness
+over same-origin HTTP. The launchers do not require a separate push listener.
 
 - **System metrics**: module count, agent count, script count, uptime, status
 - **Git status**: branch, commits, dirty files, last commit
-- **Documentation coverage**: API specs (87.7%), tests (88.7%), MCP specs (54.7%)
-- **Architecture layers**: Foundation (4), Core (6), Service (5), Application (3), Extended (88)
-- **MCP Server status**: probes `localhost:8080` for tool count, resources, prompts
+- **Module inventory**: share with API specs, unit tests and MCP specs
+- **Architecture layers**: module distribution by layer
+- **MCP Tools**: local manifest of tools, resources and prompts
 - **PAI Awareness**: missions, projects, tasks, overall completion percentage
 
 ```python
+from pathlib import Path
 from codomyrmex.website import WebsiteGenerator, WebsiteServer, DataProvider
 
 # Generate static site from live data
-gen = WebsiteGenerator(output_dir="/tmp/codomyrmex-site")
-gen.generate()  # Renders all 14 pages from Jinja2 templates
+root = Path.cwd()  # Repository root
+gen = WebsiteGenerator(output_dir=str(root / "output/website"), root_dir=str(root))
+gen.generate()
 
 # Start the API server
 import socketserver
-WebsiteServer.root_dir = Path("/path/to/codomyrmex")
-WebsiteServer.data_provider = DataProvider(Path("/path/to/codomyrmex"))
-with socketserver.TCPServer(("", 8787), WebsiteServer) as httpd:
+WebsiteServer.root_dir = root
+WebsiteServer.data_provider = DataProvider(root, start_push=False)
+with socketserver.TCPServer(("127.0.0.1", 8787), WebsiteServer) as httpd:
     httpd.serve_forever()
 ```
 
@@ -121,7 +123,8 @@ dp.run_tests()                # execute pytest, parse JUnit XML results
 | PAI Project Manager | **8888** | `bun ~/.claude/PAI/Tools/PMServer.ts` (or via `dashboard.py`) |
 | MCP HTTP Server | **8080** | `python scripts/model_context_protocol/run_mcp_server.py --transport http` |
 
-> **Combined launch**: `uv run python scripts/pai/dashboard.py` starts both the PMServer (:8888) and Codomyrmex (:8787) simultaneously.
+> **Combined launch**: `uv run python scripts/pai/dashboard.py` prints the available URLs.
+> Use `--open` for an Admin tab after readiness, or `--no-pai-pm` for Admin alone.
 
 ### Security Features
 
@@ -147,17 +150,14 @@ dp.run_tests()                # execute pytest, parse JUnit XML results
 
 ## MCP Server Integration
 
-The dashboard probes the MCP server at `localhost:8080` and displays:
-
-- Tool count (33), resource count, prompt count
-- Server status (online/offline)
-- Direct link to the MCP Web UI
+**MCP Tools** reads `/api/tools` on demand. Filter by name or trust classification.
+Discovery does not establish MCP transport availability or grant permission to run a tool.
 
 ## Key Classes
 
 | Class | File | Purpose |
 |-------|------|---------|
-| `WebsiteGenerator` | `generator.py` | Jinja2 static site generation (14 pages) |
+| `WebsiteGenerator` | `generator.py` | Jinja2 static site generation |
 | `DataProvider` | `data_provider.py` | Data aggregation (35+ methods) |
 | `WebsiteServer` | `server.py` | HTTP server with 27 REST API endpoints |
 
@@ -165,7 +165,7 @@ The dashboard probes the MCP server at `localhost:8080` and displays:
 
 - Skip link for keyboard navigation
 - ARIA labels on interactive elements (`aria-current`, `aria-busy`, `aria-expanded`)
-- Keyboard shortcuts: Alt+1 through Alt+9, Alt+0
+- Keyboard shortcuts: Alt+K to find a page, Alt+1 through Alt+9 and Alt+0 to navigate
 - Connection status indicators with semantic classes
 - Responsive design (mobile breakpoints at 900px and 600px)
 

@@ -3,13 +3,14 @@
 {% block title %}PAI Control Panel - Codomyrmex{% endblock %}
 
 {% block content %}
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-    <h1 style="margin: 0;">PAI Control Panel</h1>
-    <a href="awareness.html" class="btn btn-primary"
-        style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;">
-        <span>←</span> PAI Awareness Dashboard
-    </a>
-</div>
+<h1>PAI Control Panel</h1>
+<nav aria-label="Control Panel workflows"
+    style="flex-wrap: wrap; justify-content: flex-start; gap: 0.75rem; padding: 0; margin-bottom: 1.5rem;">
+     <a href="awareness.html" class="btn btn-secondary">PAI Awareness Dashboard</a>
+     <a href="awareness.html#skills" class="btn btn-secondary">Browse PAI Skills &amp; Hooks</a>
+    <a href="awareness.html#optional-pai-dashboards" class="btn btn-secondary">Optional PAI Dashboard Setup</a>
+     <a href="dispatch.html" class="btn btn-primary">Open Agent Dispatch</a>
+</nav>
 
 <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem;">
     Administrative interface for Codomyrmex + PAI operations. Execute workflows, manage trust levels, and run system
@@ -102,18 +103,19 @@
                 <tbody>
                     <tr>
                         <td><code>codomyrmex.write_file</code></td>
-                        <td><span class="cp-level-badge cp-level-untrusted" id="lvl-write-file">UNTRUSTED</span></td>
+                        <td><span class="cp-level-badge" id="lvl-write-file">Not reported</span></td>
                     </tr>
                     <tr>
                         <td><code>codomyrmex.run_command</code></td>
-                        <td><span class="cp-level-badge cp-level-untrusted" id="lvl-run-command">UNTRUSTED</span></td>
+                        <td><span class="cp-level-badge" id="lvl-run-command">Not reported</span></td>
                     </tr>
                     <tr>
                         <td><code>codomyrmex.run_tests</code></td>
-                        <td><span class="cp-level-badge cp-level-untrusted" id="lvl-run-tests">UNTRUSTED</span></td>
+                        <td><span class="cp-level-badge" id="lvl-run-tests">Not reported</span></td>
                     </tr>
                 </tbody>
             </table>
+            <p class="cp-stat-label" style="margin-top: 0.75rem;">Gateway totals do not establish individual tool permissions.</p>
         </div>
     </div>
 
@@ -122,20 +124,19 @@
         <div id="bridge-status" class="cp-status-panel">
             <div class="cp-stat-row">
                 <span class="cp-stat-label">Total Modules</span>
-                <span class="cp-stat-value" id="bridge-modules">{{ awareness.metrics.skill_count if awareness and
-                    awareness.metrics else '--' }}</span>
+                <span class="cp-stat-value" id="bridge-modules">{{ modules|length }}</span>
             </div>
             <div class="cp-stat-row">
-                <span class="cp-stat-label">MCP Tools Discovered</span>
+                <span class="cp-stat-label">Tools Tracked by the Trust Gateway</span>
                 <span class="cp-stat-value" id="bridge-tools">--</span>
             </div>
             <div class="cp-stat-row">
-                <span class="cp-stat-label">PAI Skills Loaded</span>
+                <span class="cp-stat-label">PAI Skills in Inventory</span>
                 <span class="cp-stat-value" id="bridge-skills">{{ awareness.metrics.skill_count if awareness and
                     awareness.metrics else '--' }}</span>
             </div>
             <div class="cp-stat-row">
-                <span class="cp-stat-label">PAI Hooks Active</span>
+                <span class="cp-stat-label">PAI Hooks in Inventory</span>
                 <span class="cp-stat-value" id="bridge-hooks">{{ awareness.metrics.hook_count if awareness and
                     awareness.metrics else '--' }}</span>
             </div>
@@ -149,6 +150,9 @@
                 <span class="cp-stat-value" id="bridge-memory">{{ awareness.memory.total_files if awareness and
                     awareness.memory else '--' }}</span>
             </div>
+            <p class="cp-stat-label" id="bridge-source" role="status" style="margin-top: 0.75rem;">
+                Module, skills, hooks and memory counts come from the generated snapshot.
+            </p>
         </div>
     </div>
 </div>
@@ -162,26 +166,6 @@
     <div id="action-console" class="cp-console" role="log" aria-live="polite">
         <pre id="console-output"
             style="margin: 0; white-space: pre-wrap; font-size: 0.82rem; line-height: 1.5; color: var(--text-secondary);">Ready. Click an action above or use the Claude Code workflows: /codomyrmexVerify, /codomyrmexTrust, /codomyrmexStatus, /codomyrmexAnalyze, /codomyrmexSearch, /codomyrmexDocs, /codomyrmexMemory</pre>
-    </div>
-</div>
-
-<!-- PAI Project Manager Launch -->
-<div class="card" id="pai-pm-launcher" style="margin-top: 1.5rem; border-color: rgba(139,92,246,0.3); background: linear-gradient(135deg, rgba(139,92,246,0.05), rgba(59,130,246,0.05));">
-    <div style="display: flex; align-items: center; gap: 1.25rem;">
-        <span style="font-size: 2rem;">🚀</span>
-        <div style="flex: 1;">
-            <div style="font-weight: 700; font-size: 1rem; color: var(--text-primary);">PAI Project Manager</div>
-            <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.2rem;">
-                Mission control for all projects, tasks, GitHub sync, Kanban boards, Gantt timelines &amp; AI agent dispatch
-            </div>
-            <div id="pai-pm-status" style="margin-top: 0.4rem; font-size: 0.8rem; color: var(--text-secondary);">
-                Checking status…
-            </div>
-        </div>
-        <a id="pai-pm-link" href="http://localhost:8888" target="_blank" rel="noopener"
-            style="text-decoration: none; padding: 0.5rem 1.1rem; background: #7c3aed; color: #fff; border-radius: 7px; font-size: 0.88rem; font-weight: 600; white-space: nowrap; opacity: 0.4; pointer-events: none; transition: opacity 0.2s;">
-            Open PAI PM →
-        </a>
     </div>
 </div>
 
@@ -283,12 +267,13 @@
 
     .cp-panels-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.5rem;
     }
 
     .cp-trust-meter {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.75rem;
     }
 
@@ -346,6 +331,7 @@
         width: 100%;
         border-collapse: collapse;
         font-size: 0.85rem;
+        overflow-wrap: anywhere;
     }
 
     .cp-trust-table th,
@@ -366,21 +352,6 @@
         padding: 0.15rem 0.4rem;
         border-radius: 3px;
         font-weight: 600;
-    }
-
-    .cp-level-untrusted {
-        background: #fecaca;
-        color: #991b1b;
-    }
-
-    .cp-level-verified {
-        background: #dbeafe;
-        color: #1e40af;
-    }
-
-    .cp-level-trusted {
-        background: #d1fae5;
-        color: #065f46;
     }
 
     .cp-stat-row {
@@ -468,7 +439,7 @@
         }
 
         .cp-panels-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .cp-crosslinks {
@@ -487,6 +458,7 @@
     (function () {
         const consoleEl = document.getElementById('console-output');
         const clearBtn = document.getElementById('clear-console');
+        const staticPage = window.location.protocol === 'file:';
 
         function log(msg, type) {
             const ts = new Date().toLocaleTimeString();
@@ -500,24 +472,9 @@
         });
 
         function updateTrustCounts(counts) {
-            const u = document.getElementById('trust-untrusted-count');
-            const v = document.getElementById('trust-verified-count');
-            const t = document.getElementById('trust-trusted-count');
-            if (u && counts.untrusted !== undefined) u.textContent = counts.untrusted;
-            if (v && counts.verified !== undefined) v.textContent = counts.verified;
-            if (t && counts.trusted !== undefined) t.textContent = counts.trusted;
-
-            // Update destructive tool badges
-            const level = counts.trusted > 0 ? 'trusted' : counts.verified > 0 ? 'verified' : 'untrusted';
-            const label = level.toUpperCase();
-            const cls = 'cp-level-' + level;
-            ['lvl-write-file', 'lvl-run-command', 'lvl-run-tests'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.textContent = label;
-                    el.className = 'cp-level-badge ' + cls;
-                }
-            });
+            for (const level of ['untrusted', 'verified', 'trusted']) {
+                document.getElementById(`trust-${level}-count`).textContent = counts[level];
+            }
         }
 
         // Wire up action buttons via real API
@@ -528,6 +485,11 @@
 
                 if (!supported.includes(action)) {
                     log(action + ': Use Claude Code workflow — ' + btn.querySelector('.cp-action-workflow').textContent, 'info');
+                    return;
+                }
+
+                if (staticPage) {
+                    log('Open the Control Panel through the Admin server to run this action.', 'info');
                     return;
                 }
 
@@ -558,7 +520,9 @@
                         }
                         if (data.trust_counts) {
                             updateTrustCounts(data.trust_counts);
-                            log('Trust counts updated: ' + data.trust_counts.untrusted + ' untrusted | ' + data.trust_counts.verified + ' verified | ' + data.trust_counts.trusted + ' trusted', 'info');
+                            const { untrusted, verified, trusted } = data.trust_counts;
+                            document.getElementById('bridge-tools').textContent = untrusted + verified + trusted;
+                            log(`Trust counts updated: ${untrusted} untrusted | ${verified} verified | ${trusted} trusted`, 'info');
                         }
                     } else {
                         log(action + ' failed: ' + (data.error || 'Unknown error'), 'error');
@@ -571,58 +535,41 @@
             });
         });
 
-        // Load initial trust status from real API
+        if (staticPage) {
+            log('Open the Control Panel through the Admin server to use live actions and status.', 'info');
+            return;
+        }
+
         (async function loadTrustStatus() {
             try {
                 const resp = await fetch('/api/trust/status');
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
-                if (data.counts) {
-                    updateTrustCounts(data.counts);
-                }
-                // Update bridge tools count
-                const toolsEl = document.getElementById('bridge-tools');
-                if (toolsEl) {
-                    const total = (data.counts?.untrusted || 0) + (data.counts?.verified || 0) + (data.counts?.trusted || 0);
-                    toolsEl.textContent = total;
-                }
-            } catch (e) {
-                log('Could not load trust status: ' + e.message, 'info');
+                if (data.error) throw new Error(data.error);
+                updateTrustCounts(data.counts);
+                document.getElementById('bridge-tools').textContent = data.total_tools;
+            } catch (error) {
+                log(`Could not load trust status: ${error.message}`, 'info');
             }
         })();
 
-        // Load awareness data for bridge stats
         (async function loadBridgeStats() {
+            const source = document.getElementById('bridge-source');
             try {
                 const resp = await fetch('/api/awareness');
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
-                const skills = data.skills || [];
-                const hooks = data.hooks || [];
-                const el = (id) => document.getElementById(id);
-                if (el('bridge-modules')) el('bridge-modules').textContent = data.metrics?.skill_count || skills.length || '--';
-                if (el('bridge-skills')) el('bridge-skills').textContent = skills.length || '--';
-                if (el('bridge-hooks')) el('bridge-hooks').textContent = hooks.length || '--';
-                if (el('bridge-sessions')) el('bridge-sessions').textContent = data.memory?.work_sessions_count || '--';
-                if (el('bridge-memory')) el('bridge-memory').textContent = data.memory?.total_files || '--';
-            } catch (e) {
-                // Silently fail
-            }
-        })();
-
-        // Health-check: PAI Project Manager at port 8888
-        (async function checkPaiPM() {
-            const statusEl = document.getElementById('pai-pm-status');
-            const linkEl   = document.getElementById('pai-pm-link');
-            try {
-                const resp = await fetch('http://localhost:8888/api/dashboard',
-                    { signal: AbortSignal.timeout(3000) });
-                if (resp.ok) {
-                    statusEl.innerHTML = '<span style="color:#10b981">● Running</span> on localhost:8888';
-                    linkEl.style.opacity = '1';
-                    linkEl.style.pointerEvents = 'auto';
-                } else { throw new Error('non-200'); }
-            } catch {
-                statusEl.innerHTML = '<span style="color:#94a3b8">● Not running</span> — '
-                    + 'start with: <code style="font-size:0.78rem">bun ~/.claude/skills/PAI/Tools/PMServer.ts</code>';
+                if (data?.error) throw new Error(data.error);
+                if (!Array.isArray(data?.skills) || !Array.isArray(data?.hooks) || !data.memory) {
+                    throw new Error('The awareness response did not include inventory and memory data');
+                }
+                document.getElementById('bridge-skills').textContent = data.skills.length;
+                document.getElementById('bridge-hooks').textContent = data.hooks.length;
+                document.getElementById('bridge-sessions').textContent = data.memory.work_sessions_count ?? '--';
+                document.getElementById('bridge-memory').textContent = data.memory.total_files ?? '--';
+                source.textContent = 'Module count is from the generated snapshot; skills, hooks and memory are from the Admin API.';
+            } catch (error) {
+                source.textContent = `Live awareness could not be loaded (${error.message}). Showing the generated snapshot.`;
             }
         })();
     })();

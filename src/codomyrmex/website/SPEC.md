@@ -21,8 +21,8 @@ The Website module provides a template-based system for generating dashboards, a
 1. Generator instantiates DataProvider with project root path.
 2. DataProvider scans the file system for modules, agents, scripts, configs, docs, pipelines, and PAI state.
 3. Generator loads Jinja2 templates from the `templates/` directory.
-4. Generator renders templates with collected data context.
-5. Generator writes rendered HTML and copies assets to the output directory.
+4. Generator renders the required `index.html` and available optional pages and copies assets before publishing.
+5. A successful generation replaces the dedicated output directory, so stale generated files are not served. If data collection, the required index (including a missing or blank index), or asset copying fails, generation raises an error and leaves the previous site in place. Missing or broken optional pages are skipped.
 
 ## Interfaces
 
@@ -34,11 +34,20 @@ class WebsiteGenerator:
     def generate(self) -> None: ...
 ```
 
+Pass a dedicated generated-site directory; output paths may be relative to the working directory. Keep source and other unrelated files out of that directory. `generate()` returns `None` on success and does not start a server or open a browser.
+
+### Dashboard entrypoints
+
+- `uv run python scripts/website/launch_dashboard.py` starts the Python Admin dashboard on `127.0.0.1:8787` by default. Use `--port 0` for an available port. `/` redirects to `/output/website/index.html`.
+- `uv run python scripts/pai/dashboard.py` also starts the optional PAI Project Manager on port `8888` when Bun and the project manager are available.
+- Generation errors stop startup. Use `--no-setup` on the combined launcher to reuse a nonempty existing dashboard index without regenerating it.
+- Neither launcher opens a browser by default. `--open` opens only Admin after it is ready. Port `3000` is the separate Docusaurus documentation site.
+
 ### DataProvider
 
 ```python
 class DataProvider:
-    def __init__(self, root_dir: Path): ...
+    def __init__(self, root_dir: Path, *, start_push: bool = True): ...
     def get_system_summary(self) -> dict: ...
     def get_modules(self) -> list[dict]: ...
     def get_actual_agents(self) -> list[dict]: ...

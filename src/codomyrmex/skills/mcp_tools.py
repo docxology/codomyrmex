@@ -6,21 +6,19 @@ Each tool wraps a SkillsManager method for agent consumption.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from codomyrmex.logging_monitoring import get_logger
 from codomyrmex.model_context_protocol.decorators import mcp_tool
 
-logger = get_logger(__name__)
+if TYPE_CHECKING:
+    from codomyrmex.skills.skills_manager import SkillsManager
 
 
-def _get_manager():
-    """Lazily obtain a configured SkillsManager."""
+def _get_manager() -> SkillsManager:
+    """Obtain a configured manager without initializing or syncing upstream."""
     from codomyrmex.skills import get_skills_manager
 
-    mgr = get_skills_manager()
-    mgr.initialize()
-    return mgr
+    return get_skills_manager()
 
 
 # ------------------------------------------------------------------
@@ -30,19 +28,21 @@ def _get_manager():
 
 @mcp_tool(
     name="skills_list",
-    description="list available skills, optionally filtered by category.",
+    description=(
+        "List locally available custom and upstream skills with source metadata. "
+        "Optionally filter by category. Does not sync or clone."
+    ),
     category="skills",
     version="1.0",
 )
 def skills_list(category: str = "") -> list[dict[str, Any]]:
-    """list available skills, optionally filtered by category.
+    """List locally available skills, optionally filtered by category.
 
     Args:
         category: Optional category filter (empty string for all).
 
     Returns:
-        list of skill information dictionaries with category, name,
-        and metadata.
+        List of skill information dictionaries with category, name, and metadata.
     """
     mgr = _get_manager()
     return mgr.list_skills(category=category or None)
@@ -50,12 +50,15 @@ def skills_list(category: str = "") -> list[dict[str, Any]]:
 
 @mcp_tool(
     name="skills_get",
-    description="Get a specific skill by category and name.",
+    description=(
+        "Read one local skill by category and name, preferring custom YAML. "
+        "Returns null if not found; does not sync or clone."
+    ),
     category="skills",
     version="1.0",
 )
 def skills_get(category: str, name: str) -> dict[str, Any] | None:
-    """Get a specific skill by category and name.
+    """Read a local skill by category and name, preferring custom YAML.
 
     Args:
         category: Skill category.
@@ -70,18 +73,21 @@ def skills_get(category: str, name: str) -> dict[str, Any] | None:
 
 @mcp_tool(
     name="skills_search",
-    description="Search skills by query string.",
+    description=(
+        "Search local skills by case-insensitive text or regex across category, "
+        "name, description, patterns, and anti-patterns. Does not sync or clone."
+    ),
     category="skills",
     version="1.0",
 )
 def skills_search(query: str) -> list[dict[str, Any]]:
-    """Search skills by query string.
+    """Search local skills by case-insensitive text or regex.
 
     Args:
         query: Search query.
 
     Returns:
-        list of matching skills with full data and metadata.
+        List of matching skills with full data and metadata.
     """
     mgr = _get_manager()
     return mgr.search_skills(query)
@@ -89,7 +95,10 @@ def skills_search(query: str) -> list[dict[str, Any]]:
 
 @mcp_tool(
     name="skills_sync",
-    description="Sync with upstream vibeship-spawner-skills repository.",
+    description=(
+        "Explicitly clone or pull the upstream vibeship-spawner-skills repository. "
+        "Force replaces an existing checkout."
+    ),
     category="skills",
     version="1.0",
 )
@@ -112,7 +121,10 @@ def skills_sync(force: bool = False) -> dict[str, Any]:
 
 @mcp_tool(
     name="skills_add_custom",
-    description="Add a custom skill that overrides upstream.",
+    description=(
+        "Write a local custom skill that overrides upstream YAML of the same "
+        "category and name. Does not sync or clone."
+    ),
     category="skills",
     version="1.0",
 )
@@ -136,7 +148,7 @@ def skills_add_custom(
 
 @mcp_tool(
     name="skills_get_categories",
-    description="Get all available skill categories.",
+    description="List sorted categories from local skill directories without syncing.",
     category="skills",
     version="1.0",
 )
@@ -144,7 +156,7 @@ def skills_get_categories() -> list[str]:
     """Get all available skill categories.
 
     Returns:
-        list of category names.
+        List of category names.
     """
     mgr = _get_manager()
     return mgr.get_categories()
@@ -152,7 +164,10 @@ def skills_get_categories() -> list[str]:
 
 @mcp_tool(
     name="skills_get_upstream_status",
-    description="Get status of upstream repository.",
+    description=(
+        "Inspect the local upstream checkout without syncing or cloning. "
+        "Use the exists field to tell whether it is present."
+    ),
     category="skills",
     version="1.0",
 )

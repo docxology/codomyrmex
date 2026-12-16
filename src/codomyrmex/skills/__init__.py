@@ -5,8 +5,8 @@ enabling skill management, syncing with upstream, and support for custom skills.
 """
 
 import contextlib
+import os
 from pathlib import Path
-from typing import Optional
 
 # Shared schemas for cross-module interop
 with contextlib.suppress(ImportError):
@@ -39,9 +39,6 @@ def cli_commands():
         """list available skills."""
         try:
             manager = get_skills_manager()
-            if not manager.initialize():
-                print("Skills: failed to initialize skills manager")
-                return
             skills = manager.list_skills()
             for skill in skills:
                 category = skill.get("category", "?")
@@ -108,7 +105,8 @@ def get_skills_manager(
     Get a configured SkillsManager instance.
 
     Args:
-        skills_dir: Directory for skills storage (default: module skills/ dir)
+        skills_dir: Skills storage directory. Defaults to CODOMYRMEX_SKILLS_DIR
+            when set, otherwise the module's skills/ directory.
         upstream_repo: Upstream repository URL
         upstream_branch: Upstream branch to track
         auto_sync: Whether to auto-sync on initialization
@@ -117,7 +115,8 @@ def get_skills_manager(
         Configured SkillsManager instance
     """
     if skills_dir is None:
-        skills_dir = DEFAULT_SKILLS_DIR
+        configured_dir = os.getenv("CODOMYRMEX_SKILLS_DIR")
+        skills_dir = Path(configured_dir) if configured_dir else DEFAULT_SKILLS_DIR
     if upstream_repo is None:
         upstream_repo = DEFAULT_UPSTREAM_REPO
     if upstream_branch is None:

@@ -8,11 +8,32 @@ module constants, and main() arg parsing.
 Zero-mock policy: All tests use real objects, tmp_path, and real subprocesses.
 """
 
+import errno
 import os
+import select
+import signal
+import socket
 import subprocess
 import sys
+from contextlib import ExitStack, contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import urlsplit
 
 import pytest
+
+
+def _recorder_env(directory):
+    # BROWSER splits on os.pathsep before processing quotes. Resolve all
+    # fixture paths relative to the subprocess working directory.
+    if os.name == "posix":
+        (directory / "recorder-python").symlink_to(sys.executable)
+        return {"BROWSER": "./recorder-python record_navigation.py %s"}
+    return {
+        "BROWSER": "python.exe record_navigation.py %s",
+        "PATH": os.path.dirname(sys.executable),
+    }
+
 
 # Lazy import helper — keeps collection fast and avoids module-level side effects.
 
@@ -22,6 +43,74 @@ def _import_website():
     from codomyrmex.documentation import documentation_website
 
     return documentation_website
+
+
+@contextmanager
+def _preview_server(
+    status=200,
+    *,
+    content_type="text/html",
+    body=b"<html>Docs</html>",
+    cold=False,
+    host="127.0.0.1",
+    reserve_companion=False,
+):
+    requests = []
+
+    class Server(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if host == "::1" else socket.AF_INET
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            requests.append((self.headers["Host"], self.path))
+            self.send_response(503 if cold and len(requests) == 1 else status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            if status == 302:
+                port = self.server.server_address[1]
+                self.send_header("Location", f"http://localhost:{port}/elsewhere")
+            self.end_headers()
+            if body:
+                self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    ipv6_unavailable = (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.EPROTONOSUPPORT)
+    for retries_left in range(4, -1, -1):
+        with ExitStack() as sockets:
+            try:
+                server = sockets.enter_context(Server((host, 0), Handler))
+            except OSError as error:
+                if host == "::1" and error.errno in ipv6_unavailable:
+                    pytest.skip("IPv6 loopback is unavailable")
+                raise
+
+            if reserve_companion:
+                # A localhost probe tries both families; keep the other one
+                # bound, but not listening, for the lifetime of the fixture.
+                family, companion_host = (
+                    (socket.AF_INET, "127.0.0.1")
+                    if host == "::1"
+                    else (socket.AF_INET6, "::1")
+                )
+                try:
+                    companion = sockets.enter_context(socket.socket(family))
+                    companion.bind((companion_host, server.server_port))
+                except OSError as error:
+                    if error.errno == errno.EADDRINUSE and retries_left:
+                        continue
+                    if family != socket.AF_INET6 or error.errno not in ipv6_unavailable:
+                        raise
+
+            thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+            thread.start()
+            try:
+                yield server.server_port, requests
+            finally:
+                server.shutdown()
+                thread.join()
+            return
 
 
 # ---------------------------------------------------------------------------
@@ -48,9 +137,11 @@ class TestModuleConstants:
 
     def test_effective_docs_url_contains_host_and_port(self):
         mod = _import_website()
-        expected_host = os.getenv("DOCS_HOST", "localhost")
-        assert expected_host in mod.EFFECTIVE_DOCS_URL
-        assert str(mod.DEFAULT_DOCS_PORT) in mod.EFFECTIVE_DOCS_URL
+        host = os.getenv("DOCS_HOST", "localhost").strip("[]")
+        expected_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+        url = urlsplit(mod.EFFECTIVE_DOCS_URL)
+        assert url.hostname == expected_host.lower()
+        assert url.port == mod.DEFAULT_DOCS_PORT
 
     def test_effective_docs_url_contains_base_path(self):
         mod = _import_website()
@@ -565,8 +656,7 @@ class TestPrintAssessmentChecklist:
 
 
 # ---------------------------------------------------------------------------
-# start_dev_server / build_static_site / serve_static_site — shallow tests
-# (These call real subprocesses; we only test return types and error handling)
+# Server launch and build
 # ---------------------------------------------------------------------------
 
 
@@ -616,13 +706,271 @@ class TestServeStaticSite:
 
         assert callable(serve_static_site)
 
-    def test_missing_build_dir_returns_false(self):
-        """If the build dir doesn't exist, serve_static_site should return False."""
+    def test_missing_build_dir_returns_false(self, tmp_path):
+        """The server must not start without a build in the requested checkout."""
+        assert _import_website().serve_static_site("npm", docs_root=tmp_path) is False
+
+    def test_nonzero_child_exit_reports_failure(self, tmp_path):
         mod = _import_website()
-        build_dir = os.path.join(mod.DOCUSAURUS_ROOT_DIR, "build")
-        if not os.path.exists(build_dir):
-            result = mod.serve_static_site("npm")
-            assert result is False
+        assert (
+            mod._run_docs_server(
+                [sys.executable, "-c", "raise SystemExit(7)"],
+                tmp_path,
+                open_browser=False,
+            )
+            is False
+        )
+
+    @pytest.mark.skipif(os.name != "posix", reason="requires POSIX process groups")
+    @pytest.mark.parametrize(
+        "mode",
+        [
+            "group-sigterm",
+            "direct-sigterm",
+            "direct-sighup",
+            "sigint",
+            "wrapper-exit",
+            "timeout",
+            "timeout-sigint",
+        ],
+    )
+    def test_supervised_exit_stops_server_and_descendant(self, tmp_path, mode):
+        if mode == "wrapper-exit" and not all(
+            hasattr(os, name)
+            for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT")
+        ):
+            pytest.skip("requires POSIX exit observation without reaping")
+
+        supervisor_code = """\
+import signal, sys
+from codomyrmex.documentation.documentation_website import _run_docs_server
+cwd, mode, *cmd = sys.argv[1:]
+signal.signal(signal.SIGHUP, signal.SIG_DFL)
+signal.signal(signal.SIGINT, signal.default_int_handler)
+options = {"timeout": 2.0} if mode in {"timeout", "timeout-sigint"} else {}
+result = _run_docs_server(cmd, cwd, open_browser=mode == "wrapper-exit", **options)
+assert signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+raise SystemExit(not result)
+"""
+        server_code = """\
+import os, signal, subprocess, sys, time
+from pathlib import Path
+mode = sys.argv[1]
+signal.alarm(15)
+if mode == "timeout-sigint":
+    parent_pid = os.getppid()
+
+    def interrupt_parent(*_):
+        if parent_pid > 1 and os.getppid() == parent_pid:
+            os.kill(parent_pid, signal.SIGINT)
+            os.write(1, b"wrapper sent SIGINT to supervisor\\n")
+        raise SystemExit
+
+    signal.signal(signal.SIGTERM, interrupt_parent)
+subprocess.Popen([sys.executable, "-c", sys.argv[2], mode])
+if mode == "wrapper-exit":
+    while not Path("descendant-ready").exists():
+        time.sleep(0.01)
+else:
+    os.read(0, 1)
+"""
+        descendant_code = """\
+import os, signal, sys
+from pathlib import Path
+mode = sys.argv[1]
+signal.alarm(15)
+if mode in {"direct-sigterm", "timeout", "timeout-sigint"}:
+    signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
+elif mode == "wrapper-exit":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+os.write(1, b"descendant ready\\n")
+if mode == "wrapper-exit":
+    Path("descendant-ready").touch()
+os.read(0, 1)
+"""
+        read_fd, write_fd = os.pipe()
+        with (
+            os.fdopen(read_fd, "rb") as stdin,
+            os.fdopen(write_fd, "wb") as keepalive,
+            socket.socket() as port_reservation,
+        ):
+            # A bound but non-listening port keeps the wrapper exit in the
+            # readiness path without contacting another listener.
+            port_reservation.bind(("127.0.0.1", 0))
+            with subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    supervisor_code,
+                    str(tmp_path),
+                    mode,
+                    sys.executable,
+                    "-c",
+                    server_code,
+                    mode,
+                    descendant_code,
+                ],
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_PORT": str(port_reservation.getsockname()[1]),
+                },
+                stdin=stdin,
+                stdout=subprocess.PIPE,
+                bufsize=0,
+                start_new_session=True,
+            ) as supervisor:
+                try:
+                    assert supervisor.stdout is not None
+                    readable, _, _ = select.select([supervisor.stdout], [], [], 5)
+                    assert readable, "server descendant did not start"
+                    assert supervisor.stdout.readline() == b"descendant ready\n"
+                    if mode == "group-sigterm":
+                        os.killpg(supervisor.pid, signal.SIGTERM)
+                    elif mode == "direct-sigterm":
+                        supervisor.terminate()
+                    elif mode == "direct-sighup":
+                        supervisor.send_signal(signal.SIGHUP)
+                    elif mode == "sigint":
+                        supervisor.send_signal(signal.SIGINT)
+
+                    # Keep stdin open so a blocked fixture process can't exit by EOF.
+                    # communicate() must see EOF even if the descendant survives TERM.
+                    output, _ = supervisor.communicate(timeout=5)
+                    if mode == "timeout-sigint":
+                        assert sorted(output.splitlines()) == [
+                            b"descendant got SIGTERM",
+                            b"wrapper sent SIGINT to supervisor",
+                        ]
+                    else:
+                        assert output == (
+                            b"descendant got SIGTERM\n"
+                            if mode in {"direct-sigterm", "timeout"}
+                            else b""
+                        )
+                    assert (
+                        supervisor.returncode
+                        == {
+                            "group-sigterm": -signal.SIGTERM,
+                            "direct-sigterm": -signal.SIGTERM,
+                            "direct-sighup": -signal.SIGHUP,
+                            "sigint": 0,
+                            "wrapper-exit": 0,
+                            "timeout": 1,
+                            "timeout-sigint": 1,
+                        }[mode]
+                    )
+                finally:
+                    # Release fixture children on assertion failures without
+                    # signaling any process group we no longer own.
+                    keepalive.close()
+                    if supervisor.poll() is None:
+                        supervisor.kill()
+                    supervisor.wait(timeout=5)
+
+    @pytest.mark.skipif(os.name != "posix", reason="requires POSIX signal status")
+    def test_sigterm_stops_supervisor_while_browser_is_open(self, tmp_path):
+        """A browser that waits in the foreground must not block termination."""
+        path = _import_website().DOCUSAURUS_BASE_PATH
+        page = tmp_path / path.lstrip("/") / "index.html"
+        page.parent.mkdir(parents=True)
+        page.write_bytes(b"<html>Docs</html>")
+
+        supervisor_code = """\
+import sys
+from codomyrmex.documentation.documentation_website import _run_docs_server
+cwd, *cmd = sys.argv[1:]
+raise SystemExit(not _run_docs_server(cmd, cwd, open_browser=True))
+"""
+        preview_code = """\
+import os, select, signal
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+signal.alarm(15)
+address = ("127.0.0.1", int(os.environ["DOCS_PORT"]))
+with HTTPServer(address, SimpleHTTPRequestHandler) as server:
+    while 0 not in select.select([server, 0], [], [])[0]:
+        server.handle_request()
+"""
+        browser = tmp_path / "record_navigation.py"
+        browser.write_text(
+            """\
+import os, socket, sys
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
+from urllib.parse import urlsplit
+
+url = sys.argv[1]
+if url != os.environ["DOCS_BROWSER_EXPECTED_URL"]:
+    raise SystemExit(0)
+target = urlsplit(url)
+try:
+    with closing(HTTPConnection(target.hostname, target.port, timeout=2)) as http:
+        http.request("GET", target.path)
+        with http.getresponse() as response:
+            if response.status != 200 or response.read() != b"<html>Docs</html>":
+                raise SystemExit(0)
+    port = int(os.environ["DOCS_BROWSER_RECORD_PORT"])
+    with socket.create_connection(("127.0.0.1", port), timeout=15) as recorder:
+        recorder.sendall(b"!")
+        recorder.recv(1)
+except (OSError, HTTPException):
+    pass  # A fixture failure must not fall through to a real browser.
+"""
+        )
+        read_fd, write_fd = os.pipe()
+        with (
+            os.fdopen(read_fd, "rb") as stdin,
+            os.fdopen(write_fd, "wb") as keepalive,
+            socket.socket() as recorder,
+            socket.socket() as port_reservation,
+        ):
+            recorder.bind(("127.0.0.1", 0))
+            recorder.listen()
+            recorder.settimeout(5)
+            port_reservation.bind(("127.0.0.1", 0))
+            port = port_reservation.getsockname()[1]
+            port_reservation.close()
+            with subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    supervisor_code,
+                    str(tmp_path),
+                    sys.executable,
+                    "-c",
+                    preview_code,
+                ],
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_PORT": str(port),
+                    **_recorder_env(tmp_path),
+                    "DOCS_BROWSER_EXPECTED_URL": f"http://127.0.0.1:{port}{path}",
+                    "DOCS_BROWSER_RECORD_PORT": str(recorder.getsockname()[1]),
+                },
+                cwd=tmp_path,
+                stdin=stdin,
+                start_new_session=True,
+            ) as supervisor:
+                recording = None
+                try:
+                    recording, _ = recorder.accept()
+                    recording.settimeout(5)
+                    assert recording.recv(1) == b"!", "browser did not get ready HTML"
+                    supervisor.terminate()
+                    assert supervisor.wait(timeout=5) == -signal.SIGTERM
+                    assert not select.select([recording], [], [], 0)[0], (
+                        "browser must still be waiting for release"
+                    )
+                finally:
+                    if recording is not None:
+                        recording.close()
+                    recorder.close()
+                    keepalive.close()
+                    if supervisor.poll() is None:
+                        supervisor.kill()
+                    supervisor.wait(timeout=5)
 
 
 # ---------------------------------------------------------------------------
@@ -634,10 +982,48 @@ class TestServeStaticSite:
 class TestAssessSite:
     """Tests for assess_site function."""
 
-    def test_is_callable(self):
-        from codomyrmex.documentation.documentation_website import assess_site
+    @pytest.mark.parametrize(
+        ("status", "content_type", "body"),
+        [
+            (503, "text/html", b"<html>Not ready</html>"),
+            (200, "application/json", b"{}"),
+            (200, "text/html", b""),
+            (200, "text/html", b" \t\r\n"),
+            (302, "text/html", b"<html>Redirect</html>"),
+        ],
+        ids=["unavailable", "not-html", "empty-page", "blank-page", "redirect"],
+    )
+    def test_unready_responses_do_not_pass(self, status, content_type, body):
+        mod = _import_website()
+        with _preview_server(status, content_type=content_type, body=body) as (
+            port,
+            requests,
+        ):
+            target = mod._local_docs_target(
+                f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+            )
+            assert target is not None
+            assert mod._wait_for_docs_page(target, timeout=0.3) is None
+        assert set(requests) == {(f"127.0.0.1:{port}", mod.DOCUSAURUS_BASE_PATH)}
 
-        assert callable(assess_site)
+    def test_exited_child_is_not_ready_even_if_page_responds(self):
+        mod = _import_website()
+        with (
+            _preview_server() as (port, requests),
+            subprocess.Popen([sys.executable, "-c", "raise SystemExit(7)"]) as child,
+        ):
+            assert child.wait(timeout=5) == 7
+            target = mod._local_docs_target(
+                f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+            )
+            assert target is not None
+            assert (
+                mod._wait_for_docs_page(
+                    target, lambda: child.poll() is not None, timeout=0.3
+                )
+                is None
+            )
+        assert not requests
 
 
 # ---------------------------------------------------------------------------
@@ -668,21 +1054,56 @@ class TestMainArgparse:
         finally:
             sys.argv = original_argv
 
-    def test_main_assess_action(self, capsys):
-        """main() with 'assess' prints checklist."""
-        from codomyrmex.documentation.documentation_website import main
-
-        original_argv = sys.argv
-        try:
-            sys.argv = ["documentation_website.py", "assess"]
-            main()
-        except SystemExit:
-            pass
-        finally:
-            sys.argv = original_argv
-
-        out = capsys.readouterr().out
-        assert "Assessment Checklist" in out
+    @pytest.mark.parametrize(
+        ("open_browser", "host"),
+        [(False, "127.0.0.1"), (True, "127.0.0.1"), (True, "::1")],
+        ids=["offline", "opt-in-ipv4", "opt-in-ipv6"],
+    )
+    def test_main_assess_action(self, tmp_path, open_browser, host):
+        """Only an explicit choice contacts the preview and dispatches its URL."""
+        mod = _import_website()
+        navigation = tmp_path / "navigation.txt"
+        browser = tmp_path / "record_navigation.py"
+        browser.write_text(
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "Path(os.environ['DOCS_BROWSER_RECORD']).write_text(sys.argv[1])\n"
+        )
+        with _preview_server(
+            cold=True,
+            body=b" \t\r\n<html>Docs</html>",
+            host=host,
+            reserve_companion=True,
+        ) as (port, requests):
+            args = [sys.executable, mod.__file__, "assess"]
+            if open_browser:
+                args.append("--open")
+            result = subprocess.run(
+                args,
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "localhost",
+                    "DOCS_PORT": str(port),
+                    **_recorder_env(tmp_path),
+                    "DOCS_BROWSER_RECORD": str(navigation),
+                },
+                cwd=tmp_path,
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+        authority = f"[::1]:{port}" if host == "::1" else f"{host}:{port}"
+        assert result.returncode == 0, result.stderr
+        assert "Assessment Checklist" in result.stdout
+        assert f"http://localhost:{port}{mod.DOCUSAURUS_BASE_PATH}" in result.stdout
+        if open_browser:
+            expected_url = f"http://{authority}{mod.DOCUSAURUS_BASE_PATH}"
+            assert navigation.read_text() == expected_url
+            assert requests == [(authority, mod.DOCUSAURUS_BASE_PATH)] * 2
+        else:
+            assert not navigation.exists()
+            assert not requests
 
     def test_main_aggregate_docs_action(self, tmp_path):
         """main() with 'aggregate_docs' copies module docs into --dest-root.
