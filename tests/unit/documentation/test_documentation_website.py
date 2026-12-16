@@ -16,7 +16,7 @@ import signal
 import socket
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from urllib.parse import urlsplit
@@ -41,6 +41,7 @@ def _preview_server(
     body=b"<html>Docs</html>",
     cold=False,
     host="127.0.0.1",
+    reserve_companion=False,
 ):
     requests = []
 
@@ -63,21 +64,41 @@ def _preview_server(
         def log_message(self, format, *args):
             pass
 
-    try:
-        server = Server((host, 0), Handler)
-    except OSError as error:
-        if host == "::1" and error.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL):
-            pytest.skip("IPv6 loopback is unavailable")
-        raise
+    ipv6_unavailable = (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.EPROTONOSUPPORT)
+    for retries_left in range(4, -1, -1):
+        with ExitStack() as sockets:
+            try:
+                server = sockets.enter_context(Server((host, 0), Handler))
+            except OSError as error:
+                if host == "::1" and error.errno in ipv6_unavailable:
+                    pytest.skip("IPv6 loopback is unavailable")
+                raise
 
-    with server:
-        thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
-        thread.start()
-        try:
-            yield server.server_port, requests
-        finally:
-            server.shutdown()
-            thread.join()
+            if reserve_companion:
+                # A localhost probe tries both families; keep the other one
+                # bound, but not listening, for the lifetime of the fixture.
+                family, companion_host = (
+                    (socket.AF_INET, "127.0.0.1")
+                    if host == "::1"
+                    else (socket.AF_INET6, "::1")
+                )
+                try:
+                    companion = sockets.enter_context(socket.socket(family))
+                    companion.bind((companion_host, server.server_port))
+                except OSError as error:
+                    if error.errno == errno.EADDRINUSE and retries_left:
+                        continue
+                    if family != socket.AF_INET6 or error.errno not in ipv6_unavailable:
+                        raise
+
+            thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+            thread.start()
+            try:
+                yield server.server_port, requests
+            finally:
+                server.shutdown()
+                thread.join()
+            return
 
 
 # ---------------------------------------------------------------------------
@@ -689,22 +710,24 @@ class TestServeStaticSite:
         )
 
     @pytest.mark.skipif(os.name != "posix", reason="requires POSIX process groups")
-    @pytest.mark.parametrize("mode", ["imported", "signal-owner", "wrapper-exit"])
+    @pytest.mark.parametrize(
+        "mode", ["group-sigterm", "direct-sigterm", "wrapper-exit", "timeout"]
+    )
     def test_supervised_exit_stops_server_and_descendant(self, tmp_path, mode):
-        if mode != "imported" and not all(
+        if mode == "wrapper-exit" and not all(
             hasattr(os, name)
             for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT")
         ):
             pytest.skip("requires POSIX exit observation without reaping")
 
         supervisor_code = """\
-import sys
+import signal, sys
 from codomyrmex.documentation.documentation_website import _run_docs_server
 cwd, mode, *cmd = sys.argv[1:]
-options = {} if mode == "imported" else {"handle_sigterm": True}
-raise SystemExit(not _run_docs_server(
-    cmd, cwd, open_browser=mode == "wrapper-exit", **options
-))
+options = {"timeout": 2.0} if mode == "timeout" else {}
+result = _run_docs_server(cmd, cwd, open_browser=mode == "wrapper-exit", **options)
+assert signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+raise SystemExit(not result)
 """
         server_code = """\
 import os, signal, subprocess, sys, time
@@ -723,7 +746,7 @@ import os, signal, sys
 from pathlib import Path
 mode = sys.argv[1]
 signal.alarm(15)
-if mode == "signal-owner":
+if mode in {"direct-sigterm", "timeout"}:
     signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
 elif mode == "wrapper-exit":
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -769,18 +792,27 @@ os.read(0, 1)
                     readable, _, _ = select.select([supervisor.stdout], [], [], 5)
                     assert readable, "server descendant did not start"
                     assert supervisor.stdout.readline() == b"descendant ready\n"
-                    if mode == "imported":
+                    if mode == "group-sigterm":
                         os.killpg(supervisor.pid, signal.SIGTERM)
-                    elif mode == "signal-owner":
+                    elif mode == "direct-sigterm":
                         supervisor.terminate()
 
-                    # EOF requires even descendants that ignore SIGTERM to stop.
+                    # For timeout, keep stdin open and send no test signal:
+                    # only the supervisor can stop the descendant and cause EOF.
                     output, _ = supervisor.communicate(timeout=5)
                     assert output == (
-                        b"descendant got SIGTERM\n" if mode == "signal-owner" else b""
+                        b"descendant got SIGTERM\n"
+                        if mode in {"direct-sigterm", "timeout"}
+                        else b""
                     )
-                    assert supervisor.returncode == (
-                        0 if mode == "wrapper-exit" else -signal.SIGTERM
+                    assert (
+                        supervisor.returncode
+                        == {
+                            "group-sigterm": -signal.SIGTERM,
+                            "direct-sigterm": -signal.SIGTERM,
+                            "wrapper-exit": 0,
+                            "timeout": 1,
+                        }[mode]
                     )
                 finally:
                     # Release fixture children on assertion failures without
@@ -891,7 +923,10 @@ class TestMainArgparse:
             f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
         )
         with _preview_server(
-            cold=True, body=b" \t\r\n<html>Docs</html>", host=host
+            cold=True,
+            body=b" \t\r\n<html>Docs</html>",
+            host=host,
+            reserve_companion=True,
         ) as (port, requests):
             args = [sys.executable, mod.__file__, "assess"]
             if open_browser:

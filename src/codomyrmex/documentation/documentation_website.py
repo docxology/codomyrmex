@@ -328,10 +328,12 @@ def _group_leader_exited(pid: int) -> bool:
 def _stop_docs_server(process: subprocess.Popen[bytes], *, owns_group: bool) -> None:
     if owns_group:
         try:
-            if not _group_leader_exited(process.pid):
+            # Without waitid, do not reap the leader until both signals are sent.
+            if not _CAN_OBSERVE_UNREAPED_EXIT or not _group_leader_exited(process.pid):
                 os.killpg(process.pid, signal.SIGTERM)
                 time.sleep(1)
-                _group_leader_exited(process.pid)  # The leader must still be ours.
+                if _CAN_OBSERVE_UNREAPED_EXIT:
+                    _group_leader_exited(process.pid)  # The leader must still be ours.
             # An exited wrapper only needs its leftover group members stopped.
             os.killpg(process.pid, signal.SIGKILL)
         except (ChildProcessError, ProcessLookupError):
@@ -353,7 +355,7 @@ def _run_docs_server(
     cwd,
     *,
     open_browser: bool,
-    handle_sigterm: bool = __name__ == "__main__",
+    timeout: float = _SERVER_TIMEOUT,
 ) -> bool:
     process = None
     termination_requested = False
@@ -366,24 +368,18 @@ def _run_docs_server(
             if interruptible:
                 raise SystemExit(128 + signum)
 
-    # Only the CLI owns the default disposition; don't override a caller's
-    # handler (including SIG_IGN), or register a handler off the main thread.
+    # Relay only default SIGTERM, never a caller's handler or ignored signal.
     handle_sigterm = (
-        handle_sigterm
-        and os.name == "posix"
+        os.name == "posix"
         and threading.current_thread() is threading.main_thread()
         and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
     )
-    # Keep the caller's group unless we can both handle termination and keep
+    # Keep the caller's group if we cannot relay termination or cannot keep
     # the child unreaped ourselves. An ignored or handled SIGCHLD can reap it.
-    owns_group = (
-        handle_sigterm
-        and _CAN_OBSERVE_UNREAPED_EXIT
-        and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
-    )
-    if handle_sigterm:
-        signal.signal(signal.SIGTERM, request_termination)
+    owns_group = handle_sigterm and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
     try:
+        if handle_sigterm:
+            signal.signal(signal.SIGTERM, request_termination)
         target = _local_docs_target(EFFECTIVE_DOCS_URL) if open_browser else None
         if target is not None and _has_listener(target):
             logger.warning(
@@ -403,9 +399,23 @@ def _run_docs_server(
             return False
 
         def server_exited() -> bool:
-            if owns_group:
+            nonlocal interruptible, owns_group
+            if not owns_group:
+                return process.poll() is not None
+            if _CAN_OBSERVE_UNREAPED_EXIT:
                 return _group_leader_exited(process.pid)
-            return process.poll() is not None
+
+            # poll may reap the leader. Defer SIGTERM here and only keep
+            # ownership if poll confirms it did not reap the child.
+            interruptible = False
+            owns_group = False
+            try:
+                owns_group = process.poll() is None
+            finally:
+                interruptible = True
+            if termination_requested:
+                raise SystemExit(128 + signal.SIGTERM)
+            return not owns_group
 
         # Defer SIGTERM during Popen until the child is recorded for cleanup,
         # then allow it to unwind either the browser probe or the server wait.
@@ -413,14 +423,14 @@ def _run_docs_server(
             interruptible = True
             if termination_requested:
                 raise SystemExit(128 + signal.SIGTERM)
-            deadline = time.monotonic() + _SERVER_TIMEOUT
+            deadline = time.monotonic() + timeout
             if open_browser:
                 _open_docs_page(target, server_exited)
             if owns_group:
                 while not server_exited():
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
-                        raise subprocess.TimeoutExpired(cmd, _SERVER_TIMEOUT)
+                        raise subprocess.TimeoutExpired(cmd, timeout)
                     time.sleep(min(remaining, 0.05))
             else:
                 process.wait(timeout=max(0.0, deadline - time.monotonic()))
@@ -430,9 +440,7 @@ def _run_docs_server(
         logger.info("Documentation server stopped by user (Ctrl+C).")
         return True
     except subprocess.TimeoutExpired:
-        logger.error(
-            "Documentation server timed out after %.1f seconds.", _SERVER_TIMEOUT
-        )
+        logger.error("Documentation server timed out after %.1f seconds.", timeout)
         return False
     finally:
         try:

@@ -29,10 +29,12 @@
 <section class="card" id="optional-pai-dashboards" tabindex="-1" aria-labelledby="optional-pai-dashboards-title"
     style="margin-bottom: 1.5rem; scroll-margin-top: 8rem;">
     <h2 class="card-title" id="optional-pai-dashboards-title">Optional PAI Dashboards</h2>
-    <p><strong>PAI Project Manager:</strong> From the repository root, run
-        <code>uv run python scripts/pai/dashboard.py</code>. Add <code>--pm-port</code> followed by a free port to change
-        the PM port. Open the Project Manager URL the launcher prints only after PM is ready. With
-        <code>--no-pai-pm</code>, only Admin starts and no PM URL is printed.</p>
+    <p><strong>PAI Project Manager:</strong> If it’s already running, use the Project Manager URL printed by its
+        launcher, not the Admin URL. There’s no need to start a second server.</p>
+    <p>If Project Manager isn’t running, start the combined launcher from the repository root:
+        <code>uv run python scripts/pai/dashboard.py</code>. If you’re replacing an Admin-only launcher
+        (<code>--no-pai-pm</code>), stop it with <kbd>Ctrl+C</kbd> first. For a custom PM port, add
+        <code>--pm-port</code> followed by a free port. Open the Project Manager URL when the launcher prints it.</p>
     <p><strong>PAI Observability Dashboard:</strong> Start it separately using your PAI installation's instructions.
         Once it is ready, open the URL shown by its launcher.</p>
 </section>
