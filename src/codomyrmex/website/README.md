@@ -15,7 +15,7 @@ Press **Alt+K** to find a page. Use **Agents** to explore integrations,
 **Dispatch** to run an agent, **MCP Tools**
 to check the MCP catalog and **Awareness** for PAI skills. Catalog membership
 does not imply a running service or approval to use a tool. See the
-[dashboard setup guide](../../../docs/pai/dashboard-setup.md) for the optional
+[dashboard setup guide](https://github.com/docxology/codomyrmex/blob/main/docs/pai/dashboard-setup.md) for the optional
 Project Manager and the [API reference](API_SPECIFICATION.md) for automation.
 
 ## Directory Contents
