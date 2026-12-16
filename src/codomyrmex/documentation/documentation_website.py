@@ -335,7 +335,17 @@ def _stop_docs_server(process: subprocess.Popen[bytes], *, owns_group: bool) -> 
                 if _CAN_OBSERVE_UNREAPED_EXIT:
                     _group_leader_exited(process.pid)  # The leader must still be ours.
             # An exited wrapper only needs its leftover group members stopped.
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except PermissionError:
+                # Darwin can report EPERM when TERM left only an unreaped
+                # leader. Poll only after the last group signal: it can free
+                # the group ID. Never mask a denial for a live wrapper.
+                if sys.platform != "darwin" or process.poll() is None:
+                    raise
+                logger.warning(
+                    "Preview wrapper exited; macOS denied final group escalation."
+                )
         except (ChildProcessError, ProcessLookupError):
             pass
         process.wait()
@@ -358,28 +368,40 @@ def _run_docs_server(
     timeout: float = _SERVER_TIMEOUT,
 ) -> bool:
     process = None
-    termination_requested = False
-    interruptible = False
+    pending_signal: int | None = None
+    saved_handlers = {}
 
-    def request_termination(signum, _frame):
-        nonlocal termination_requested
-        if not termination_requested:
-            termination_requested = True
-            if interruptible:
-                raise SystemExit(128 + signum)
+    def request_shutdown(signum, _frame):
+        nonlocal pending_signal
+        # A terminating signal takes precedence over Ctrl+C.
+        if pending_signal is None or pending_signal == signal.SIGINT:
+            pending_signal = signum
 
-    # Relay only default SIGTERM, never a caller's handler or ignored signal.
-    handle_sigterm = (
+    def check_cancellation() -> None:
+        if pending_signal == signal.SIGINT:
+            raise KeyboardInterrupt
+        if pending_signal is not None:
+            raise SystemExit(128 + pending_signal)
+
+    # Keep the caller's group if we cannot relay termination or cannot keep
+    # the child unreaped ourselves. An ignored or handled SIGCHLD can reap it.
+    owns_group = (
         os.name == "posix"
         and threading.current_thread() is threading.main_thread()
         and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+        and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
     )
-    # Keep the caller's group if we cannot relay termination or cannot keep
-    # the child unreaped ourselves. An ignored or handled SIGCHLD can reap it.
-    owns_group = handle_sigterm and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
     try:
-        if handle_sigterm:
-            signal.signal(signal.SIGTERM, request_termination)
+        if owns_group:
+            for signum, default in (
+                (signal.SIGTERM, signal.SIG_DFL),
+                (signal.SIGHUP, signal.SIG_DFL),
+                (signal.SIGQUIT, signal.SIG_DFL),
+                (signal.SIGINT, signal.default_int_handler),
+            ):
+                if signal.getsignal(signum) == default:
+                    signal.signal(signum, request_shutdown)
+                    saved_handlers[signum] = default
         target = _local_docs_target(EFFECTIVE_DOCS_URL) if open_browser else None
         if target is not None and _has_listener(target):
             logger.warning(
@@ -390,8 +412,7 @@ def _run_docs_server(
 
         logger.info("Running command: %s in %s", " ".join(cmd), cwd)
         logger.info("Documentation URL: %s (stop with Ctrl+C).", EFFECTIVE_DOCS_URL)
-        if termination_requested:
-            raise SystemExit(128 + signal.SIGTERM)
+        check_cancellation()
         try:
             process = subprocess.Popen(cmd, cwd=cwd, start_new_session=owns_group)
         except OSError as error:
@@ -399,43 +420,25 @@ def _run_docs_server(
             return False
 
         def server_exited() -> bool:
-            nonlocal interruptible, owns_group
-            if not owns_group:
-                return process.poll() is not None
-            if _CAN_OBSERVE_UNREAPED_EXIT:
-                return _group_leader_exited(process.pid)
-
-            # poll may reap the leader. Defer SIGTERM here and only keep
-            # ownership if poll confirms it did not reap the child.
-            interruptible = False
-            owns_group = False
-            try:
-                owns_group = process.poll() is None
-            finally:
-                interruptible = True
-            if termination_requested:
-                raise SystemExit(128 + signal.SIGTERM)
-            return not owns_group
-
-        # Defer SIGTERM during Popen until the child is recorded for cleanup,
-        # then allow it to unwind either the browser probe or the server wait.
-        try:
-            interruptible = True
-            if termination_requested:
-                raise SystemExit(128 + signal.SIGTERM)
-            deadline = time.monotonic() + timeout
-            if open_browser:
-                _open_docs_page(target, server_exited)
-            if owns_group:
-                while not server_exited():
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired(cmd, timeout)
-                    time.sleep(min(remaining, 0.05))
+            check_cancellation()
+            if owns_group and _CAN_OBSERVE_UNREAPED_EXIT:
+                exited = _group_leader_exited(process.pid)
             else:
-                process.wait(timeout=max(0.0, deadline - time.monotonic()))
-        finally:
-            interruptible = False
+                exited = process.poll() is not None
+            check_cancellation()
+            return exited
+
+        deadline = time.monotonic() + timeout
+        if open_browser:
+            _open_docs_page(target, server_exited)
+        if owns_group:
+            while not server_exited():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(cmd, timeout)
+                time.sleep(min(remaining, 0.05))
+        else:
+            process.wait(timeout=max(0.0, deadline - time.monotonic()))
     except KeyboardInterrupt:
         logger.info("Documentation server stopped by user (Ctrl+C).")
         return True
@@ -444,13 +447,14 @@ def _run_docs_server(
         return False
     finally:
         try:
+            # poll may already have reaped the leader and released its group ID.
             if process is not None and process.returncode is None:
                 _stop_docs_server(process, owns_group=owns_group)
         finally:
-            if handle_sigterm:
-                signal.signal(signal.SIGTERM, signal.SIG_DFL)
-                if termination_requested:
-                    signal.raise_signal(signal.SIGTERM)
+            for signum, handler in saved_handlers.items():
+                signal.signal(signum, handler)
+        if pending_signal is not None and pending_signal != signal.SIGINT:
+            signal.raise_signal(pending_signal)
 
     if process.returncode != 0:
         logger.error("Documentation server exited with code %d.", process.returncode)

@@ -711,7 +711,16 @@ class TestServeStaticSite:
 
     @pytest.mark.skipif(os.name != "posix", reason="requires POSIX process groups")
     @pytest.mark.parametrize(
-        "mode", ["group-sigterm", "direct-sigterm", "wrapper-exit", "timeout"]
+        "mode",
+        [
+            "group-sigterm",
+            "direct-sigterm",
+            "direct-sighup",
+            "sigint",
+            "wrapper-exit",
+            "timeout",
+            "timeout-sigint",
+        ],
     )
     def test_supervised_exit_stops_server_and_descendant(self, tmp_path, mode):
         if mode == "wrapper-exit" and not all(
@@ -724,7 +733,9 @@ class TestServeStaticSite:
 import signal, sys
 from codomyrmex.documentation.documentation_website import _run_docs_server
 cwd, mode, *cmd = sys.argv[1:]
-options = {"timeout": 2.0} if mode == "timeout" else {}
+signal.signal(signal.SIGHUP, signal.SIG_DFL)
+signal.signal(signal.SIGINT, signal.default_int_handler)
+options = {"timeout": 2.0} if mode in {"timeout", "timeout-sigint"} else {}
 result = _run_docs_server(cmd, cwd, open_browser=mode == "wrapper-exit", **options)
 assert signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
 raise SystemExit(not result)
@@ -746,7 +757,7 @@ import os, signal, sys
 from pathlib import Path
 mode = sys.argv[1]
 signal.alarm(15)
-if mode in {"direct-sigterm", "timeout"}:
+if mode in {"direct-sigterm", "timeout", "timeout-sigint"}:
     signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
 elif mode == "wrapper-exit":
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -796,9 +807,20 @@ os.read(0, 1)
                         os.killpg(supervisor.pid, signal.SIGTERM)
                     elif mode == "direct-sigterm":
                         supervisor.terminate()
+                    elif mode == "direct-sighup":
+                        supervisor.send_signal(signal.SIGHUP)
+                    elif mode == "sigint":
+                        supervisor.send_signal(signal.SIGINT)
+                    elif mode == "timeout-sigint":
+                        readable, _, _ = select.select([supervisor.stdout], [], [], 5)
+                        assert readable, "descendant did not acknowledge SIGTERM"
+                        assert (
+                            supervisor.stdout.readline() == b"descendant got SIGTERM\n"
+                        )
+                        supervisor.send_signal(signal.SIGINT)
 
-                    # For timeout, keep stdin open and send no test signal:
-                    # only the supervisor can stop the descendant and cause EOF.
+                    # Keep stdin open so a blocked fixture process can't exit by EOF.
+                    # communicate() must see EOF even if the descendant survives TERM.
                     output, _ = supervisor.communicate(timeout=5)
                     assert output == (
                         b"descendant got SIGTERM\n"
@@ -810,8 +832,11 @@ os.read(0, 1)
                         == {
                             "group-sigterm": -signal.SIGTERM,
                             "direct-sigterm": -signal.SIGTERM,
+                            "direct-sighup": -signal.SIGHUP,
+                            "sigint": 0,
                             "wrapper-exit": 0,
                             "timeout": 1,
+                            "timeout-sigint": 1,
                         }[mode]
                     )
                 finally:
