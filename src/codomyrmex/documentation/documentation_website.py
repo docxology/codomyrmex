@@ -301,11 +301,19 @@ def _open_docs_page(
             "Documentation page did not become ready at %s.", EFFECTIVE_DOCS_URL
         )
         return
-    try:
-        if not webbrowser.open(url):
-            logger.warning("Could not open a browser. Open %s manually.", url)
-    except (OSError, webbrowser.Error) as error:
-        logger.warning("Could not open %s: %s", url, error)
+
+    def open_browser() -> None:
+        try:
+            if not webbrowser.open(url):
+                logger.warning("Could not open a browser. Open %s manually.", url)
+        except (OSError, webbrowser.Error) as error:
+            logger.warning("Could not open %s: %s", url, error)
+
+    if server_exited is None:
+        open_browser()
+    else:
+        # A foreground BROWSER command can outlive the docs server.
+        threading.Thread(target=open_browser, daemon=True).start()
 
 
 def _has_listener(target: _LocalDocsTarget) -> bool:

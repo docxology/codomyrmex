@@ -745,6 +745,16 @@ import os, signal, subprocess, sys, time
 from pathlib import Path
 mode = sys.argv[1]
 signal.alarm(15)
+if mode == "timeout-sigint":
+    parent_pid = os.getppid()
+
+    def interrupt_parent(*_):
+        if parent_pid > 1 and os.getppid() == parent_pid:
+            os.kill(parent_pid, signal.SIGINT)
+            os.write(1, b"wrapper sent SIGINT to supervisor\\n")
+        raise SystemExit
+
+    signal.signal(signal.SIGTERM, interrupt_parent)
 subprocess.Popen([sys.executable, "-c", sys.argv[2], mode])
 if mode == "wrapper-exit":
     while not Path("descendant-ready").exists():
@@ -811,22 +821,21 @@ os.read(0, 1)
                         supervisor.send_signal(signal.SIGHUP)
                     elif mode == "sigint":
                         supervisor.send_signal(signal.SIGINT)
-                    elif mode == "timeout-sigint":
-                        readable, _, _ = select.select([supervisor.stdout], [], [], 5)
-                        assert readable, "descendant did not acknowledge SIGTERM"
-                        assert (
-                            supervisor.stdout.readline() == b"descendant got SIGTERM\n"
-                        )
-                        supervisor.send_signal(signal.SIGINT)
 
                     # Keep stdin open so a blocked fixture process can't exit by EOF.
                     # communicate() must see EOF even if the descendant survives TERM.
                     output, _ = supervisor.communicate(timeout=5)
-                    assert output == (
-                        b"descendant got SIGTERM\n"
-                        if mode in {"direct-sigterm", "timeout"}
-                        else b""
-                    )
+                    if mode == "timeout-sigint":
+                        assert sorted(output.splitlines()) == [
+                            b"descendant got SIGTERM",
+                            b"wrapper sent SIGINT to supervisor",
+                        ]
+                    else:
+                        assert output == (
+                            b"descendant got SIGTERM\n"
+                            if mode in {"direct-sigterm", "timeout"}
+                            else b""
+                        )
                     assert (
                         supervisor.returncode
                         == {
@@ -842,6 +851,112 @@ os.read(0, 1)
                 finally:
                     # Release fixture children on assertion failures without
                     # signaling any process group we no longer own.
+                    keepalive.close()
+                    if supervisor.poll() is None:
+                        supervisor.kill()
+                    supervisor.wait(timeout=5)
+
+    @pytest.mark.skipif(os.name != "posix", reason="requires POSIX signal status")
+    def test_sigterm_stops_supervisor_while_browser_is_open(self, tmp_path):
+        """A browser that waits in the foreground must not block termination."""
+        path = _import_website().DOCUSAURUS_BASE_PATH
+        page = tmp_path / path.lstrip("/") / "index.html"
+        page.parent.mkdir(parents=True)
+        page.write_bytes(b"<html>Docs</html>")
+
+        supervisor_code = """\
+import sys
+from codomyrmex.documentation.documentation_website import _run_docs_server
+cwd, *cmd = sys.argv[1:]
+raise SystemExit(not _run_docs_server(cmd, cwd, open_browser=True))
+"""
+        preview_code = """\
+import os, select, signal
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+signal.alarm(15)
+address = ("127.0.0.1", int(os.environ["DOCS_PORT"]))
+with HTTPServer(address, SimpleHTTPRequestHandler) as server:
+    while 0 not in select.select([server, 0], [], [])[0]:
+        server.handle_request()
+"""
+        browser = tmp_path / "record_navigation.py"
+        browser.write_text(
+            """\
+import os, socket, sys
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
+from urllib.parse import urlsplit
+
+url = sys.argv[1]
+if url != os.environ["DOCS_BROWSER_EXPECTED_URL"]:
+    raise SystemExit(0)
+target = urlsplit(url)
+try:
+    with closing(HTTPConnection(target.hostname, target.port, timeout=2)) as http:
+        http.request("GET", target.path)
+        with http.getresponse() as response:
+            if response.status != 200 or response.read() != b"<html>Docs</html>":
+                raise SystemExit(0)
+    port = int(os.environ["DOCS_BROWSER_RECORD_PORT"])
+    with socket.create_connection(("127.0.0.1", port), timeout=15) as recorder:
+        recorder.sendall(b"!")
+        recorder.recv(1)
+except (OSError, HTTPException):
+    pass  # A fixture failure must not fall through to a real browser.
+"""
+        )
+        browser_command = (
+            f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
+        )
+        read_fd, write_fd = os.pipe()
+        with (
+            os.fdopen(read_fd, "rb") as stdin,
+            os.fdopen(write_fd, "wb") as keepalive,
+            socket.socket() as recorder,
+            socket.socket() as port_reservation,
+        ):
+            recorder.bind(("127.0.0.1", 0))
+            recorder.listen()
+            recorder.settimeout(5)
+            port_reservation.bind(("127.0.0.1", 0))
+            port = port_reservation.getsockname()[1]
+            port_reservation.close()
+            with subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    supervisor_code,
+                    str(tmp_path),
+                    sys.executable,
+                    "-c",
+                    preview_code,
+                ],
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_PORT": str(port),
+                    "BROWSER": browser_command,
+                    "DOCS_BROWSER_EXPECTED_URL": f"http://127.0.0.1:{port}{path}",
+                    "DOCS_BROWSER_RECORD_PORT": str(recorder.getsockname()[1]),
+                },
+                stdin=stdin,
+                start_new_session=True,
+            ) as supervisor:
+                recording = None
+                try:
+                    recording, _ = recorder.accept()
+                    recording.settimeout(5)
+                    assert recording.recv(1) == b"!", "browser did not get ready HTML"
+                    supervisor.terminate()
+                    assert supervisor.wait(timeout=5) == -signal.SIGTERM
+                    assert not select.select([recording], [], [], 0)[0], (
+                        "browser must still be waiting for release"
+                    )
+                finally:
+                    if recording is not None:
+                        recording.close()
+                    recorder.close()
                     keepalive.close()
                     if supervisor.poll() is None:
                         supervisor.kill()
