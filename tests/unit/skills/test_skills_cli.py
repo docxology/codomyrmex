@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -10,12 +12,19 @@ import yaml
 
 
 @pytest.fixture
-def skills_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def skills_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> Iterator[Path]:
     root = tmp_path / "skills"
     monkeypatch.setenv("CODOMYRMEX_SKILLS_DIR", str(root))
     monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_TRACE", str(tmp_path / "git.trace"))
-    return root
+    # Stdout assertions should not depend on other tests configuring root logging.
+    with caplog.at_level(logging.WARNING, logger="codomyrmex"):
+        yield root
 
 
 def _write_skill(root: Path, relative_path: str, content: str) -> None:
@@ -36,13 +45,16 @@ def test_skills_cli_commands_expose_callable_handlers() -> None:
 
 
 @pytest.mark.unit
-def test_skills_cli_info_uses_manager(capsys: pytest.CaptureFixture[str]) -> None:
+def test_skills_cli_info_uses_manager(
+    skills_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     from codomyrmex.skills import cli_commands
 
     cli_commands()["info"]()
     output = capsys.readouterr().out
 
     assert "Skills manager:" in output
+    assert f"Skills directory: {skills_root}" in output
     assert "Upstream:" in output
 
 

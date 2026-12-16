@@ -314,23 +314,34 @@ class _HealthFileHandler(SimpleHTTPRequestHandler):
     extensions_map = {"": "application/json"}
 
 
-@pytest.mark.parametrize("health", ["ok", "wrong-port", "not-json"])
-def test_pm_requires_matching_http_health(tmp_path: Path, health: str) -> None:
+@pytest.mark.parametrize("scenario", ["ready", "wrong-port", "not-json", "blank-html"])
+def test_pm_requires_matching_health_and_nonempty_html(
+    tmp_path: Path, scenario: str
+) -> None:
+    (tmp_path / "index.html").write_text(
+        " \n\t " if scenario == "blank-html" else "<html><body>PAI PM</body></html>",
+        encoding="utf-8",
+    )
     handler = partial(_HealthFileHandler, directory=tmp_path)
     with ThreadingHTTPServer((_HOST, 0), handler) as server:
         port = server.server_port
         api = tmp_path / "api"
         api.mkdir()
-        payload = {"status": "ok", "port": port if health == "ok" else port - 1}
+        payload = {
+            "status": "ok",
+            "port": port - 1 if scenario == "wrong-port" else port,
+        }
         (api / "health").write_text(
-            "not JSON" if health == "not-json" else json.dumps(payload),
+            "not JSON" if scenario == "not-json" else json.dumps(payload),
             encoding="utf-8",
         )
         with _serving(server):
             ready = _PAI._wait_for_pm(
-                f"http://{_HOST}:{port}", port, timeout=0.5 if health == "ok" else 0.1
+                f"http://{_HOST}:{port}",
+                port,
+                timeout=0.5 if scenario == "ready" else 0.1,
             )
-        assert ready is (health == "ok")
+        assert ready is (scenario == "ready")
 
 
 def test_tcp_listener_is_not_pm_ready() -> None:

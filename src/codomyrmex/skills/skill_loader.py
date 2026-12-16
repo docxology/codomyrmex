@@ -65,15 +65,23 @@ class SkillLoader:
         try:
             with open(path, encoding="utf-8") as f:
                 data = yaml.safe_load(f)
-                if not isinstance(data, dict):
-                    logger.warning("Skill file does not contain a dictionary: %s", path)
-                    return None
-                return data
         except FileNotFoundError:
             logger.debug("Skill file does not exist: %s", path)
-        except (OSError, ValueError, yaml.YAMLError) as e:
-            # YAML errors can include excerpts from the file.
+        except (
+            AttributeError,
+            IndexError,
+            KeyError,
+            OSError,
+            ValueError,
+            yaml.YAMLError,
+        ) as e:
+            # Explicit scalar tags can raise built-in exceptions; their messages can
+            # include excerpts from the file.
             logger.error("Error loading skill file %s (%s)", path, type(e).__name__)
+        else:
+            if isinstance(data, dict):
+                return data
+            logger.warning("Skill file does not contain a dictionary: %s", path)
         return None
 
     @staticmethod

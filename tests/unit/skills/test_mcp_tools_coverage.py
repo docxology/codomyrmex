@@ -8,6 +8,7 @@ Goals:
 Zero-Mock Policy: all tests use real implementations.
 """
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -162,7 +163,7 @@ def populated_skills(local_skills_dir):
 @pytest.mark.unit
 class TestMcpToolsCallable:
     def test_discovery_without_upstream_never_invokes_git(
-        self, local_skills_dir, tmp_path, monkeypatch, capsys
+        self, local_skills_dir, tmp_path, monkeypatch, caplog, capsys
     ):
         trace = tmp_path / "git.trace"
         monkeypatch.setenv("GIT_TRACE", str(trace))
@@ -172,21 +173,23 @@ class TestMcpToolsCallable:
             {"description": "Standalone skill"},
         )
 
-        assert [row["name"] for row in skills_list()] == ["example"]
-        assert skills_get("local", "example") == {
-            "description": "Standalone skill",
-            "_source": "custom",
-        }
-        assert [row["name"] for row in skills_search("standalone")] == ["example"]
-        assert skills_get_categories() == ["local"]
-        assert skills_get_upstream_status() == {
-            "exists": False,
-            "is_git_repo": False,
-            "branch": None,
-            "has_changes": False,
-            "last_commit": None,
-        }
-        cli_commands()["list"]()
+        with caplog.at_level(logging.WARNING, logger="codomyrmex.skills"):
+            assert [row["name"] for row in skills_list()] == ["example"]
+            assert skills_get("local", "example") == {
+                "description": "Standalone skill",
+                "_source": "custom",
+            }
+            assert [row["name"] for row in skills_search("standalone")] == ["example"]
+            assert skills_get_categories() == ["local"]
+            assert skills_get_upstream_status() == {
+                "exists": False,
+                "is_git_repo": False,
+                "branch": None,
+                "has_changes": False,
+                "last_commit": None,
+            }
+            cli_commands()["list"]()
+
         assert capsys.readouterr().out.splitlines() == ["  local/example"]
         assert not trace.exists()
 
@@ -273,6 +276,18 @@ class TestMcpToolsCallable:
             pytest.param(
                 "description: private-skill-body\ncreated: 2025-02-30\n",
                 id="invalid-timestamp",
+            ),
+            pytest.param(
+                "description: private-skill-body\ncreated: !!timestamp not-a-date\n",
+                id="malformed-explicit-timestamp",
+            ),
+            pytest.param(
+                "enabled: !!bool private-skill-body\n",
+                id="malformed-explicit-boolean",
+            ),
+            pytest.param(
+                "description: private-skill-body\ncount: !!int ''\n",
+                id="empty-explicit-integer",
             ),
             pytest.param(
                 "description: *private-skill-body\n",

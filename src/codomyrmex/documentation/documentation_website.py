@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from http import HTTPStatus
 from ipaddress import ip_address
 from urllib.parse import urlsplit
@@ -36,19 +37,27 @@ CODOMYRMEX_SRC_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 # Script's directory is 'documentation/'
 DOCUSAURUS_ROOT_DIR = SCRIPT_DIR  # This script is inside the Docusaurus root
 
+
+def _docs_authority(host: str, port: int) -> str:
+    return f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+
+
 DEFAULT_DOCS_PORT = int(os.getenv("DOCS_PORT", "3000"))
 DOCUSAURUS_BASE_PATH = "/codomyrmex/"
 _DOCS_HOST = os.getenv("DOCS_HOST", "localhost").removeprefix("[").removesuffix("]")
 _url_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(_DOCS_HOST, _DOCS_HOST)
-if ":" in _url_host:
-    _url_host = f"[{_url_host}]"
-EFFECTIVE_DOCS_URL = f"http://{_url_host}:{DEFAULT_DOCS_PORT}{DOCUSAURUS_BASE_PATH}"
+EFFECTIVE_DOCS_URL = (
+    f"http://{_docs_authority(_url_host, DEFAULT_DOCS_PORT)}{DOCUSAURUS_BASE_PATH}"
+)
 
 DEFAULT_ACTION = "full_cycle"
 _READINESS_TIMEOUT = 10.0
 _READINESS_PREFIX_BYTES = 4096
 _SERVER_TIMEOUT = 300.0
-_LocalDocsTarget = tuple[tuple[str, ...], int, str, str]
+_CAN_OBSERVE_UNREAPED_EXIT = all(
+    hasattr(os, name) for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT")
+)
+_LocalDocsTarget = tuple[tuple[str, ...], int, str]
 
 
 def command_exists(command):
@@ -187,10 +196,10 @@ def _local_docs_target(url: str) -> _LocalDocsTarget | None:
         return None
     if host == "localhost":
         # Do not send the readiness probe through a proxy or DNS.
-        return ("127.0.0.1", "::1"), port, parsed.path, parsed.netloc
+        return ("127.0.0.1", "::1"), port, parsed.path
     try:
         if ip_address(host).is_loopback:
-            return (host,), port, parsed.path, parsed.netloc
+            return (host,), port, parsed.path
     except ValueError:
         pass  # A hostname other than localhost is not a loopback literal.
     return None
@@ -211,20 +220,21 @@ def _has_nonblank_prefix(response: http.client.HTTPResponse) -> bool:
 
 def _wait_for_docs_page(
     target: _LocalDocsTarget,
-    process: subprocess.Popen[bytes] | None = None,
+    server_exited: Callable[[], bool] | None = None,
     *,
     timeout: float = _READINESS_TIMEOUT,
-) -> bool:
-    if process is not None and process.poll() is not None:
-        return False
+) -> str | None:
+    if server_exited is not None and server_exited():
+        return None
 
-    hosts, port, path, authority = target
+    hosts, port, path = target
     ready = threading.Event()
     stop = threading.Event()
     active_socket: socket.socket | None = None
+    ready_url: str | None = None
 
     def probe():
-        nonlocal active_socket
+        nonlocal active_socket, ready_url
         while not stop.is_set():
             for host in hosts:
                 connection = http.client.HTTPConnection(host, port, timeout=0.25)
@@ -233,13 +243,15 @@ def _wait_for_docs_page(
                     active_socket = connection.sock
                     if stop.is_set():
                         return
-                    connection.request("GET", path, headers={"Host": authority})
+                    # HTTPConnection sends the numeric Host the browser will use.
+                    connection.request("GET", path)
                     with connection.getresponse() as response:
                         if (
                             response.status == HTTPStatus.OK
                             and response.headers.get_content_type() == "text/html"
                             and _has_nonblank_prefix(response)
                         ):
+                            ready_url = f"http://{_docs_authority(host, port)}{path}"
                             ready.set()
                             return
                 except (OSError, http.client.HTTPException):
@@ -257,13 +269,15 @@ def _wait_for_docs_page(
     threading.Thread(target=probe, daemon=True).start()
     try:
         while (remaining := deadline - time.monotonic()) > 0:
-            if process is not None and process.poll() is not None:
-                return False
+            if server_exited is not None and server_exited():
+                break
             if ready.wait(min(remaining, 0.1)):
-                return time.monotonic() < deadline and (
-                    process is None or process.poll() is None
-                )
-        return False
+                if time.monotonic() < deadline and (
+                    server_exited is None or not server_exited()
+                ):
+                    return ready_url
+                break
+        return None
     finally:
         stop.set()
         sock = active_socket
@@ -275,30 +289,27 @@ def _wait_for_docs_page(
 
 
 def _open_docs_page(
-    target: _LocalDocsTarget | None, process: subprocess.Popen[bytes] | None = None
+    target: _LocalDocsTarget | None, server_exited: Callable[[], bool] | None = None
 ) -> None:
     if target is None:
         logger.warning(
             "Browser opening requires a loopback URL: %s", EFFECTIVE_DOCS_URL
         )
-    elif _wait_for_docs_page(target, process) and (
-        process is None or process.poll() is None
-    ):
-        try:
-            if not webbrowser.open(EFFECTIVE_DOCS_URL):
-                logger.warning(
-                    "Could not open a browser. Open %s manually.", EFFECTIVE_DOCS_URL
-                )
-        except (OSError, webbrowser.Error) as error:
-            logger.warning("Could not open %s: %s", EFFECTIVE_DOCS_URL, error)
-    else:
+        return
+    if (url := _wait_for_docs_page(target, server_exited)) is None:
         logger.warning(
             "Documentation page did not become ready at %s.", EFFECTIVE_DOCS_URL
         )
+        return
+    try:
+        if not webbrowser.open(url):
+            logger.warning("Could not open a browser. Open %s manually.", url)
+    except (OSError, webbrowser.Error) as error:
+        logger.warning("Could not open %s: %s", url, error)
 
 
 def _has_listener(target: _LocalDocsTarget) -> bool:
-    hosts, port, _, _ = target
+    hosts, port, _ = target
     for host in hosts:
         try:
             with socket.create_connection((host, port), timeout=0.25):
@@ -308,20 +319,23 @@ def _has_listener(target: _LocalDocsTarget) -> bool:
     return False
 
 
-def _stop_docs_server(process: subprocess.Popen[bytes]) -> None:
-    if os.name == "posix":
-        # npm/yarn can exit before its descendants. Give the whole group time
-        # to stop, then escalate before reaping the leader and releasing its PID.
+def _group_leader_exited(pid: int) -> bool:
+    # Do not release the session leader's PID while it identifies our group.
+    flags = os.WEXITED | os.WNOHANG | os.WNOWAIT
+    return os.waitid(os.P_PID, pid, flags) is not None
+
+
+def _stop_docs_server(process: subprocess.Popen[bytes], *, owns_group: bool) -> None:
+    if owns_group:
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
+            if not _group_leader_exited(process.pid):
+                os.killpg(process.pid, signal.SIGTERM)
+                time.sleep(1)
+                _group_leader_exited(process.pid)  # The leader must still be ours.
+            # An exited wrapper only needs its leftover group members stopped.
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ChildProcessError, ProcessLookupError):
             pass
-        else:
-            time.sleep(1)
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
         process.wait()
         return
 
@@ -360,6 +374,13 @@ def _run_docs_server(
         and threading.current_thread() is threading.main_thread()
         and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
     )
+    # Keep the caller's group unless we can both handle termination and keep
+    # the child unreaped ourselves. An ignored or handled SIGCHLD can reap it.
+    owns_group = (
+        handle_sigterm
+        and _CAN_OBSERVE_UNREAPED_EXIT
+        and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL
+    )
     if handle_sigterm:
         signal.signal(signal.SIGTERM, request_termination)
     try:
@@ -376,12 +397,15 @@ def _run_docs_server(
         if termination_requested:
             raise SystemExit(128 + signal.SIGTERM)
         try:
-            process = subprocess.Popen(
-                cmd, cwd=cwd, start_new_session=os.name == "posix"
-            )
+            process = subprocess.Popen(cmd, cwd=cwd, start_new_session=owns_group)
         except OSError as error:
             logger.error("Could not start '%s': %s", cmd[0], error)
             return False
+
+        def server_exited() -> bool:
+            if owns_group:
+                return _group_leader_exited(process.pid)
+            return process.poll() is not None
 
         # Defer SIGTERM during Popen until the child is recorded for cleanup,
         # then allow it to unwind either the browser probe or the server wait.
@@ -391,8 +415,15 @@ def _run_docs_server(
                 raise SystemExit(128 + signal.SIGTERM)
             deadline = time.monotonic() + _SERVER_TIMEOUT
             if open_browser:
-                _open_docs_page(target, process)
-            returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+                _open_docs_page(target, server_exited)
+            if owns_group:
+                while not server_exited():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(cmd, _SERVER_TIMEOUT)
+                    time.sleep(min(remaining, 0.05))
+            else:
+                process.wait(timeout=max(0.0, deadline - time.monotonic()))
         finally:
             interruptible = False
     except KeyboardInterrupt:
@@ -405,18 +436,16 @@ def _run_docs_server(
         return False
     finally:
         try:
-            if process is not None and (
-                termination_requested or process.returncode is None
-            ):
-                _stop_docs_server(process)
+            if process is not None and process.returncode is None:
+                _stop_docs_server(process, owns_group=owns_group)
         finally:
             if handle_sigterm:
                 signal.signal(signal.SIGTERM, signal.SIG_DFL)
                 if termination_requested:
                     signal.raise_signal(signal.SIGTERM)
 
-    if returncode != 0:
-        logger.error("Documentation server exited with code %d.", returncode)
+    if process.returncode != 0:
+        logger.error("Documentation server exited with code %d.", process.returncode)
         return False
     return True
 

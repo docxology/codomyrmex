@@ -8,10 +8,12 @@ module constants, and main() arg parsing.
 Zero-mock policy: All tests use real objects, tmp_path, and real subprocesses.
 """
 
+import errno
 import os
 import select
 import shlex
 import signal
+import socket
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -33,13 +35,21 @@ def _import_website():
 
 @contextmanager
 def _preview_server(
-    status=200, *, content_type="text/html", body=b"<html>Docs</html>", cold=False
+    status=200,
+    *,
+    content_type="text/html",
+    body=b"<html>Docs</html>",
+    cold=False,
+    host="127.0.0.1",
 ):
     requests = []
 
+    class Server(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if host == "::1" else socket.AF_INET
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            requests.append(self.path)
+            requests.append((self.headers["Host"], self.path))
             self.send_response(503 if cold and len(requests) == 1 else status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
@@ -53,7 +63,14 @@ def _preview_server(
         def log_message(self, format, *args):
             pass
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    try:
+        server = Server((host, 0), Handler)
+    except OSError as error:
+        if host == "::1" and error.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL):
+            pytest.skip("IPv6 loopback is unavailable")
+        raise
+
+    with server:
         thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()
         try:
@@ -672,64 +689,106 @@ class TestServeStaticSite:
         )
 
     @pytest.mark.skipif(os.name != "posix", reason="requires POSIX process groups")
-    def test_supervisor_sigterm_stops_server_and_descendant(self, tmp_path):
+    @pytest.mark.parametrize("mode", ["imported", "signal-owner", "wrapper-exit"])
+    def test_supervised_exit_stops_server_and_descendant(self, tmp_path, mode):
+        if mode != "imported" and not all(
+            hasattr(os, name)
+            for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT")
+        ):
+            pytest.skip("requires POSIX exit observation without reaping")
+
         supervisor_code = """\
 import sys
 from codomyrmex.documentation.documentation_website import _run_docs_server
-_run_docs_server(sys.argv[2:], sys.argv[1], open_browser=False, handle_sigterm=True)
+cwd, mode, *cmd = sys.argv[1:]
+options = {} if mode == "imported" else {"handle_sigterm": True}
+raise SystemExit(not _run_docs_server(
+    cmd, cwd, open_browser=mode == "wrapper-exit", **options
+))
 """
         server_code = """\
-import signal, subprocess, sys
+import os, signal, subprocess, sys, time
+from pathlib import Path
+mode = sys.argv[1]
 signal.alarm(15)
-subprocess.Popen([sys.executable, "-c", sys.argv[1]])
-signal.pause()
+subprocess.Popen([sys.executable, "-c", sys.argv[2], mode])
+if mode == "wrapper-exit":
+    while not Path("descendant-ready").exists():
+        time.sleep(0.01)
+else:
+    os.read(0, 1)
 """
         descendant_code = """\
-import os, signal
+import os, signal, sys
+from pathlib import Path
+mode = sys.argv[1]
 signal.alarm(15)
-signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
-os.write(1, f"{os.getpgrp()}\\n".encode())
-while True:
-    signal.pause()
+if mode == "signal-owner":
+    signal.signal(signal.SIGTERM, lambda *_: os.write(1, b"descendant got SIGTERM\\n"))
+elif mode == "wrapper-exit":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+os.write(1, b"descendant ready\\n")
+if mode == "wrapper-exit":
+    Path("descendant-ready").touch()
+os.read(0, 1)
 """
-        group = None
-        with subprocess.Popen(
-            [
-                sys.executable,
-                "-c",
-                supervisor_code,
-                str(tmp_path),
-                sys.executable,
-                "-c",
-                server_code,
-                descendant_code,
-            ],
-            stdout=subprocess.PIPE,
-        ) as supervisor:
-            try:
-                assert supervisor.stdout is not None
-                readable, _, _ = select.select([supervisor.stdout], [], [], 5)
-                assert readable, "server descendant did not report its process group"
-                reported_group = int(os.read(supervisor.stdout.fileno(), 64))
-                assert reported_group > 0 and reported_group != os.getpgrp()
-                group = reported_group
+        read_fd, write_fd = os.pipe()
+        with (
+            os.fdopen(read_fd, "rb") as stdin,
+            os.fdopen(write_fd, "wb") as keepalive,
+            socket.socket() as port_reservation,
+        ):
+            # A bound but non-listening port keeps the wrapper exit in the
+            # readiness path without contacting another listener.
+            port_reservation.bind(("127.0.0.1", 0))
+            with subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    supervisor_code,
+                    str(tmp_path),
+                    mode,
+                    sys.executable,
+                    "-c",
+                    server_code,
+                    mode,
+                    descendant_code,
+                ],
+                env={
+                    **os.environ,
+                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_PORT": str(port_reservation.getsockname()[1]),
+                },
+                stdin=stdin,
+                stdout=subprocess.PIPE,
+                bufsize=0,
+                start_new_session=True,
+            ) as supervisor:
+                try:
+                    assert supervisor.stdout is not None
+                    readable, _, _ = select.select([supervisor.stdout], [], [], 5)
+                    assert readable, "server descendant did not start"
+                    assert supervisor.stdout.readline() == b"descendant ready\n"
+                    if mode == "imported":
+                        os.killpg(supervisor.pid, signal.SIGTERM)
+                    elif mode == "signal-owner":
+                        supervisor.terminate()
 
-                supervisor.terminate()
-                # Both group members inherit the pipe: EOF requires even the
-                # descendant that survives SIGTERM to stop.
-                output, _ = supervisor.communicate(timeout=5)
-                group = None
-                assert output == b"descendant got SIGTERM\n"
-                assert supervisor.returncode == -signal.SIGTERM
-            finally:
-                if group is not None:
-                    try:
-                        os.killpg(group, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                if supervisor.poll() is None:
-                    supervisor.kill()
-                supervisor.wait(timeout=5)
+                    # EOF requires even descendants that ignore SIGTERM to stop.
+                    output, _ = supervisor.communicate(timeout=5)
+                    assert output == (
+                        b"descendant got SIGTERM\n" if mode == "signal-owner" else b""
+                    )
+                    assert supervisor.returncode == (
+                        0 if mode == "wrapper-exit" else -signal.SIGTERM
+                    )
+                finally:
+                    # Release fixture children on assertion failures without
+                    # signaling any process group we no longer own.
+                    keepalive.close()
+                    if supervisor.poll() is None:
+                        supervisor.kill()
+                    supervisor.wait(timeout=5)
 
 
 # ---------------------------------------------------------------------------
@@ -762,8 +821,8 @@ class TestAssessSite:
                 f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
             )
             assert target is not None
-            assert not mod._wait_for_docs_page(target, timeout=0.3)
-        assert set(requests) == {mod.DOCUSAURUS_BASE_PATH}
+            assert mod._wait_for_docs_page(target, timeout=0.3) is None
+        assert set(requests) == {(f"127.0.0.1:{port}", mod.DOCUSAURUS_BASE_PATH)}
 
     def test_exited_child_is_not_ready_even_if_page_responds(self):
         mod = _import_website()
@@ -776,7 +835,12 @@ class TestAssessSite:
                 f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
             )
             assert target is not None
-            assert not mod._wait_for_docs_page(target, child, timeout=0.3)
+            assert (
+                mod._wait_for_docs_page(
+                    target, lambda: child.poll() is not None, timeout=0.3
+                )
+                is None
+            )
         assert not requests
 
 
@@ -808,8 +872,12 @@ class TestMainArgparse:
         finally:
             sys.argv = original_argv
 
-    @pytest.mark.parametrize("open_browser", [False, True], ids=["offline", "opt-in"])
-    def test_main_assess_action(self, tmp_path, open_browser):
+    @pytest.mark.parametrize(
+        ("open_browser", "host"),
+        [(False, "127.0.0.1"), (True, "127.0.0.1"), (True, "::1")],
+        ids=["offline", "opt-in-ipv4", "opt-in-ipv6"],
+    )
+    def test_main_assess_action(self, tmp_path, open_browser, host):
         """Only an explicit choice contacts the preview and dispatches its URL."""
         mod = _import_website()
         navigation = tmp_path / "navigation.txt"
@@ -822,10 +890,9 @@ class TestMainArgparse:
         browser_command = (
             f"{shlex.quote(sys.executable)} {shlex.quote(str(browser))} %s"
         )
-        with _preview_server(cold=True, body=b" \t\r\n<html>Docs</html>") as (
-            port,
-            requests,
-        ):
+        with _preview_server(
+            cold=True, body=b" \t\r\n<html>Docs</html>", host=host
+        ) as (port, requests):
             args = [sys.executable, mod.__file__, "assess"]
             if open_browser:
                 args.append("--open")
@@ -833,7 +900,7 @@ class TestMainArgparse:
                 args,
                 env={
                     **os.environ,
-                    "DOCS_HOST": "127.0.0.1",
+                    "DOCS_HOST": "localhost",
                     "DOCS_PORT": str(port),
                     "BROWSER": browser_command,
                     "DOCS_BROWSER_RECORD": str(navigation),
@@ -843,13 +910,14 @@ class TestMainArgparse:
                 timeout=8,
                 check=False,
             )
-        expected_url = f"http://127.0.0.1:{port}{mod.DOCUSAURUS_BASE_PATH}"
+        authority = f"[::1]:{port}" if host == "::1" else f"{host}:{port}"
         assert result.returncode == 0, result.stderr
         assert "Assessment Checklist" in result.stdout
-        assert expected_url in result.stdout
+        assert f"http://localhost:{port}{mod.DOCUSAURUS_BASE_PATH}" in result.stdout
         if open_browser:
+            expected_url = f"http://{authority}{mod.DOCUSAURUS_BASE_PATH}"
             assert navigation.read_text() == expected_url
-            assert requests == [mod.DOCUSAURUS_BASE_PATH] * 2
+            assert requests == [(authority, mod.DOCUSAURUS_BASE_PATH)] * 2
         else:
             assert not navigation.exists()
             assert not requests

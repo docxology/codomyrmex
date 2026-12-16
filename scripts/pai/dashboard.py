@@ -14,6 +14,7 @@ from collections.abc import Callable, Generator
 from contextlib import ExitStack, contextmanager, suppress
 from functools import partial
 from pathlib import Path
+from types import FrameType
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(_PROJECT_ROOT / "src") not in sys.path:
@@ -190,6 +191,31 @@ def _wait_for_pm(
 
 
 @contextmanager
+def _defer_cli_interrupts() -> Generator[None]:
+    """Defer CLI interrupts during spawn without blocking signals in Bun."""
+    if __name__ != "__main__":
+        yield
+        return
+
+    interrupted = False
+
+    def remember_interrupt(_signum: int, _frame: FrameType | None) -> None:
+        nonlocal interrupted
+        interrupted = True
+
+    try:
+        with ExitStack() as handlers:
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                if signal.getsignal(signum) is signal.default_int_handler:
+                    handlers.callback(signal.signal, signum, signal.default_int_handler)
+                    signal.signal(signum, remember_interrupt)
+            yield
+    finally:
+        if interrupted:
+            raise KeyboardInterrupt
+
+
+@contextmanager
 def _run_pai_pm(port: int, *, restart: bool = False) -> Generator[None]:
     bun = shutil.which("bun")
     if bun is None:
@@ -217,38 +243,41 @@ def _run_pai_pm(port: int, *, restart: bool = False) -> Generator[None]:
             raise
 
     url = f"http://{DEFAULT_ADMIN_HOST}:{port}"
-    # Hide Bun's unverified listening address, but leave stderr visible.
-    with subprocess.Popen(
-        [bun, "--no-install", str(_PAI_PM_SERVER), f"--port={port}"],
-        stdout=subprocess.DEVNULL,
-    ) as process:
-        try:
-            if not _wait_for_pm(
-                url,
-                port,
-                timeout=_PM_READY_TIMEOUT,
-                is_running=lambda: process.poll() is None,
-            ):
-                if (status := process.poll()) is not None:
-                    raise RuntimeError(
-                        f"Bun exited with status {status}; check its errors. "
-                        "Install PM dependencies in src/codomyrmex/agents/pai/pm "
-                        "with bun install --frozen-lockfile."
-                    )
+    process = None
+    try:
+        # Release deferred signals only once cleanup owns the child.
+        with _defer_cli_interrupts():
+            # Hide Bun's unverified listening address, but leave stderr visible.
+            process = subprocess.Popen(
+                [bun, "--no-install", str(_PAI_PM_SERVER), f"--port={port}"],
+                stdout=subprocess.DEVNULL,
+            )
+        if not _wait_for_pm(
+            url,
+            port,
+            timeout=_PM_READY_TIMEOUT,
+            is_running=lambda: process.poll() is None,
+        ):
+            if (status := process.poll()) is not None:
                 raise RuntimeError(
-                    f"Port {port} did not serve valid PM health and dashboard HTML "
-                    f"within {_PM_READY_TIMEOUT:g} seconds. Check Bun's errors and retry."
+                    f"Bun exited with status {status}; check its errors. "
+                    "Install PM dependencies in src/codomyrmex/agents/pai/pm "
+                    "with bun install --frozen-lockfile."
                 )
-            print(f"PAI Project Manager: {url}/", flush=True)
-            yield
-        finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=4)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+            raise RuntimeError(
+                f"Port {port} did not serve valid PM health and dashboard HTML "
+                f"within {_PM_READY_TIMEOUT:g} seconds. Check Bun's errors and retry."
+            )
+        print(f"PAI Project Manager: {url}/", flush=True)
+        yield
+    finally:
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

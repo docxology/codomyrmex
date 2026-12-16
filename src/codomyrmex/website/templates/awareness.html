@@ -26,33 +26,16 @@
         Control Panel →</a>
 </div>
 
-<!-- Cross-link to PAI Project Manager -->
-<div id="pai-pm-awareness-banner" class="awareness-banner"
-    style="background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.08)); border: 1px solid rgba(139,92,246,0.2);">
-    <span style="font-size: 1.2rem;">🚀</span>
-    <div style="flex: 1;">
-        <strong style="font-size: 0.9rem;">PAI Project Manager</strong>
-        <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem;">Kanban ·
-            Gantt · Git sync · AI dispatch. If you start PAI PM on a custom port, use the URL printed at startup.</span>
-    </div>
-    <a id="aw-pm-link" href="http://127.0.0.1:8888/" target="_blank" rel="noopener"
-        style="text-decoration: none; padding: 0.35rem 0.85rem; background: #7c3aed; color: #fff; border-radius: 6px; font-size: 0.82rem; font-weight: 600;">
-        PAI PM: default local URL (optional)</a>
-</div>
-
-<!-- Cross-link to PAI Observability Dashboard -->
-<div id="pai-obs-awareness-banner" class="awareness-banner"
-    style="background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08)); border: 1px solid rgba(16,185,129,0.2);">
-    <span style="font-size: 1.2rem;">📡</span>
-    <div style="flex: 1;">
-        <strong style="font-size: 0.9rem;">PAI Observability Dashboard</strong>
-        <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem;">Real-time
-            agent monitoring · Event streams · Heat levels</span>
-    </div>
-    <a id="aw-obs-link" href="http://localhost:5172" target="_blank" rel="noopener"
-        style="text-decoration: none; padding: 0.35rem 0.85rem; background: #059669; color: #fff; border-radius: 6px; font-size: 0.82rem; font-weight: 600;">
-        Observability: default local URL (optional)</a>
-</div>
+<section class="card" id="optional-pai-dashboards" tabindex="-1" aria-labelledby="optional-pai-dashboards-title"
+    style="margin-bottom: 1.5rem; scroll-margin-top: 8rem;">
+    <h2 class="card-title" id="optional-pai-dashboards-title">Optional PAI Dashboards</h2>
+    <p><strong>PAI Project Manager:</strong> From the repository root, run
+        <code>uv run python scripts/pai/dashboard.py</code>. Add <code>--pm-port</code> followed by a free port to change
+        the PM port. Open the Project Manager URL the launcher prints only after PM is ready. With
+        <code>--no-pai-pm</code>, only Admin starts and no PM URL is printed.</p>
+    <p><strong>PAI Observability Dashboard:</strong> Start it separately using your PAI installation's instructions.
+        Once it is ready, open the URL shown by its launcher.</p>
+</section>
 
 <!-- Metrics Bar -->
 <div class="awareness-metrics" role="region" aria-label="PAI ecosystem metrics">
