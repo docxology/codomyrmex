@@ -112,7 +112,7 @@ descriptive repeatability, not controlled causal attribution. Absolute between-r
 median differences are **0.90–3.83%**, relative to A. Individual samples and
 median/MAD are shown together; whiskers are not confidence intervals.
 
-The host was busy with unrelated GitVault/project activity: one-minute load
+The host was busy with unrelated project activity: one-minute load
 averages were approximately **33–35**; thermal state, frequency and affinity were
 uncontrolled. Samples also show within-run drift: the unbounded scenario's
 first-ten/last-ten medians were **2.385/2.340 µs** in A and **2.312/2.250 µs**
@@ -131,11 +131,10 @@ speedup/regression percentage is reported.
 
 ### Frozen-source reproduction and integrity checks
 
-Use the GitVault repository lease for setup, collection and project gates in a
-managed checkout. For example, run a reviewed local script through
-`/path/to/gitvault/_tools/vault --wait with-repo --label mlx-replication docxology/codomyrmex -- /bin/bash /absolute/path/to/reproduce.sh`.
-The lease does not grant publication authority; source changes still use feature
-branches and PRs. Never reuse the shared `.venv`, overwrite old bundles or remove
+Verify the repository origin and check for active writers before setup,
+collection and project gates. Run the reviewed reproduction script in its own
+Git worktree. Publication requires separate authorization. Source changes use
+feature branches and PRs. Never reuse the shared `.venv`, overwrite old bundles or remove
 locks. No bootstrap/enrichment or native model download is needed.
 
 The following shell body reconstructs the **measured revision**, not whichever
