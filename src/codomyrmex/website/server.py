@@ -15,9 +15,10 @@ import http.server
 import json
 import os
 import threading
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from codomyrmex.config_management.defaults import (
     DEFAULT_CORS_ALLOWED_ORIGINS,
@@ -41,9 +42,55 @@ _CORS_ORIGINS = os.getenv(
 # Allowed origins for CORS/CSRF validation. Keep an ordered tuple for deterministic
 # fallback headers and a set for membership checks.
 _ALLOWED_ORIGINS_ORDERED = tuple(
-    origin.strip() for origin in _CORS_ORIGINS.split(",") if origin.strip()
+    origin
+    for origin in map(str.strip, _CORS_ORIGINS.split(","))
+    if origin and "\r" not in origin and "\n" not in origin
 )
 _ALLOWED_ORIGINS = frozenset(_ALLOWED_ORIGINS_ORDERED)
+
+_SITE_DIRECTORY = Path("output/website")
+_SITE_MOUNT = f"/{_SITE_DIRECTORY.as_posix()}/"
+_SITE_INDEX = f"{_SITE_MOUNT}index.html"
+_PAGE_ALIASES = {
+    "/index.html": "index.html",
+    "/tests": "health.html#run-tests-btn",
+    **{
+        f"/{page}": f"{page}.html"
+        for page in (
+            "agents",
+            "awareness",
+            "chat",
+            "config",
+            "dispatch",
+            "docs",
+            "health",
+            "modules",
+            "scripts",
+            "telemetry",
+            "tools",
+        )
+    },
+}
+_PUBLIC_REPORT_FILES = frozenset(
+    {
+        "/docs/manuscript/technical-report.html",
+        "/output/paper.html",
+        "/output/paper.pdf",
+    }
+)
+
+
+def _is_api_path(path: str) -> bool:
+    return path == "/api" or path.startswith("/api/")
+
+
+def _resolve_within(path: Path, boundary: Path) -> Path | None:
+    try:
+        resolved = path.resolve()
+    except (OSError, RuntimeError):
+        # Unresolvable paths (including symlink loops) are not static resources.
+        return None
+    return resolved if resolved.is_relative_to(boundary) else None
 
 
 class WebsiteServer(
@@ -71,43 +118,159 @@ class WebsiteServer(
     _dispatch_orch: Any = None
     _dispatch_thread: threading.Thread | None = None
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self, *args, directory: str | os.PathLike[str] | None = None, **kwargs
+    ):
+        self._explicit_directory = (
+            Path(directory).resolve() if directory is not None else None
+        )
+        super().__init__(
+            *args,
+            directory=self._explicit_directory or self.root_dir / _SITE_DIRECTORY,
+            **kwargs,
+        )
+
+    def translate_path(self, path: str) -> str:
+        """Map static URLs to contained files, never to the process CWD."""
+        url_path = urlsplit(path).path
+        decoded_path = unquote(url_path)
+        if (
+            "\0" in decoded_path
+            or "\\" in decoded_path
+            or ".." in decoded_path.split("/")
+        ):
+            return ""
+
+        if decoded_path.startswith(_SITE_MOUNT):
+            directory = self.root_dir.resolve() / _SITE_DIRECTORY
+            relative_path = decoded_path.removeprefix(_SITE_MOUNT)
+        elif decoded_path in _PUBLIC_REPORT_FILES:
+            report = self.root_dir.resolve() / decoded_path.lstrip("/")
+            if _resolve_within(report, report) == report and report.is_file():
+                return str(report)
+            return ""
+        elif self._explicit_directory is not None and not _is_api_path(decoded_path):
+            directory = self._explicit_directory
+            relative_path = decoded_path
+        else:
+            return ""
+
+        target = _resolve_within(directory / relative_path.lstrip("/"), directory)
+        if target is None:
+            return ""
+        if target.is_file():
+            return "" if decoded_path.endswith("/") else str(target)
+        if target.is_dir():
+            # The base handler may redirect to add a slash, but must never
+            # search for an unchecked directory index or list its contents.
+            for name in ("index.html", "index.htm"):
+                index = _resolve_within(target / name, directory)
+                if index is not None and index.is_file():
+                    return str(index if url_path.endswith("/") else target)
+        return ""
+
+    def _serve_static(self, path: str, query: str) -> None:
+        if path in ("/", _SITE_MOUNT.removesuffix("/")):
+            page = "index.html"
+        else:
+            page = _PAGE_ALIASES.get(path) if self._explicit_directory is None else None
+        if page is not None:
+            filename, _, fragment = page.partition("#")
+            self.send_response(302)
+            self.send_header(
+                "Location",
+                urlunsplit(("", "", f"{_SITE_MOUNT}{filename}", query, fragment)),
+            )
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.command == "HEAD":
+            super().do_HEAD()
+        else:
+            super().do_GET()
+
+    def send_error(
+        self, code: int, message: str | None = None, explain: str | None = None
+    ) -> None:
+        """Give missing dashboard entry points an actionable HTML error."""
+        if (
+            code == 404
+            and self.command in ("GET", "HEAD")
+            and urlsplit(self.path).path in (_SITE_MOUNT, _SITE_INDEX)
+        ):
+            message = "Generated dashboard unavailable"
+            explain = "Run scripts/website/launch_dashboard.py to build the dashboard."
+        super().send_error(code, message, explain)
+
+    def _is_allowed_origin(self, origin: str) -> bool:
+        if origin in _ALLOWED_ORIGINS:
+            return True
+        if not origin.startswith("http://"):
+            return False
+
+        # A dynamic exception is only for the exact origin of this loopback
+        # connection, not another host or port supplied in Origin or Host.
+        local_host, port, *_ = self.connection.getsockname()
+        address = ip_address(local_host)
+        if not address.is_loopback:
+            return False
+        host = self.headers.get("Host", "").lower()
+        numeric_host = f"[{address}]" if address.version == 6 else str(address)
+        port_suffix = f":{port}"
+        if port == 80:
+            host = host.removesuffix(port_suffix)
+            origin = origin.removesuffix(port_suffix)
+            port_suffix = ""
+        return (
+            host in (f"localhost{port_suffix}", f"{numeric_host}{port_suffix}")
+            and origin == f"http://{host}"
+        )
 
     def _cors_origin(self) -> str:
-        """Return the matching CORS origin for the current request, or the first allowed origin.
-
-        CWE-113: Sanitizes output by stripping CR/LF to prevent HTTP response splitting.
-        """
+        """Return a valid request origin, or the configured fallback."""
         origin = self.headers.get("Origin", "")
-        # Strip any CR/LF to prevent HTTP response splitting (CWE-113)
-        clean_origin = origin.replace("\r", "").replace("\n", "")
-        if clean_origin in _ALLOWED_ORIGINS:
-            return clean_origin
+        if self._is_allowed_origin(origin):
+            return origin
         return _ALLOWED_ORIGINS_ORDERED[0] if _ALLOWED_ORIGINS_ORDERED else "null"
+
+    def _send_cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
+        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Origin")
+        self.send_header("Vary", "Origin")
 
     def do_OPTIONS(self) -> None:
         """Handle CORS preflight requests."""
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Origin")
+        self._send_cors_headers()
         self.send_header("Access-Control-Max-Age", "86400")
-        self.send_header("Vary", "Origin")
         self.end_headers()
 
     def _validate_origin(self) -> bool:
-        """Check Origin or Referer header matches allowed origins."""
+        """Check Origin, if available, or the origin of the Referer."""
         origin = self.headers.get("Origin", "")
-        referer = self.headers.get("Referer", "")
         if origin:
-            return origin in _ALLOWED_ORIGINS
+            return self._is_allowed_origin(origin)
+        referer = self.headers.get("Referer", "")
         if referer:
-            parsed = urlparse(referer)
-            referer_origin = f"{parsed.scheme}://{parsed.netloc}"
-            return referer_origin in _ALLOWED_ORIGINS
+            try:
+                parsed = urlsplit(referer)
+            except ValueError:
+                return False
+            return self._is_allowed_origin(f"{parsed.scheme}://{parsed.netloc}")
         # No Origin/Referer = same-origin request or curl — allow
         return True
+
+    def _send_api_not_found(self, path: str) -> None:
+        self.send_json_response(
+            {
+                "error": f"API endpoint not found: {path}",
+                "hint": (
+                    "Check the HTTP method and path. "
+                    "Try GET /api/status to verify the dashboard API."
+                ),
+            },
+            status=404,
+        )
 
     def do_POST(self) -> None:
         """Handle POST requests -- dispatch to handler mixins."""
@@ -115,7 +278,7 @@ class WebsiteServer(
             self.send_json_response({"error": "Origin not allowed"}, status=403)
             return
 
-        parsed_path = urlparse(self.path)
+        parsed_path = urlsplit(self.path)
 
         if parsed_path.path == "/api/execute":
             self.handle_execute()
@@ -135,14 +298,18 @@ class WebsiteServer(
             self.handle_agent_dispatch_stop()
         elif parsed_path.path == "/api/telemetry/seed":
             self.handle_telemetry_seed()
-        elif parsed_path.path.startswith("/api/config"):
+        elif parsed_path.path == "/api/config" or parsed_path.path.startswith(
+            "/api/config/"
+        ):
             self.handle_config_save()
+        elif _is_api_path(parsed_path.path):
+            self._send_api_not_found(parsed_path.path)
         else:
             self.send_error(404, "Endpoint not found")
 
     def do_GET(self) -> None:
         """Handle GET requests -- dispatch to handler mixins."""
-        parsed_path = urlparse(self.path)
+        parsed_path = urlsplit(self.path)
 
         if parsed_path.path == "/api/status":
             self.handle_status()
@@ -182,8 +349,14 @@ class WebsiteServer(
             self.handle_telemetry()
         elif parsed_path.path == "/api/security/posture":
             self.handle_security_posture()
+        elif _is_api_path(parsed_path.path):
+            self._send_api_not_found(parsed_path.path)
         else:
-            super().do_GET()
+            self._serve_static(parsed_path.path, parsed_path.query)
+
+    def do_HEAD(self) -> None:
+        """Use the GET routes without writing a response body."""
+        self.do_GET()
 
     def send_json_response(self, data: dict | list, status: int = 200) -> None:
         """Send a JSON response with the given data and HTTP status code."""
@@ -194,13 +367,11 @@ class WebsiteServer(
         # infer response completion from a server-side socket close.  This is
         # especially important for larger refresh responses under load.
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Origin")
-        self.send_header("Vary", "Origin")
+        self._send_cors_headers()
         self.end_headers()
-        self.wfile.write(body)
-        self.wfile.flush()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+            self.wfile.flush()
 
     def log_message(self, format: str, *args) -> None:
         """Override to suppress high-frequency access logs like /api/health."""

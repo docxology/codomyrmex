@@ -13,7 +13,9 @@ Tests cover:
 """
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
@@ -297,6 +299,40 @@ class TestSaveConfigContent:
         provider.save_config_content("test.toml", "new content")
 
         assert (tmp_path / "test.toml").read_text() == "new content"
+
+    def test_concurrent_readers_and_writers_see_complete_config(self, tmp_path):
+        filename = "settings.toml"
+        config = tmp_path / filename
+        initial = 'value = "initial"\n'
+        config.write_text(initial, encoding="utf-8")
+        provider = DataProvider(tmp_path, start_push=False)
+
+        # Unequal lengths expose stale tails as well as empty or partial reads.
+        updates = (
+            f'value = "{"a" * (512 * 1024)}"\n',
+            f'value = "{"b" * (16 * 1024)}"\n',
+        )
+        valid_contents = {initial, *updates}
+        rounds = 16
+        start_round = Barrier(4, timeout=5)
+
+        def write_config(content: str) -> None:
+            for _ in range(rounds):
+                start_round.wait()
+                provider.save_config_content(filename, content)
+
+        def read_config() -> None:
+            for _ in range(rounds):
+                start_round.wait()
+                assert provider.get_config_content(filename) in valid_contents
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            writes = [executor.submit(write_config, content) for content in updates]
+            reads = [executor.submit(read_config) for _ in range(2)]
+            for future in (*writes, *reads):
+                future.result()
+
+        assert config.read_text(encoding="utf-8") in updates
 
     def test_raises_for_traversal_attempt(self, tmp_path):
         """Test that path traversal is blocked."""

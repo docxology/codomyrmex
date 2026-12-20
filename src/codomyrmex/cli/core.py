@@ -99,8 +99,8 @@ class Cli:
 
         return print_status_report()
 
-    def dashboard(self, port=8787, host="127.0.0.1", open=True):
-        """Launch the Codomyrmex web dashboard"""
+    def dashboard(self, port=8787, host="127.0.0.1", open=False, no_setup=False):
+        """Launch the Admin dashboard. Open a browser only with --open."""
         import subprocess
         from pathlib import Path
 
@@ -117,12 +117,12 @@ class Cli:
         cmd = [sys.executable, str(script), f"--port={port}", f"--host={host}"]
         if open:
             cmd.append("--open")
+        if no_setup:
+            cmd.append("--no-setup")
         try:
-            print(f"🚀 Launching dashboard on http://{host}:{port}...")
-            subprocess.run(cmd, check=False, timeout=300)
+            return subprocess.run(cmd, check=False).returncode
         except KeyboardInterrupt:
-            print("\nDashboard stopped.")
-        return 0
+            return 130
 
     def shell(self):
         """Launch the interactive codomyrmex> REPL shell"""

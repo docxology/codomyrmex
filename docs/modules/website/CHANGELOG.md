@@ -8,22 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- 
+- Keyboard page search, tool trust filters and a searchable PAI skills inventory.
 
 ### Changed
-- 
-
-### Deprecated
-- 
-
-### Removed
-- 
+- Dashboard launchers now print the local URL by default. Use `--open` to
+  request a browser tab after the dashboard is ready.
 
 ### Fixed
-- 
-
-### Security
-- 
+- Serve generated pages independently of the launch directory and report
+  unavailable MCP discovery separately from an empty catalog.
+- Use the MCP gateway's trust classification instead of inferring permissions
+  from tool names. Reading PAI awareness no longer starts a WebSocket server.
 
 ## [Version X.Y.Z] - YYYY-MM-DD
 

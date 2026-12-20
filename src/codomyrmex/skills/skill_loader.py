@@ -3,13 +3,15 @@
 Handles loading and parsing YAML skill files with merge logic.
 """
 
-import contextlib
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-with contextlib.suppress(ImportError):
+try:
     import yaml
+except ImportError:
+    yaml = None
 
 try:
     from codomyrmex.logging_monitoring import get_logger
@@ -39,11 +41,6 @@ class SkillLoader:
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self._cache: dict[str, dict[str, Any]] = {}
 
-        # Ensure directories exist
-        self.custom_dir.mkdir(parents=True, exist_ok=True)
-        if self.cache_dir:
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
-
         logger.info(
             "SkillLoader initialized: upstream=%s, custom=%s, cache=%s",
             upstream_dir,
@@ -61,10 +58,6 @@ class SkillLoader:
         Returns:
             Parsed skill data or None if file doesn't exist or is invalid
         """
-        if not path.exists():
-            logger.debug("Skill file does not exist: %s", path)
-            return None
-
         if yaml is None:
             logger.error("PyYAML not installed. Install with: uv pip install pyyaml")
             return None
@@ -72,16 +65,43 @@ class SkillLoader:
         try:
             with open(path, encoding="utf-8") as f:
                 data = yaml.safe_load(f)
-                if not isinstance(data, dict):
-                    logger.warning("Skill file does not contain a dictionary: %s", path)
-                    return None
+        except FileNotFoundError:
+            logger.debug("Skill file does not exist: %s", path)
+        except (
+            AttributeError,
+            IndexError,
+            KeyError,
+            OSError,
+            ValueError,
+            yaml.YAMLError,
+        ) as e:
+            # Explicit scalar tags can raise built-in exceptions; their messages can
+            # include excerpts from the file.
+            logger.error("Error loading skill file %s (%s)", path, type(e).__name__)
+        else:
+            if isinstance(data, dict):
                 return data
-        except yaml.YAMLError as e:
-            logger.error("Error parsing YAML file %s: %s", path, e)
-            return None
-        except Exception as e:
-            logger.error("Error loading skill file %s: %s", path, e)
-            return None
+            logger.warning("Skill file does not contain a dictionary: %s", path)
+        return None
+
+    @staticmethod
+    def _find_skill_file(category_dir: Path, name: str) -> Path | None:
+        nested = category_dir / name / "skill.yaml"
+        if nested.is_file():
+            return nested
+        flat = category_dir / f"{name}.yaml"
+        return flat if flat.is_file() else None
+
+    @staticmethod
+    def _set_source(
+        skill: dict[str, Any], source: str, *, upstream_available: bool = False
+    ) -> None:
+        """Set loader-owned provenance on a freshly parsed skill."""
+        skill["_source"] = source
+        if upstream_available:
+            skill["_upstream_available"] = True
+        else:
+            skill.pop("_upstream_available", None)
 
     def get_skill_paths(
         self, category: str, name: str
@@ -96,20 +116,10 @@ class SkillLoader:
         Returns:
             tuple of (upstream_path, custom_path)
         """
-        # Try skill.yaml first, then just the directory name
-        upstream_path = self.upstream_dir / category / name / "skill.yaml"
-        if not upstream_path.exists():
-            upstream_path = self.upstream_dir / category / f"{name}.yaml"
-        if not upstream_path.exists():
-            upstream_path = None
-
-        custom_path = self.custom_dir / category / name / "skill.yaml"
-        if not custom_path.exists():
-            custom_path = self.custom_dir / category / f"{name}.yaml"
-        if not custom_path.exists():
-            custom_path = None
-
-        return upstream_path, custom_path
+        return (
+            self._find_skill_file(self.upstream_dir / category, name),
+            self._find_skill_file(self.custom_dir / category, name),
+        )
 
     def get_merged_skill(self, category: str, name: str) -> dict[str, Any] | None:
         """
@@ -128,28 +138,18 @@ class SkillLoader:
 
         upstream_path, custom_path = self.get_skill_paths(category, name)
 
-        upstream_skill = None
-        if upstream_path:
-            upstream_skill = self.load_skill_file(upstream_path)
+        upstream_skill = self.load_skill_file(upstream_path) if upstream_path else None
+        custom_skill = self.load_skill_file(custom_path) if custom_path else None
 
-        custom_skill = None
-        if custom_path:
-            custom_skill = self.load_skill_file(custom_path)
-
-        # If custom exists, it overrides upstream completely
-        if custom_skill:
-            merged = custom_skill.copy()
-            # Optionally merge nested structures if needed
-            if upstream_skill:
-                merged.setdefault("_source", "custom")
-                merged.setdefault("_upstream_available", True)
-            else:
-                merged.setdefault("_source", "custom")
-            logger.debug("Loaded custom skill: %s/%s", category, name)
-        elif upstream_skill:
-            merged = upstream_skill.copy()
-            merged.setdefault("_source", "upstream")
-            logger.debug("Loaded upstream skill: %s/%s", category, name)
+        # An empty custom mapping is still an override.
+        if custom_skill is not None:
+            merged = custom_skill
+            self._set_source(
+                merged, "custom", upstream_available=upstream_skill is not None
+            )
+        elif upstream_skill is not None:
+            merged = upstream_skill
+            self._set_source(merged, "upstream")
         else:
             logger.debug("Skill not found: %s/%s", category, name)
             return None
@@ -169,62 +169,45 @@ class SkillLoader:
 
         return merged
 
+    @staticmethod
+    def _iter_skill_paths(root: Path) -> Iterator[tuple[str, dict[str, Path]]]:
+        if not root.is_dir():
+            return
+        for category_dir in root.iterdir():
+            if not category_dir.is_dir():
+                continue
+            paths: dict[str, Path] = {}
+            for item in category_dir.iterdir():
+                if item.is_dir():
+                    nested = item / "skill.yaml"
+                    if nested.is_file():
+                        paths[item.name] = nested
+                elif item.suffix == ".yaml" and item.is_file():
+                    # Match the direct lookup's nested-before-flat precedence.
+                    paths.setdefault(item.stem, item)
+            yield category_dir.name, paths
+
     def load_all_skills(self) -> dict[str, dict[str, dict[str, Any]]]:
         """
-        Load all available skills from both upstream and custom directories.
+        Load local skills with custom overrides and provenance applied.
 
         Returns:
             Dictionary mapping category -> name -> skill_data
         """
         all_skills: dict[str, dict[str, dict[str, Any]]] = {}
-
-        # Load from upstream
-        if self.upstream_dir.exists():
-            for category_dir in self.upstream_dir.iterdir():
-                if not category_dir.is_dir():
-                    continue
-                category = category_dir.name
+        sources = (("upstream", self.upstream_dir), ("custom", self.custom_dir))
+        for source, root in sources:
+            for category, paths in self._iter_skill_paths(root):
                 if category not in all_skills:
                     all_skills[category] = {}
-
-                # Look for skill.yaml files or .yaml files
-                for skill_item in category_dir.iterdir():
-                    if skill_item.is_dir():
-                        skill_file = skill_item / "skill.yaml"
-                        if skill_file.exists():
-                            skill_name = skill_item.name
-                            skill_data = self.load_skill_file(skill_file)
-                            if skill_data:
-                                all_skills[category][skill_name] = skill_data
-                    elif skill_item.suffix == ".yaml":
-                        skill_name = skill_item.stem
-                        skill_data = self.load_skill_file(skill_item)
-                        if skill_data:
-                            all_skills[category][skill_name] = skill_data
-
-        # Load from custom (will override upstream)
-        if self.custom_dir.exists():
-            for category_dir in self.custom_dir.iterdir():
-                if not category_dir.is_dir():
-                    continue
-                category = category_dir.name
-                if category not in all_skills:
-                    all_skills[category] = {}
-
-                for skill_item in category_dir.iterdir():
-                    if skill_item.is_dir():
-                        skill_file = skill_item / "skill.yaml"
-                        if skill_file.exists():
-                            skill_name = skill_item.name
-                            skill_data = self.load_skill_file(skill_file)
-                            if skill_data:
-                                all_skills[category][skill_name] = skill_data
-                    elif skill_item.suffix == ".yaml":
-                        skill_name = skill_item.stem
-                        skill_data = self.load_skill_file(skill_item)
-                        if skill_data:
-                            all_skills[category][skill_name] = skill_data
-
+                skills = all_skills[category]
+                for name, path in paths.items():
+                    data = self.load_skill_file(path)
+                    if data is not None:
+                        self._set_source(
+                            data, source, upstream_available=name in skills
+                        )
+                        skills[name] = data
         return all_skills
 
     def merge_skills(

@@ -2,30 +2,19 @@
 
 {% block title %}PAI Awareness - Codomyrmex{% endblock %}
 
-{% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js" integrity="sha384-N3QqR/7q+xm3BGX+CBbNI8AUmRRqcsDzToy+0z1NLDI0QmTKW8zvwLvqulJgk3dP" crossorigin="anonymous"></script>
-<script>
-    mermaid.initialize({
-        startOnLoad: true,
-        theme: 'dark',
-        themeVariables: {
-            primaryColor: '#3b82f6',
-            primaryTextColor: '#e2e8f0',
-            primaryBorderColor: '#475569',
-            lineColor: '#64748b',
-            secondaryColor: '#1e293b',
-            tertiaryColor: '#0f172a'
-        }
-    });
-</script>
-{% endblock %}
-
 {% block content %}
 <h1>PAI Awareness</h1>
+<nav aria-label="Awareness workflows"
+    style="flex-wrap: wrap; justify-content: flex-start; gap: 0.75rem; padding: 0; margin-bottom: 1.5rem;">
+    <a class="btn btn-secondary" href="#skills">Jump to Skills &amp; Hooks</a>
+    <a class="btn btn-secondary" href="agents.html">Browse Agent Integrations</a>
+    <a class="btn btn-primary" href="dispatch.html">Open Agent Dispatch</a>
+</nav>
 
 <!-- Cross-link to PAI Control Panel -->
 <div
-    style="display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(16,185,129,0.08)); border: 1px solid rgba(59,130,246,0.2); border-radius: 8px; margin-bottom: 1.5rem;">
+    class="awareness-banner"
+    style="background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(16,185,129,0.08)); border: 1px solid rgba(59,130,246,0.2);">
     <span style="font-size: 1.2rem;">🎛️</span>
     <div style="flex: 1;">
         <strong style="font-size: 0.9rem;">PAI Control Panel</strong>
@@ -37,33 +26,18 @@
         Control Panel →</a>
 </div>
 
-<!-- Cross-link to PAI Project Manager -->
-<div id="pai-pm-awareness-banner"
-    style="display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.08)); border: 1px solid rgba(139,92,246,0.2); border-radius: 8px; margin-bottom: 1.5rem;">
-    <span style="font-size: 1.2rem;">🚀</span>
-    <div style="flex: 1;">
-        <strong style="font-size: 0.9rem;">PAI Project Manager</strong>
-        <span id="aw-pm-status" style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem;">Kanban ·
-            Gantt · Git sync · AI dispatch — checking…</span>
-    </div>
-    <a id="aw-pm-link" href="http://localhost:8888" target="_blank" rel="noopener"
-        style="text-decoration: none; padding: 0.35rem 0.85rem; background: #7c3aed; color: #fff; border-radius: 6px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; opacity: 0.4; pointer-events: none;">
-        Open PAI PM →</a>
-</div>
-
-<!-- Cross-link to PAI Observability Dashboard -->
-<div id="pai-obs-awareness-banner"
-    style="display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08)); border: 1px solid rgba(16,185,129,0.2); border-radius: 8px; margin-bottom: 1.5rem;">
-    <span style="font-size: 1.2rem;">📡</span>
-    <div style="flex: 1;">
-        <strong style="font-size: 0.9rem;">PAI Observability Dashboard</strong>
-        <span id="aw-obs-status" style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem;">Real-time
-            agent monitoring · Event streams · Heat levels — checking…</span>
-    </div>
-    <a id="aw-obs-link" href="http://localhost:5172" target="_blank" rel="noopener"
-        style="text-decoration: none; padding: 0.35rem 0.85rem; background: #059669; color: #fff; border-radius: 6px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; opacity: 0.4; pointer-events: none;">
-        Open Observability →</a>
-</div>
+<section class="card" id="optional-pai-dashboards" tabindex="-1" aria-labelledby="optional-pai-dashboards-title"
+    style="margin-bottom: 1.5rem; scroll-margin-top: 8rem;">
+    <h2 class="card-title" id="optional-pai-dashboards-title">Optional PAI Dashboards</h2>
+    <p><strong>PAI Project Manager:</strong> If it’s already running, use the Project Manager URL printed by its
+        launcher, not the Admin URL. There’s no need to start a second server.</p>
+    <p>If Project Manager isn’t running, start the combined launcher from the repository root:
+        <code>uv run python scripts/pai/dashboard.py</code>. If you’re replacing an Admin-only launcher
+        (<code>--no-pai-pm</code>), stop it with <kbd>Ctrl+C</kbd> first. For a custom PM port, add
+        <code>--pm-port</code> followed by a free port. Open the Project Manager URL when the launcher prints it.</p>
+    <p><strong>PAI Observability Dashboard:</strong> Start it separately using your PAI installation's instructions.
+        Once it is ready, open the URL shown by its launcher.</p>
+</section>
 
 <!-- Metrics Bar -->
 <div class="awareness-metrics" role="region" aria-label="PAI ecosystem metrics">
@@ -131,9 +105,20 @@
 <div class="card" style="margin-bottom: 1.5rem;">
     <h2 class="card-title">Ecosystem Map</h2>
     {% if awareness.missions or awareness.projects %}
-    <div class="mermaid">
-        {{ awareness.mermaid_graph }}
+    <div id="aw-graph-controls" hidden>
+        <button type="button" class="btn btn-secondary" id="aw-render-graph">Render diagram</button>
+        <p id="aw-graph-status" role="status">Rendering loads Mermaid from its external CDN.</p>
+        <template id="aw-mermaid-script">
+            <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js"
+                integrity="sha384-N3QqR/7q+xm3BGX+CBbNI8AUmRRqcsDzToy+0z1NLDI0QmTKW8zvwLvqulJgk3dP"
+                crossorigin="anonymous"></script>
+        </template>
     </div>
+    <div id="aw-graph-diagram" class="mermaid" hidden role="region" aria-label="Mission and project diagram"></div>
+    <details open id="aw-graph-source">
+        <summary>Diagram source</summary>
+        <pre style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ awareness.mermaid_graph }}</pre>
+    </details>
     {% else %}
     <p style="color: var(--text-secondary);">No missions or projects to visualize.</p>
     {% endif %}
@@ -235,57 +220,188 @@
 </div>
 
 <!-- PAI Skills & Workflows -->
-<div class="card" style="margin-top: 1.5rem;">
-    <h2>PAI Skills &amp; Workflows</h2>
-    <div id="skills-content" style="margin-top: 1rem;">
-        <p style="color: var(--text-secondary);">Loading skills data...</p>
-    </div>
+{% macro inventory_group(kind, label, entries) %}
+<div data-inventory="{{ kind }}">
+    <h3>{{ label }} (<span data-count>{{ entries | length }}</span>)</h3>
+    <ul class="skills-list">
+        {% for item in entries %}
+        <li>{{ item if item is string else item.name }}</li>
+        {% endfor %}
+    </ul>
+    <p data-empty {% if entries %}hidden{% endif %}>No {{ kind }} found in the inventory.</p>
 </div>
+{% endmacro %}
+
+<section class="card" id="skills" tabindex="-1" aria-labelledby="skills-title" style="margin-top: 1.5rem; scroll-margin-top: 8rem;">
+    <h2 id="skills-title">PAI Skills &amp; Hooks</h2>
+    <p style="color: var(--text-secondary);">
+        Discovered names from the PAI awareness inventory. Listing a skill or hook does not mean it is active.
+    </p>
+    <p id="skills-source" role="status">Showing the generated awareness snapshot.</p>
+    <div class="skills-controls" style="margin-top: 0.75rem;">
+        <div id="skills-filter" hidden>
+            <label for="skills-search">Search skills and hooks</label>
+            <input type="search" class="search-input" id="skills-search" placeholder="Name"
+                aria-controls="skills-content">
+        </div>
+        <button type="button" class="btn btn-secondary" id="skills-refresh" hidden>Refresh inventory</button>
+    </div>
+    <p id="skills-results" role="status"></p>
+    <div id="skills-content" class="skills-inventory">
+        {{ inventory_group('skills', 'Skills', awareness.skills | default([])) }}
+        {{ inventory_group('hooks', 'Hooks', awareness.hooks | default([])) }}
+    </div>
+</section>
 
 <script>
-    (async function loadSkills() {
-        try {
-            const resp = await fetch('/api/awareness');
-            const data = await resp.json();
-            const container = document.getElementById('skills-content');
-            const skills = data.skills || [];
-            const hooks = data.hooks || [];
+    (() => {
+        const filter = document.getElementById('skills-filter');
+        const search = document.getElementById('skills-search');
+        const refresh = document.getElementById('skills-refresh');
+        const source = document.getElementById('skills-source');
+        const results = document.getElementById('skills-results');
+        const groups = Array.from(document.querySelectorAll('#skills-content [data-inventory]'), group => ({
+            kind: group.dataset.inventory,
+            list: group.querySelector('ul'),
+            count: group.querySelector('[data-count]'),
+            empty: group.querySelector('[data-empty]')
+        }));
+        let updated = false;
 
-            let html = '';
+        function filterInventory() {
+            const query = search.value.trim().toLowerCase();
+            let matches = 0;
+            let total = 0;
+            for (const { kind, list, count, empty } of groups) {
+                let visible = 0;
+                for (const item of list.children) {
+                    item.hidden = !item.textContent.toLowerCase().includes(query);
+                    if (!item.hidden) visible++;
+                }
+                count.textContent = query ? `${visible} of ${list.children.length}` : list.children.length;
+                empty.hidden = visible > 0;
+                empty.textContent = list.children.length
+                    ? `No ${kind} match this search.`
+                    : `No ${kind} found in the inventory.`;
+                matches += visible;
+                total += list.children.length;
+            }
+            results.textContent = query && total ? `Showing ${matches} of ${total} entries.` : '';
+        }
 
-            if (skills.length > 0) {
-                html += '<h3 style="margin-bottom: 0.5rem; font-size: 1rem;">Skills (' + escapeHtml(skills.length) + ')</h3>';
-                html += '<div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">';
-                skills.forEach(function (s) {
-                    const name = typeof s === 'string' ? s : (s.name || s);
-                    html += '<span style="display: inline-block; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.8rem; background: rgba(59,130,246,0.15); color: var(--accent-color); border: 1px solid rgba(59,130,246,0.3);">' + escapeHtml(name) + '</span>';
+        function updateMetrics(metrics) {
+            if (!metrics) return;
+            const values = {
+                'aw-mission-count': metrics.mission_count,
+                'aw-project-count': metrics.project_count,
+                'aw-total-tasks': metrics.total_tasks,
+                'aw-completed-tasks': metrics.completed_tasks,
+                'aw-telos-files': metrics.telos_files,
+                'aw-completion': metrics.overall_completion + '%'
+            };
+            for (const [id, value] of Object.entries(values)) {
+                const element = document.getElementById(id);
+                if (element) element.textContent = value;
+            }
+        }
+
+        async function refreshInventory() {
+            refresh.disabled = true;
+            const retained = updated ? 'last loaded inventory' : 'generated snapshot';
+            source.textContent = `Refreshing from the Admin API. Showing the ${retained}.`;
+            try {
+                const response = await fetch('/api/awareness', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                if (!response.headers.get('content-type')?.includes('application/json')) {
+                    throw new Error('Expected an awareness JSON response');
+                }
+                const data = await response.json();
+                if (data?.error) throw new Error(data.error);
+                const names = groups.map(({ kind }) => {
+                    if (!Array.isArray(data?.[kind])) throw new Error(`Response is missing the ${kind} list`);
+                    return data[kind].map(item => {
+                        const name = typeof item === 'string' ? item : item?.name;
+                        if (typeof name !== 'string' || !name.trim()) {
+                            throw new Error(`Invalid name in the ${kind} list`);
+                        }
+                        return name;
+                    });
                 });
-                html += '</div>';
-            }
-
-            if (hooks.length > 0) {
-                html += '<h3 style="margin-bottom: 0.5rem; font-size: 1rem;">Hooks (' + escapeHtml(hooks.length) + ')</h3>';
-                html += '<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">';
-                hooks.forEach(function (h) {
-                    const name = typeof h === 'string' ? h : (h.name || h);
-                    html += '<span style="display: inline-block; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.8rem; background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3);">' + escapeHtml(name) + '</span>';
+                groups.forEach(({ list }, index) => {
+                    const entries = document.createDocumentFragment();
+                    for (const name of names[index]) {
+                        const item = document.createElement('li');
+                        item.textContent = name;
+                        entries.appendChild(item);
+                    }
+                    list.replaceChildren(entries);
                 });
-                html += '</div>';
+                updateMetrics(data.metrics);
+                updated = true;
+                source.textContent = 'Showing the latest inventory from the Admin API.';
+                filterInventory();
+            } catch (error) {
+                source.textContent = `Could not refresh: ${error.message}. Showing the ${retained}. Open this page through the Admin server to use live data.`;
+            } finally {
+                refresh.disabled = false;
             }
+        }
 
-            if (!html) {
-                html = '<p style="color: var(--text-secondary);">No PAI skills or hooks detected.</p>';
-            }
-
-            container.innerHTML = html;
-        } catch (err) {
-            document.getElementById('skills-content').innerHTML =
-                '<p style="color: var(--text-secondary);">Could not load skills data.</p>';
+        search.addEventListener('input', filterInventory);
+        filter.hidden = false;
+        filterInventory();
+        if (window.location.protocol === 'file:') {
+            source.textContent = 'Showing the generated snapshot. Open this page through the Admin server to refresh it.';
+        } else {
+            refresh.hidden = false;
+            refresh.addEventListener('click', refreshInventory);
+            refreshInventory();
         }
     })();
 </script>
 
 <style>
+    .awareness-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    .skills-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem;
+    }
+
+    .skills-controls label {
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+
+    .skills-inventory {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+        overflow-wrap: anywhere;
+    }
+
+    .skills-list {
+        padding-left: 1.25rem;
+    }
+
+    #skills-results,
+    #skills-source,
+    .skills-inventory [data-empty] {
+        color: var(--text-secondary);
+    }
+
     .awareness-metrics {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
@@ -620,6 +736,10 @@
         min-height: 400px;
     }
 
+    .mermaid[hidden] {
+        display: none;
+    }
+
     .mermaid svg {
         max-width: 100%;
         height: auto;
@@ -644,36 +764,57 @@
 </style>
 
 <script>
-    (function checkPaiPMStatus() {
-        const statusEl = document.getElementById('aw-pm-status');
-        const linkEl = document.getElementById('aw-pm-link');
-        fetch('http://localhost:8888/api/dashboard', { signal: AbortSignal.timeout(3000) })
-            .then(r => {
-                if (!r.ok) throw new Error();
-                statusEl.textContent = 'Kanban · Gantt · Git sync · AI dispatch — Running on localhost:8888';
-                statusEl.style.color = '#10b981';
-                linkEl.style.opacity = '1';
-                linkEl.style.pointerEvents = 'auto';
-                linkEl.href = 'http://localhost:8888';
-            })
-            .catch(() => {
-                statusEl.innerHTML = 'Not running — <code style="font-size:0.78rem">uv run python scripts/pai/dashboard.py</code>';
-            });
-    })();
-
-    (function checkPaiObsStatus() {
-        const statusEl = document.getElementById('aw-obs-status');
-        const linkEl = document.getElementById('aw-obs-link');
-        fetch('http://localhost:5172', { signal: AbortSignal.timeout(3000) })
-            .then(r => {
-                statusEl.textContent = 'Real-time agent monitoring · Event streams · Heat levels — Running on localhost:5172';
-                statusEl.style.color = '#10b981';
-                linkEl.style.opacity = '1';
-                linkEl.style.pointerEvents = 'auto';
-            })
-            .catch(() => {
-                statusEl.innerHTML = 'Not running — <code style="font-size:0.78rem">~/.claude/Observability/scripts/start-agent-observability-dashboard.sh</code>';
-            });
+    (() => {
+        const controls = document.getElementById('aw-graph-controls');
+        if (!controls) return;
+        const button = document.getElementById('aw-render-graph');
+        const status = document.getElementById('aw-graph-status');
+        const diagram = document.getElementById('aw-graph-diagram');
+        const source = document.getElementById('aw-graph-source');
+        controls.hidden = false;
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            status.textContent = 'Loading the diagram renderer…';
+            try {
+                if (!window.mermaid) {
+                    await new Promise((resolve, reject) => {
+                        const renderer = document.getElementById('aw-mermaid-script');
+                        const script = document.importNode(renderer.content.firstElementChild, true);
+                        script.onload = resolve;
+                        script.onerror = () => {
+                            script.remove();
+                            reject(new Error('The external renderer could not be loaded'));
+                        };
+                        document.head.appendChild(script);
+                    });
+                }
+                window.mermaid.initialize({
+                    startOnLoad: false,
+                    securityLevel: 'strict',
+                    theme: 'dark',
+                    themeVariables: {
+                        primaryColor: '#3b82f6',
+                        primaryTextColor: '#e2e8f0',
+                        primaryBorderColor: '#475569',
+                        lineColor: '#64748b',
+                        secondaryColor: '#1e293b',
+                        tertiaryColor: '#0f172a'
+                    }
+                });
+                diagram.removeAttribute('data-processed');
+                diagram.textContent = source.querySelector('pre').textContent;
+                diagram.hidden = false;
+                await window.mermaid.run({ nodes: [diagram] });
+                source.open = false;
+                status.textContent = 'Diagram rendered. Source remains available below.';
+            } catch (error) {
+                diagram.hidden = true;
+                diagram.replaceChildren();
+                source.open = true;
+                status.textContent = `Could not render the diagram: ${error.message}. Use the source below.`;
+                button.disabled = false;
+            }
+        });
     })();
 </script>
 
@@ -720,42 +861,5 @@
         });
     }
 
-    function updateMetrics(m) {
-        if (!m) return;
-        const ids = {
-            'aw-mission-count': m.mission_count,
-            'aw-project-count': m.project_count,
-            'aw-total-tasks': m.total_tasks,
-            'aw-completed-tasks': m.completed_tasks,
-            'aw-telos-files': m.telos_files,
-            'aw-completion': m.overall_completion + '%'
-        };
-        for (const [id, val] of Object.entries(ids)) {
-            const el = document.getElementById(id);
-            if (el) el.textContent = val;
-        }
-    }
-
-    function initWebSocket() {
-        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(wsProtocol + '//' + window.location.hostname + ':8890');
-
-        ws.onmessage = function (event) {
-            try {
-                const payload = JSON.parse(event.data);
-                if (payload.type === 'update' && payload.awareness && payload.awareness.metrics) {
-                    updateMetrics(payload.awareness.metrics);
-                }
-            } catch (e) {
-                console.error("WS format error:", e);
-            }
-        };
-
-        ws.onclose = function () {
-            setTimeout(initWebSocket, 5000);
-        };
-    }
-
-    initWebSocket();
 </script>
 {% endblock %}

@@ -164,6 +164,46 @@ class TestGetHealthStatus:
         for key in ("version", "executable", "platform"):
             assert key in python, f"python missing key: {key}"
 
+    def test_module_artifact_coverage(self, tmp_path):
+        """Count modules with unit test files and scope contextual API coverage."""
+        src_root = tmp_path / "src" / "codomyrmex"
+        for name in ("nested_test_module", "empty_test_module", "utils", "exceptions"):
+            package = src_root / name
+            package.mkdir(parents=True)
+            (package / "__init__.py").touch()
+            if name != "empty_test_module":
+                (package / "API_SPECIFICATION.md").write_text(
+                    "# API\n", encoding="utf-8"
+                )
+
+        (src_root / "nested_test_module" / "__init__.py").write_text(
+            "def double(value):\n    return value * 2\n", encoding="utf-8"
+        )
+        unit_root = tmp_path / "tests" / "unit"
+        nested_tests = unit_root / "nested_test_module" / "nested"
+        nested_tests.mkdir(parents=True)
+        (nested_tests / "test_double.py").write_text(
+            "from codomyrmex.nested_test_module import double\n\n"
+            "def test_double():\n    assert double(3) == 6\n",
+            encoding="utf-8",
+        )
+        (unit_root / "empty_test_module").mkdir()
+        utility_tests = unit_root / "utils"
+        (utility_tests / "test_not_a_file.py").mkdir(parents=True)
+        (utility_tests / "conftest.py").touch()
+
+        modules = DataProvider(tmp_path, start_push=False).get_health_status()[
+            "modules"
+        ]
+
+        assert modules["total"] == 4
+        assert modules["with_tests"] == 1
+        assert modules["test_coverage_pct"] == 25.0
+        assert modules["with_api_spec"] == 3
+        assert modules["api_spec_pct"] == 75.0
+        assert modules["needing_api_spec"] == 2
+        assert modules["api_spec_contextual_pct"] == 50.0
+
     def test_modules_stats_has_required_keys(self, tmp_path):
         """modules sub-dict has total, with_tests, with_api_spec, test_coverage_pct."""
         provider = DataProvider(tmp_path)

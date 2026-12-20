@@ -31,6 +31,31 @@ Key surfaces:
 | `SPEC.md` | Normative package design |
 | `SECURITY.md` | Input, path, and generation safety |
 
+## Local preview and assessment
+
+From the repository root:
+
+```bash
+uv run --locked python -m codomyrmex.documentation.documentation_website assess
+uv run --locked python -m codomyrmex.documentation.documentation_website start
+uv run --locked python -m codomyrmex.documentation.documentation_website serve --open
+```
+
+`assess` prints the preview URL and a manual checklist without contacting a
+server or opening a browser. The preview defaults to
+`http://localhost:3000/codomyrmex/`; set `DOCS_HOST` and `DOCS_PORT` to select
+the address for Python-launched previews. If the port is in use, set a free
+`DOCS_PORT` before launching.
+
+`start` runs the development server. `serve` previews an existing `build/` and
+prints the checklist; `full_cycle` installs dependencies, builds, and then
+serves. None opens a browser by default. Add `--open` to these commands, or to
+`assess` with an already running server, to open the page only after the
+loopback URL returns an HTML page. If the page does not become ready within
+10 seconds, open the URL manually once ready. Direct package `start` and
+`serve` scripts also leave browser opening disabled; pass Docusaurus `--host`
+and `--port` arguments when using those scripts.
+
 ## Validation
 
 From the repository root:

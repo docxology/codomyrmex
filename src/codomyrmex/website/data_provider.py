@@ -9,15 +9,41 @@ import importlib.util
 import os
 import subprocess
 import time
+from concurrent.futures import Future
+from copy import deepcopy
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
+from codomyrmex import __version__
 from codomyrmex.logging_monitoring import get_logger
 
 from .health_mixin import HealthProviderMixin
 from .pai_mixin import PAIProviderMixin
 
 logger = get_logger(__name__)
+
+
+class _MCPCatalogueFlight:
+    def __init__(self) -> None:
+        self.result: Future[dict[str, Any]] = Future()
+        self.has_waiters = False
+
+
+# The manifest uses a process-wide discovery TTL. Share only overlapping
+# catalogue requests so a later request can still observe changes or recover.
+_MCP_CATALOGUE_LOCK = Lock()
+_mcp_catalogue_flight: _MCPCatalogueFlight | None = None
+
+
+def unavailable_mcp_catalogue() -> dict[str, Any]:
+    """Return the sanitized response for unavailable MCP discovery."""
+    return {
+        "tools": [],
+        "resources": [],
+        "prompts": [],
+        "error": "MCP catalogue is unavailable.",
+    }
 
 
 class DataProvider(HealthProviderMixin, PAIProviderMixin):
@@ -40,17 +66,19 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
 
     _PAI_ROOT: Path = Path.home() / ".claude"
 
-    def __init__(self, root_dir: Path):
+    def __init__(self, root_dir: Path, *, start_push: bool = True):
         self.root_dir = root_dir
+        # Threaded requests share this provider; keep reads clear of in-place writes.
+        self._config_lock = Lock()
         self._start_time = time.time()
-        if not os.environ.get("PYTEST_CURRENT_TEST"):
+        if start_push and not os.environ.get("PYTEST_CURRENT_TEST"):
             self.start_websocket_push()
 
     def get_system_summary(self) -> dict[str, Any]:
         """Returns high-level system metrics."""
         return {
             "status": "Operational",
-            "version": "0.1.0",
+            "version": __version__,
             "environment": os.getenv("CODOMYRMEX_ENV", "Development"),
             "module_count": self._get_module_count(),
             "agent_count": self._get_agent_count(),
@@ -193,62 +221,70 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
         return "Agent"
 
     def get_mcp_tools(self) -> dict[str, Any]:
-        """Return MCP tools, resources, and prompts from the PAI bridge."""
+        """Return the PAI manifest catalogue or a sanitized discovery error."""
+        global _mcp_catalogue_flight
+
+        with _MCP_CATALOGUE_LOCK:
+            flight = _mcp_catalogue_flight
+            leader = flight is None
+            if flight is None:
+                flight = _mcp_catalogue_flight = _MCPCatalogueFlight()
+            else:
+                flight.has_waiters = True
+
+        if not leader:
+            return deepcopy(flight.result.result())
+
         try:
+            catalogue = self._discover_mcp_catalogue()
+        except BaseException as exc:
+            flight.result.set_exception(exc)
+            raise
+        finally:
+            with _MCP_CATALOGUE_LOCK:
+                _mcp_catalogue_flight = None
+
+        flight.result.set_result(catalogue)
+        return deepcopy(catalogue) if flight.has_waiters else catalogue
+
+    @staticmethod
+    def _discover_mcp_catalogue() -> dict[str, Any]:
+        try:
+            from codomyrmex.agents.pai.mcp.trust_metadata import is_destructive_tool
             from codomyrmex.agents.pai.mcp_bridge import get_skill_manifest
 
             manifest = get_skill_manifest()
-
-            # Classify tools as safe vs destructive using trust gateway patterns
-            destructive_patterns = {
-                "write",
-                "delete",
-                "remove",
-                "execute",
-                "run",
-                "drop",
-                "create",
-                "update",
-                "modify",
-                "set",
-                "reset",
-                "clear",
-                "purge",
-                "destroy",
-                "kill",
-                "terminate",
-                "send",
-                "push",
-                "mutate",
-                "shutdown",
-                "stop",
-            }
-
-            tools = []
-            for tool in manifest.get("tools", []):
-                name = tool.get("name", "")
-                parts = name.lower().split(".")
-                last_part = parts[-1] if parts else ""
-                is_destructive = any(
-                    last_part.startswith(p) for p in destructive_patterns
-                )
-                tools.append(
-                    {
-                        "name": name,
-                        "description": tool.get("description", ""),
-                        "category": tool.get("category", "general"),
-                        "is_destructive": is_destructive,
-                    }
-                )
+            manifest_tools = manifest["tools"]
+            resources = manifest["resources"]
+            prompts = manifest["prompts"]
+            for entries, fields in (
+                (manifest_tools, ("name", "description", "category")),
+                (resources, ("uri", "name", "description")),
+                (prompts, ("name", "description")),
+            ):
+                if not isinstance(entries, list) or any(
+                    not isinstance(entry, dict)
+                    or any(not isinstance(entry.get(field), str) for field in fields)
+                    for entry in entries
+                ):
+                    raise ValueError("Invalid MCP catalogue manifest")
 
             return {
-                "tools": tools,
-                "resources": manifest.get("resources", []),
-                "prompts": manifest.get("prompts", []),
+                "tools": [
+                    {
+                        "name": tool["name"],
+                        "description": tool["description"],
+                        "category": tool["category"],
+                        "is_destructive": is_destructive_tool(tool["name"]),
+                    }
+                    for tool in manifest_tools
+                ],
+                "resources": resources,
+                "prompts": prompts,
             }
-        except Exception as exc:
-            logger.warning("Failed to load MCP tools: %s", exc)
-            return {"tools": [], "resources": [], "prompts": [], "error": str(exc)}
+        except Exception:
+            logger.warning("MCP catalogue discovery failed")
+            return unavailable_mcp_catalogue()
 
     def get_available_scripts(self) -> list[dict[str, Any]]:
         """
@@ -431,7 +467,8 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
         if not file_path.exists():
             raise FileNotFoundError(f"File {filename} not found")
 
-        return file_path.read_text(encoding="utf-8")
+        with self._config_lock:
+            return file_path.read_text(encoding="utf-8")
 
     def save_config_content(self, filename: str, content: str) -> None:
         """Saves content to a config file."""
@@ -453,7 +490,8 @@ class DataProvider(HealthProviderMixin, PAIProviderMixin):
             )
 
         logger.info("Saving config file: %s", filename)
-        file_path.write_text(content, encoding="utf-8")
+        with self._config_lock:
+            file_path.write_text(content, encoding="utf-8")
 
     def get_doc_tree(self) -> dict[str, Any]:
         """Builds a tree of documentation files."""
