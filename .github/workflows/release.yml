@@ -83,7 +83,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -153,7 +153,7 @@ jobs:
           persist-credentials: false
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -300,7 +300,7 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15" ]
     steps:
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
