@@ -11,6 +11,7 @@ Usage:
 
 import argparse
 import asyncio
+import json
 import sys
 from pathlib import Path
 
@@ -70,6 +71,20 @@ async def process_document(client, model, file_path, schema, semaphore):
             return file_path.name, f'{{"error": "{e!s}"}}'
 
 
+def _parse_response(content: str):
+    """Parse a JSON object response, falling back to the raw string.
+
+    Model output is attacker-influenced (document text is part of the prompt),
+    so it must be parsed with ``json.loads`` rather than ``eval``.
+    """
+    if content.lstrip().startswith("{"):
+        try:
+            return json.loads(content)
+        except json.JSONDecodeError:
+            return content
+    return content
+
+
 async def async_main(args):
     """Main async execution."""
     client = genai.Client()
@@ -96,12 +111,7 @@ async def async_main(args):
 
     # Save results
     output_path = Path(args.output)
-    output_dict = {
-        fname: (eval(content) if content.strip().startswith("{") else content)
-        for fname, content in results
-    }
-
-    import json
+    output_dict = {fname: _parse_response(content) for fname, content in results}
 
     with open(output_path, "w") as f:
         json.dump(output_dict, f, indent=2)

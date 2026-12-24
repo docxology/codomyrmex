@@ -132,6 +132,28 @@ class TestLocalLockReentrant:
         lock.release()
         assert lock.is_held is False
 
+    def test_nested_release_frees_lock_for_other_thread(self, tmp_path):
+        """Nested acquire/release must not leak the re-entrant RLock count."""
+        lock = LocalLock("reentry-cross-thread", lock_dir=str(tmp_path))
+        assert lock.acquire(timeout=1) is True
+        assert lock.acquire(timeout=1) is True
+        lock.release()
+        lock.release()
+        assert lock.is_held is False
+
+        results = {}
+
+        def try_acquire():
+            results["acquired"] = lock.acquire(timeout=1)
+            if results["acquired"]:
+                lock.release()
+
+        t = threading.Thread(target=try_acquire)
+        t.start()
+        t.join()
+
+        assert results["acquired"] is True
+
 
 @pytest.mark.unit
 class TestLocalLockContention:

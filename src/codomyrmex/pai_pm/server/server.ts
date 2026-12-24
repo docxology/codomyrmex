@@ -13,7 +13,7 @@
  * @version 2.0.0 (modular decomposition)
  */
 
-import { PORT } from "./config.ts";
+import { HOST, PORT } from "./config.ts";
 import { json, error, clients } from "./helpers.ts";
 import { loadDashboardData } from "./PMDashboard.ts";
 
@@ -96,6 +96,7 @@ async function handleAPI(req: Request): Promise<Response> {
 // ============================================================================
 
 const server = Bun.serve({
+    hostname: HOST,
     port: PORT,
     async fetch(req) {
         // WebSocket upgrade
@@ -118,6 +119,6 @@ const server = Bun.serve({
     },
 });
 
-console.log(`\n🚀 PAI PM Server (modular) on http://localhost:${PORT}\n`);
+console.log(`\n🚀 PAI PM Server (modular) on http://${HOST}:${PORT}\n`);
 console.log(`   Routes: missions, projects, tasks, github, dispatch, interview, awareness, calendar, email`);
-console.log(`   WebSocket: ws://localhost:${PORT}\n`);
+console.log(`   WebSocket: ws://${HOST}:${PORT}\n`);

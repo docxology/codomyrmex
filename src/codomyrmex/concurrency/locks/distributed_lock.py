@@ -206,24 +206,25 @@ class LocalLock(BaseLock):
                 return
 
             self._nesting_level -= 1
-            if self._nesting_level > 0:
-                return
+            if self._nesting_level == 0:
+                if self._lock_file is not None:
+                    try:
+                        _unlock_file_descriptor(self._lock_file)
+                        os.close(self._lock_file)
+                    except Exception as e:
+                        logger.debug(
+                            "Error releasing lock file %s: %s", self.lock_path, e
+                        )
+                    finally:
+                        self._lock_file = None
+                        self.is_held = False
 
-            if self._lock_file is not None:
                 try:
-                    _unlock_file_descriptor(self._lock_file)
-                    os.close(self._lock_file)
-                except Exception as e:
-                    logger.debug("Error releasing lock file %s: %s", self.lock_path, e)
-                finally:
-                    self._lock_file = None
-                    self.is_held = False
+                    if os.path.exists(self.lock_path):
+                        os.remove(self.lock_path)
+                except OSError as e:
+                    logger.debug("Failed to remove lock file %s: %s", self.lock_path, e)
 
-            try:
-                if os.path.exists(self.lock_path):
-                    os.remove(self.lock_path)
-            except OSError as e:
-                logger.debug("Failed to remove lock file %s: %s", self.lock_path, e)
-
-        # Release the thread lock after releasing the file lock
+        # Consume exactly the RLock acquisition made by the matching acquire()
+        # call so nested acquire/release cycles do not leak the re-entrant count.
         self._thread_lock.release()
