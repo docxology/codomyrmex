@@ -40,6 +40,6 @@ pai_pm_stop()  [optional — server persists across sessions]
 ## Integration Notes
 
 - Auto-discovered by PAI MCP bridge via `@mcp_tool` in `mcp_tools.py` — no manual registration needed.
-- Server runs on `http://127.0.0.1:8889` by default — configurable via `PAI_PM_PORT`.
+- Server binds `http://127.0.0.1:8889` by default — configurable via `PAI_PM_PORT` and `PAI_PM_HOST`.
 - TypeScript source lives in `server/` subdirectory — Python wrapper delegates all HTTP calls via `PaiPmClient`.
 - `HAS_BUN` flag gates all server operations: `from codomyrmex.pai_pm import HAS_BUN`.

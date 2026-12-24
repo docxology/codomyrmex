@@ -115,6 +115,7 @@ All configuration via environment variables (see `.env.example`):
 | Variable | Default | Used By |
 | --- | --- | --- |
 | `PAI_PM_PORT` | `8889` | `server.ts`, `config.ts` |
+| `PAI_PM_HOST` | `127.0.0.1` | `server.ts`, `config.ts` |
 | `PAI_DIR` | `~/.claude` | `config.ts`, all CLI tools |
 | `PAI_STATE_DIR` | `$PAI_DIR/MEMORY/STATE` | `config.ts` |
 | `GOOGLE_CLIENT_ID/SECRET` | — | `services/oauth.ts` |

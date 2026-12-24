@@ -13,6 +13,9 @@ export const PORT = parseInt(
     process.env.PAI_PM_PORT || "8889"
 );
 
+/** Bind address — loopback by default, override with PAI_PM_HOST. */
+export const HOST = process.env.PAI_PM_HOST || "127.0.0.1";
+
 // ============================================================================
 // Core Paths
 // ============================================================================
