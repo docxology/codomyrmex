@@ -46,6 +46,17 @@ SCOPED_IGNORES: tuple[ScopedIgnore, ...] = (
             "RustSec record marks versions below 43.0.0 unaffected"
         ),
     ),
+    ScopedIgnore(
+        advisory="GHSA-rr9w-vmjp-9cg9",
+        package="pillow",
+        version="13.0.0",
+        justification=(
+            "no patched release exists; 13.0.0 is the latest PyPI release and "
+            "the advisory marks every version through 13.0.0 affected "
+            "(ImageMath integer divide/modulo crash on crafted mode-I TIFF "
+            "pixels). Re-review when Pillow ships a fixed version."
+        ),
+    ),
 )
 
 
