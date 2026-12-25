@@ -138,7 +138,7 @@ client = MagicMock()
 
 ### Coverage Gate
 
-The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`.
+The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. The `Coverage gate (60%)` job is a required status check on the default branch. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`.
 
 ### Test Skip Policy
 
@@ -211,7 +211,7 @@ All RASP files use this header format:
 1. **Branch naming**: `feature/<description>`, `fix/<description>`, `docs/<description>`, `refactor/<description>`
 2. **Commit messages**: Imperative mood, reference Sprint if applicable. Example: `feat(agents): add QwenClient provider integration`
 3. **PR size**: Keep PRs focused. Prefer smaller, targeted changes over large omnibus PRs.
-4. **CI must pass**: All checks (lint, type, test, coverage) must be green before merging.
+4. **CI must pass**: All checks (lint, type, test, coverage) must be green before merging. The `protect-default-branch` ruleset requires the `CI Status` and `Coverage gate (60%)` status checks, so a PR cannot merge while `ci.yml` is failing.
 5. **RASP docs**: Any new module or significant feature requires updated RASP documentation.
 6. **No force-push to main**: Use feature branches and PRs.
 
