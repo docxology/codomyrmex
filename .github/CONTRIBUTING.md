@@ -154,7 +154,7 @@ def test_openai_integration(): ...
 ### Test Markers
 
 | Marker | Usage |
-|--------|-------|
+| --- | --- |
 | `@pytest.mark.unit` | Pure unit tests |
 | `@pytest.mark.integration` | Integration tests |
 | `@pytest.mark.slow` | Long-running (> 5s) |
@@ -169,7 +169,7 @@ def test_openai_integration(): ...
 Every module must have four documentation files (**RASP** = README + AGENTS + SPEC + PAI):
 
 | File | Purpose |
-|------|---------|
+| --- | --- |
 | `README.md` | Human-readable overview, quick start, examples |
 | `AGENTS.md` | AI agent guidance, PAI Agent Role Access Matrix |
 | `SPEC.md` | Functional specification, data contracts, design constraints |
@@ -178,9 +178,11 @@ Every module must have four documentation files (**RASP** = README + AGENTS + SP
 ### Adding a New Module
 
 1. Use the module scaffold tool:
+
    ```bash
    uv run codomyrmex modules create <module-name>
    ```
+
    or use the `ModuleBuilder` PAI skill.
 
 2. Implement the RASP docs alongside the code.
@@ -188,6 +190,7 @@ Every module must have four documentation files (**RASP** = README + AGENTS + SP
 3. If your module exposes tools to PAI agents, add `mcp_tools.py` with `@mcp_tool` decorators — these are auto-discovered.
 
 4. Run RASP compliance check:
+
    ```bash
    uv run python -c "from codomyrmex.documentation import audit_rasp_compliance; print(audit_rasp_compliance('<module-name>'))"
    ```
@@ -218,6 +221,7 @@ All RASP files use this header format:
 ### PR Template
 
 Include in your PR description:
+
 - **What**: Short description of the change
 - **Why**: Motivation / problem solved
 - **Testing**: How you verified it works
