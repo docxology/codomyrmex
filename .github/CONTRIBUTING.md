@@ -138,7 +138,7 @@ client = MagicMock()
 
 ### Coverage Gate
 
-The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`.
+The current coverage gate is **60.0%** (`[tool.coverage.report] fail_under` in `pyproject.toml`). CI (`ci.yml`) and `make test` / `make test-unit` / `make test-coverage` run pytest with `--cov=src/codomyrmex` and `--cov-fail-under=60`. The `Coverage gate (60%)` job is a required status check on the default branch. Plain `uv run pytest` does not collect coverage. Tag releases (`release.yml`) use `--cov-fail-under=60` on the unit test tree. The experimental `meme` package is omitted from aggregate coverage via `[tool.coverage.run] omit` in `pyproject.toml`. New modules must not drop coverage below the documented threshold when measured with `--cov`.
 
 ### Test Skip Policy
 
@@ -154,7 +154,7 @@ def test_openai_integration(): ...
 ### Test Markers
 
 | Marker | Usage |
-|--------|-------|
+| --- | --- |
 | `@pytest.mark.unit` | Pure unit tests |
 | `@pytest.mark.integration` | Integration tests |
 | `@pytest.mark.slow` | Long-running (> 5s) |
@@ -169,7 +169,7 @@ def test_openai_integration(): ...
 Every module must have four documentation files (**RASP** = README + AGENTS + SPEC + PAI):
 
 | File | Purpose |
-|------|---------|
+| --- | --- |
 | `README.md` | Human-readable overview, quick start, examples |
 | `AGENTS.md` | AI agent guidance, PAI Agent Role Access Matrix |
 | `SPEC.md` | Functional specification, data contracts, design constraints |
@@ -178,9 +178,11 @@ Every module must have four documentation files (**RASP** = README + AGENTS + SP
 ### Adding a New Module
 
 1. Use the module scaffold tool:
+
    ```bash
    uv run codomyrmex modules create <module-name>
    ```
+
    or use the `ModuleBuilder` PAI skill.
 
 2. Implement the RASP docs alongside the code.
@@ -188,6 +190,7 @@ Every module must have four documentation files (**RASP** = README + AGENTS + SP
 3. If your module exposes tools to PAI agents, add `mcp_tools.py` with `@mcp_tool` decorators — these are auto-discovered.
 
 4. Run RASP compliance check:
+
    ```bash
    uv run python -c "from codomyrmex.documentation import audit_rasp_compliance; print(audit_rasp_compliance('<module-name>'))"
    ```
@@ -211,13 +214,14 @@ All RASP files use this header format:
 1. **Branch naming**: `feature/<description>`, `fix/<description>`, `docs/<description>`, `refactor/<description>`
 2. **Commit messages**: Imperative mood, reference Sprint if applicable. Example: `feat(agents): add QwenClient provider integration`
 3. **PR size**: Keep PRs focused. Prefer smaller, targeted changes over large omnibus PRs.
-4. **CI must pass**: All checks (lint, type, test, coverage) must be green before merging.
+4. **CI must pass**: All checks (lint, type, test, coverage) must be green before merging. The `protect-default-branch` ruleset requires the `CI Status` and `Coverage gate (60%)` status checks, so a PR cannot merge while `ci.yml` is failing.
 5. **RASP docs**: Any new module or significant feature requires updated RASP documentation.
 6. **No force-push to main**: Use feature branches and PRs.
 
 ### PR Template
 
 Include in your PR description:
+
 - **What**: Short description of the change
 - **Why**: Motivation / problem solved
 - **Testing**: How you verified it works

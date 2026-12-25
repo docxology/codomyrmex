@@ -13,6 +13,7 @@ import { listTasks } from "../ListTasks.ts";
 import { loadDashboardData } from "../PMDashboard.ts";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { buildDispatchCommand } from "./dispatch-command.ts";
 
 const yaml = await import("js-yaml");
 const TIMEOUT_MS = LLM_TIMEOUT * 2; // dispatch gets 2× the LLM timeout
@@ -50,30 +51,26 @@ export async function handleDispatchRoutes(
         // Execute in background
         (async () => {
             try {
-                let cmd: string[] = [];
                 let modelName = "";
 
                 if (backend === "ollama") {
-                    const ollamaPath = Bun.which("ollama") ?? "ollama";
-                    const model = String(body.model || LLM_MODEL);
-                    cmd = [ollamaPath, "run", model, prompt];
-                    modelName = model;
+                    modelName = String(body.model || LLM_MODEL);
                 } else if (backend === "claude") {
-                    const claudePath = Bun.which("claude") ?? "claude";
-                    cmd = [claudePath, "-p", "--output-format", "stream-json", prompt];
                     modelName = "Claude (Sonnet)";
                 } else if (backend === "gemini") {
-                    const geminiPath = Bun.which("gemini") ?? "gemini";
-                    cmd = [geminiPath, "-m", "gemini-2.5-flash", "--output-format", "text", prompt];
                     modelName = "Gemini 2.5 Flash";
-                } else {
-                    throw new Error(`Unknown backend: ${backend}`);
                 }
+
+                const { cmd, stdin } = buildDispatchCommand(backend, prompt, {
+                    model: backend === "ollama" ? modelName : undefined,
+                });
 
                 job.output = `⏳ Starting ${backend} (model: ${modelName})...\n`;
                 broadcast("dispatch", "progress", { id: jobId, output: job.output });
 
-                const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe", env: buildSafeEnv() });
+                const proc = Bun.spawn(cmd, { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: buildSafeEnv() });
+                proc.stdin.write(stdin);
+                proc.stdin.end();
                 const reader = proc.stdout.getReader();
                 const decoder = new TextDecoder();
                 let tokenCount = 0;

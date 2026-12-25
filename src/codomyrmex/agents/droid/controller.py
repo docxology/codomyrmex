@@ -6,6 +6,7 @@ metrics tracking, and task execution capabilities.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import time
@@ -16,7 +17,21 @@ from threading import RLock
 from typing import TYPE_CHECKING, Any
 
 from codomyrmex.logging_monitoring import get_logger
-from codomyrmex.performance import monitor_performance, performance_context
+
+try:
+    from codomyrmex.performance import monitor_performance, performance_context
+except ImportError:
+
+    def monitor_performance(_name: str):
+        def decorator(func):
+            return func
+
+        return decorator
+
+    @contextlib.contextmanager
+    def performance_context(_name: str):
+        yield
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
