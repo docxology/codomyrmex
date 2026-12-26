@@ -58,7 +58,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agentic_memory.stigmergy.policy` — Map trace strength into discrete importance boosts for consolidation.
 - `codomyrmex.agentic_memory.stigmergy.sqlite_ledger` — Persistent stigmergic traces in SQLite.
 - `codomyrmex.agentic_memory.stores` — Memory stores — in-memory dict and JSON file-backed persistence.
-- `codomyrmex.agentic_memory.tests.rules.__init__` — 
+- `codomyrmex.agentic_memory.tests.rules.__init__` —
 - `codomyrmex.agentic_memory.tests.rules.test_rules` — Tests for the agentic_memory.rules submodule.
 - `codomyrmex.agentic_memory.user_profile` — User profile with preferences, save/load, and context generation.
 - `codomyrmex.agents.__init__` — Agents Module for Codomyrmex.
@@ -75,8 +75,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.agentic_seek.code_execution` — Multi-language code execution integration for agenticSeek.
 - `codomyrmex.agents.agentic_seek.task_planner` — Task decomposition and planning for agenticSeek.
 - `codomyrmex.agents.ai_code_editing.__init__` — AI Code Editing Module for Codomyrmex.
-- `codomyrmex.agents.ai_code_editing._execution` — 
-- `codomyrmex.agents.ai_code_editing._planning` — 
+- `codomyrmex.agents.ai_code_editing._execution` —
+- `codomyrmex.agents.ai_code_editing._planning` —
 - `codomyrmex.agents.ai_code_editing.ai_code_helpers.__init__` — AI Code Editing Helpers.
 - `codomyrmex.agents.ai_code_editing.ai_code_helpers.analysis` — AI Code Analysis Helpers.
 - `codomyrmex.agents.ai_code_editing.ai_code_helpers.config` — AI Code Editing Configuration & Setup.
@@ -87,8 +87,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.ai_code_editing.claude_task_master` — Claude Task Master Integration Module.
 - `codomyrmex.agents.ai_code_editing.code_editor` — Code Editor Agent Implementation.
 - `codomyrmex.agents.ai_code_editing.droid_manager` — Enhanced Droid Manager for Codomyrmex TODO System.
-- `codomyrmex.agents.ai_code_editing.openai_codex` — 
-- `codomyrmex.agents.ai_code_editing.prompt_composition` — 
+- `codomyrmex.agents.ai_code_editing.openai_codex` —
+- `codomyrmex.agents.ai_code_editing.prompt_composition` —
 - `codomyrmex.agents.autonomous` — Autonomous Agent Implementation.
 - `codomyrmex.agents.benchmarks` — Agent performance benchmarking harness.
 - `codomyrmex.agents.claude.__init__` — Claude API integration for Codomyrmex agents.
@@ -106,7 +106,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.cli.handlers` — CLI Handlers for Agents Module.
 - `codomyrmex.agents.codex.__init__` — OpenAI Codex integration for Codomyrmex agents.
 - `codomyrmex.agents.codex.access` — Read-only Codex access probes for Codomyrmex agentic surfaces.
-- `codomyrmex.agents.codex.codex_client` — 
+- `codomyrmex.agents.codex.codex_client` —
 - `codomyrmex.agents.codex.codex_integration` — Codex integration adapters for Codomyrmex modules.
 - `codomyrmex.agents.codex.mcp_tools` — MCP tool definitions for the codex coding agent module.
 - `codomyrmex.agents.context.__init__` — Agents context subpackage.
@@ -137,7 +137,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.droid.generators.physical_generators.doc_generators` — Documentation and test generator functions for physical management module.
 - `codomyrmex.agents.droid.generators.physical_generators.tasks` — Task generator functions for physical management.
 - `codomyrmex.agents.droid.generators.spatial` — Spatial/3D code generators for droid tasks.
-- `codomyrmex.agents.droid.run_todo_droid` — 
+- `codomyrmex.agents.droid.run_todo_droid` —
 - `codomyrmex.agents.droid.tasks` — Built-in droid task handlers used by the TODO runner.
 - `codomyrmex.agents.droid.todo` — Droid TODO management module.
 - `codomyrmex.agents.editing_loop` — Autonomous Code Editing Loop — Ollama → Antigravity → Claude review.
@@ -146,26 +146,26 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.evaluation.models` — Evaluation data models: MetricType, EvalResult, TestCase, BenchmarkResult.
 - `codomyrmex.agents.evaluation.scorers` — Scorer implementations: ExactMatch, Contains, Length, Composite.
 - `codomyrmex.agents.every_code.__init__` — Every Code CLI integration for Codomyrmex agents.
-- `codomyrmex.agents.every_code.every_code_client` — 
-- `codomyrmex.agents.every_code.every_code_integration` — 
+- `codomyrmex.agents.every_code.every_code_client` —
+- `codomyrmex.agents.every_code.every_code_integration` —
 - `codomyrmex.agents.every_code.mcp_tools` — MCP tool definitions for the every_code coding agent module.
 - `codomyrmex.agents.gemini.__init__` — Gemini Agent Integration.
 - `codomyrmex.agents.gemini._cache` — Mixin for Gemini cached content operations.
 - `codomyrmex.agents.gemini._files` — Mixin for Gemini file management operations.
 - `codomyrmex.agents.gemini._media` — Mixin for Gemini media generation operations (images and video).
 - `codomyrmex.agents.gemini._tuning_batch` — Mixin for Gemini model tuning and batch operations.
-- `codomyrmex.agents.gemini.gemini_cli` — 
+- `codomyrmex.agents.gemini.gemini_cli` —
 - `codomyrmex.agents.gemini.gemini_client` — Gemini API client via google-genai SDK.
-- `codomyrmex.agents.gemini.gemini_integration` — 
+- `codomyrmex.agents.gemini.gemini_integration` —
 - `codomyrmex.agents.gemini.mcp_tools` — MCP tool definitions for the gemini coding agent module.
 - `codomyrmex.agents.generic.__init__` — Generic agent utilities and base classes.
-- `codomyrmex.agents.generic.agent_orchestrator` — 
+- `codomyrmex.agents.generic.agent_orchestrator` —
 - `codomyrmex.agents.generic.api_agent_base` — Base class for API-based agents with common API patterns.
-- `codomyrmex.agents.generic.cli_agent_base` — 
+- `codomyrmex.agents.generic.cli_agent_base` —
 - `codomyrmex.agents.generic.message_bus` — Inter-agent communication system.
-- `codomyrmex.agents.generic.task_planner` — 
+- `codomyrmex.agents.generic.task_planner` —
 - `codomyrmex.agents.git_agent.__init__` — Git operations agent.
-- `codomyrmex.agents.git_agent.agent` — 
+- `codomyrmex.agents.git_agent.agent` —
 - `codomyrmex.agents.google_workspace.__init__` — Codomyrmex agents/google_workspace module -- subprocess wrapper for gws CLI.
 - `codomyrmex.agents.google_workspace.config` — Configuration for the Google Workspace CLI module.
 - `codomyrmex.agents.google_workspace.core` — Core runner for the gws (Google Workspace CLI) subprocess wrapper.
@@ -219,7 +219,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.hermes.scripts.run_batch` — Hermes batch execution script.
 - `codomyrmex.agents.hermes.scripts.run_chat` — Single-turn Hermes chat execution.
 - `codomyrmex.agents.hermes.scripts.run_evolution_bridge` — Evolution submodule integration bridge.
-- `codomyrmex.agents.hermes.scripts.run_health` — 
+- `codomyrmex.agents.hermes.scripts.run_health` —
 - `codomyrmex.agents.hermes.scripts.run_mcp_tools` — MCP tools direct exercise script.
 - `codomyrmex.agents.hermes.scripts.run_pipeline` — Full Hermes orchestration pipeline.
 - `codomyrmex.agents.hermes.scripts.run_prune` — Hermes session pruning script.
@@ -234,9 +234,9 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.hermes.templates.__init__` — Prompt template library for the Hermes agent.
 - `codomyrmex.agents.hermes.templates.models` — Prompt template data model.
 - `codomyrmex.agents.history.__init__` — Agent History — conversation and context persistence for agent sessions.
-- `codomyrmex.agents.history.manager` — 
-- `codomyrmex.agents.history.models` — 
-- `codomyrmex.agents.history.stores` — 
+- `codomyrmex.agents.history.manager` —
+- `codomyrmex.agents.history.models` —
+- `codomyrmex.agents.history.stores` —
 - `codomyrmex.agents.infrastructure.__init__` — Infrastructure agent for cloud operations.
 - `codomyrmex.agents.infrastructure.agent` — Infrastructure Agent for cloud operations.
 - `codomyrmex.agents.infrastructure.tool_factory` — Cloud Tool Factory.
@@ -245,8 +245,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.jules.jules_integration` — Jules integration adapters for Codomyrmex modules.
 - `codomyrmex.agents.jules.mcp_tools` — MCP tool definitions for the Jules coding agent module.
 - `codomyrmex.agents.learning.__init__` — Agent Learning Module for Codomyrmex.
-- `codomyrmex.agents.learning.skills` — 
-- `codomyrmex.agents.learning.visualization` — 
+- `codomyrmex.agents.learning.skills` —
+- `codomyrmex.agents.learning.visualization` —
 - `codomyrmex.agents.llm_client` — Unified LLM Client for Real Agent Integration.
 - `codomyrmex.agents.mcp_tools` — MCP tools for the agents module.
 - `codomyrmex.agents.memory.__init__` — Module for agents/memory.
@@ -263,8 +263,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.mission_control.mission_control_client` — Python client for the Mission Control agent orchestration dashboard.
 - `codomyrmex.agents.mistral_vibe.__init__` — Mistral Vibe CLI integration for Codomyrmex agents.
 - `codomyrmex.agents.mistral_vibe.mcp_tools` — MCP tool definitions for the mistral_vibe coding agent module.
-- `codomyrmex.agents.mistral_vibe.mistral_vibe_client` — 
-- `codomyrmex.agents.mistral_vibe.mistral_vibe_integration` — 
+- `codomyrmex.agents.mistral_vibe.mistral_vibe_client` —
+- `codomyrmex.agents.mistral_vibe.mistral_vibe_integration` —
 - `codomyrmex.agents.navigation.__init__` — Read-only navigation and operability catalog for agent consumers.
 - `codomyrmex.agents.navigation.catalog` — Read-only capability catalog for agentic navigation.
 - `codomyrmex.agents.navigation.mcp_tools` — MCP navigation tools for agent and capability operability.
@@ -273,12 +273,12 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.o1.o1_client` — OpenAI o1/o3 reasoning model client for Codomyrmex agents.
 - `codomyrmex.agents.openclaw.__init__` — OpenClaw CLI integration for Codomyrmex agents.
 - `codomyrmex.agents.openclaw.mcp_tools` — MCP tool definitions for the openclaw coding agent module.
-- `codomyrmex.agents.openclaw.openclaw_client` — 
-- `codomyrmex.agents.openclaw.openclaw_integration` — 
+- `codomyrmex.agents.openclaw.openclaw_client` —
+- `codomyrmex.agents.openclaw.openclaw_integration` —
 - `codomyrmex.agents.opencode.__init__` — OpenCode CLI integration for Codomyrmex agents.
 - `codomyrmex.agents.opencode.mcp_tools` — MCP tool definitions for the opencode coding agent module.
-- `codomyrmex.agents.opencode.opencode_client` — 
-- `codomyrmex.agents.opencode.opencode_integration` — 
+- `codomyrmex.agents.opencode.opencode_client` —
+- `codomyrmex.agents.opencode.opencode_integration` —
 - `codomyrmex.agents.openfang.__init__` — openfang — Agent Operating System integration for codomyrmex.
 - `codomyrmex.agents.openfang.config` — openfang configuration dataclass — all values from environment variables.
 - `codomyrmex.agents.openfang.core` — OpenFangRunner — subprocess wrapper for the openfang binary.
@@ -338,8 +338,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.agents.specialized.improvement_report` — Improvement report and proposed change models.
 - `codomyrmex.agents.specialized.review_loop` — Generate → scaffold → static review cycle for coding specs.
 - `codomyrmex.agents.theory.__init__` — Theoretical foundations for agentic systems.
-- `codomyrmex.agents.theory.agent_architectures` — 
-- `codomyrmex.agents.theory.reasoning_models` — 
+- `codomyrmex.agents.theory.agent_architectures` —
+- `codomyrmex.agents.theory.reasoning_models` —
 - `codomyrmex.agents.transport.__init__` — Agent serialization and transport.
 - `codomyrmex.agents.transport.checkpoint` — Durable agent state checkpointing.
 - `codomyrmex.agents.transport.deserializer` — Agent state deserialization with integrity verification.
@@ -365,7 +365,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.api.circuit_breaker.models` — Circuit breaker data models: CircuitState, CircuitStats, CircuitBreakerConfig.
 - `codomyrmex.api.circuit_breaker.retry` — RetryPolicy: configurable exponential backoff with jitter.
 - `codomyrmex.api.documentation.__init__` — API Documentation Module for Codomyrmex.
-- `codomyrmex.api.documentation.doc_generator` — 
+- `codomyrmex.api.documentation.doc_generator` —
 - `codomyrmex.api.free_apis.__init__` — free_apis — Structured index and client for free public APIs.
 - `codomyrmex.api.free_apis.client` — HTTP client for calling discovered free APIs.
 - `codomyrmex.api.free_apis.mcp_tools` — MCP tools for the free_apis submodule.
@@ -391,15 +391,15 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.api.rate_limiting.strategies` — Rate Limiting Strategies
 - `codomyrmex.api.standardization.__init__` — API Standardization Module for Codomyrmex
 - `codomyrmex.api.standardization.api_versioning` — API Versioning Implementation for Codomyrmex
-- `codomyrmex.api.standardization.graphql_api` — 
-- `codomyrmex.api.standardization.rest_api` — 
+- `codomyrmex.api.standardization.graphql_api` —
+- `codomyrmex.api.standardization.rest_api` —
 - `codomyrmex.api.webhooks.__init__` — API Webhooks — event dispatching with signatures, retry, and transport.
-- `codomyrmex.api.webhooks.dispatcher` — 
-- `codomyrmex.api.webhooks.factory` — 
-- `codomyrmex.api.webhooks.models` — 
-- `codomyrmex.api.webhooks.registry` — 
-- `codomyrmex.api.webhooks.signature` — 
-- `codomyrmex.api.webhooks.transport` — 
+- `codomyrmex.api.webhooks.dispatcher` —
+- `codomyrmex.api.webhooks.factory` —
+- `codomyrmex.api.webhooks.models` —
+- `codomyrmex.api.webhooks.registry` —
+- `codomyrmex.api.webhooks.signature` —
+- `codomyrmex.api.webhooks.transport` —
 - `codomyrmex.audio.__init__` — Audio processing module for Codomyrmex.
 - `codomyrmex.audio.exceptions` — Audio module exception classes.
 - `codomyrmex.audio.mcp_tools` — MCP tools for the audio module.
@@ -453,7 +453,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.bio_simulation.genomics.population` — Population representation for genomics in bio simulation.
 - `codomyrmex.bio_simulation.mcp_tools` — MCP tool definitions for the bio_simulation module.
 - `codomyrmex.bio_simulation.reactor` — Metabolic Bioreactor Simulation.
-- `codomyrmex.bio_simulation.visualization` — 
+- `codomyrmex.bio_simulation.visualization` —
 - `codomyrmex.cache.__init__` — Cache module for Codomyrmex.
 - `codomyrmex.cache.async_ops.__init__` — Async Ops Submodule
 - `codomyrmex.cache.backends.__init__` — Cache backend implementations.
@@ -489,36 +489,36 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.cerebrum.anti_patterns` — AST-based anti-pattern detection for Python source code.
 - `codomyrmex.cerebrum.code_reviewer` — Automated code review agent.
 - `codomyrmex.cerebrum.core.__init__` — Core Cerebrum reasoning logic and engine.
-- `codomyrmex.cerebrum.core.cases` — 
-- `codomyrmex.cerebrum.core.chain` — 
-- `codomyrmex.cerebrum.core.config` — 
-- `codomyrmex.cerebrum.core.core` — 
-- `codomyrmex.cerebrum.core.decision` — 
-- `codomyrmex.cerebrum.core.memory` — 
-- `codomyrmex.cerebrum.core.models` — 
-- `codomyrmex.cerebrum.core.transformations` — 
+- `codomyrmex.cerebrum.core.cases` —
+- `codomyrmex.cerebrum.core.chain` —
+- `codomyrmex.cerebrum.core.config` —
+- `codomyrmex.cerebrum.core.core` —
+- `codomyrmex.cerebrum.core.decision` —
+- `codomyrmex.cerebrum.core.memory` —
+- `codomyrmex.cerebrum.core.models` —
+- `codomyrmex.cerebrum.core.transformations` —
 - `codomyrmex.cerebrum.core.utils` — Utility functions for CEREBRUM module.
 - `codomyrmex.cerebrum.distillation` — Knowledge distillation from reasoning traces to cases.
 - `codomyrmex.cerebrum.drift_tracker` — Concept drift tracker for code and documentation.
 - `codomyrmex.cerebrum.fpf.__init__` — First Principles Framework integration for Cerebrum.
-- `codomyrmex.cerebrum.fpf._analysis` — 
+- `codomyrmex.cerebrum.fpf._analysis` —
 - `codomyrmex.cerebrum.fpf._reports` — Mixin for FPF orchestrator report generation and result export.
-- `codomyrmex.cerebrum.fpf._visualization` — 
+- `codomyrmex.cerebrum.fpf._visualization` —
 - `codomyrmex.cerebrum.fpf._visualizations` — Mixin for FPF orchestrator visualization generation.
 - `codomyrmex.cerebrum.fpf.combinatorics` — Comprehensive combinatorics analysis using CEREBRUM on FPF.
-- `codomyrmex.cerebrum.fpf.orchestration` — 
+- `codomyrmex.cerebrum.fpf.orchestration` —
 - `codomyrmex.cerebrum.inference.__init__` — Inference mechanisms for Cerebrum.
-- `codomyrmex.cerebrum.inference.active_inference` — 
-- `codomyrmex.cerebrum.inference.bayesian` — 
+- `codomyrmex.cerebrum.inference.active_inference` —
+- `codomyrmex.cerebrum.inference.bayesian` —
 - `codomyrmex.cerebrum.inference.free_energy_loop` — Free-energy minimization closed-loop runner.
 - `codomyrmex.cerebrum.inference.hierarchical_planner` — Hierarchical free-energy planner.
-- `codomyrmex.cerebrum.mcp_tools` — 
+- `codomyrmex.cerebrum.mcp_tools` —
 - `codomyrmex.cerebrum.visualization.__init__` — Visualization tools for Cerebrum reasoning engine.
-- `codomyrmex.cerebrum.visualization.base` — 
-- `codomyrmex.cerebrum.visualization.composition` — 
-- `codomyrmex.cerebrum.visualization.concordance` — 
-- `codomyrmex.cerebrum.visualization.core` — 
-- `codomyrmex.cerebrum.visualization.theme` — 
+- `codomyrmex.cerebrum.visualization.base` —
+- `codomyrmex.cerebrum.visualization.composition` —
+- `codomyrmex.cerebrum.visualization.concordance` —
+- `codomyrmex.cerebrum.visualization.core` —
+- `codomyrmex.cerebrum.visualization.theme` —
 - `codomyrmex.cerebrum.visualization.visualization_base` — Base classes for visualization components.
 - `codomyrmex.cerebrum.visualization.visualization_theme` — Visualization themes and styling.
 - `codomyrmex.ci_cd_automation.__init__` — CI/CD Automation Module for Codomyrmex.
@@ -531,9 +531,9 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.ci_cd_automation.mcp_tools` — MCP tools for the ci_cd_automation module.
 - `codomyrmex.ci_cd_automation.performance_optimizer` — Pipeline Performance Optimization Module for Codomyrmex CI/CD Automation.
 - `codomyrmex.ci_cd_automation.pipeline.__init__` — Pipeline submodule -- models, manager, async manager, convenience functions.
-- `codomyrmex.ci_cd_automation.pipeline._execution` — 
-- `codomyrmex.ci_cd_automation.pipeline._optimization` — 
-- `codomyrmex.ci_cd_automation.pipeline._validation` — 
+- `codomyrmex.ci_cd_automation.pipeline._execution` —
+- `codomyrmex.ci_cd_automation.pipeline._optimization` —
+- `codomyrmex.ci_cd_automation.pipeline._validation` —
 - `codomyrmex.ci_cd_automation.pipeline.artifact_manager` — Artifact manager for CI/CD pipelines.
 - `codomyrmex.ci_cd_automation.pipeline.async_manager` — Async pipeline manager and convenience functions for non-blocking CI/CD operations.
 - `codomyrmex.ci_cd_automation.pipeline.builder` — Pipeline builder for programmatic pipeline construction.
@@ -546,8 +546,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.ci_cd_automation.sbom` — CycloneDX SBOM generation from project metadata.
 - `codomyrmex.ci_cd_automation.sbom_generator` — Software Bill of Materials (SBOM) generator.
 - `codomyrmex.cli.__init__` — Codomyrmex CLI Module
-- `codomyrmex.cli.__main__` — 
-- `codomyrmex.cli.commands` — 
+- `codomyrmex.cli.__main__` —
+- `codomyrmex.cli.commands` —
 - `codomyrmex.cli.completion` — Shell completion generation for bash, zsh, and fish.
 - `codomyrmex.cli.completions.__init__` — Shell Completions submodule.
 - `codomyrmex.cli.core` — Codomyrmex CLI core entry point.
@@ -555,22 +555,22 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.cli.formatters.__init__` — CLI Output Formatters.
 - `codomyrmex.cli.handlers.__init__` — CLI command handlers.
 - `codomyrmex.cli.handlers.agent` — CLI handler for agent management subcommands.
-- `codomyrmex.cli.handlers.ai` — 
-- `codomyrmex.cli.handlers.analysis` — 
+- `codomyrmex.cli.handlers.ai` —
+- `codomyrmex.cli.handlers.analysis` —
 - `codomyrmex.cli.handlers.chat` — Chat and infinite conversation handlers.
-- `codomyrmex.cli.handlers.demos` — 
-- `codomyrmex.cli.handlers.fpf` — 
+- `codomyrmex.cli.handlers.demos` —
+- `codomyrmex.cli.handlers.fpf` —
 - `codomyrmex.cli.handlers.memory` — CLI handler for memory management subcommands.
 - `codomyrmex.cli.handlers.orchestration` — Handlers for the ``codomyrmex workflow``, ``project``, ``orchestration`` and
 - `codomyrmex.cli.handlers.quick` — Quick orchestration CLI handlers.
 - `codomyrmex.cli.handlers.rules` — CLI handlers for the rules subcommand group.
-- `codomyrmex.cli.handlers.skills` — 
-- `codomyrmex.cli.handlers.system` — 
+- `codomyrmex.cli.handlers.skills` —
+- `codomyrmex.cli.handlers.system` —
 - `codomyrmex.cli.mcp_tools` — MCP tools for the cli module.
 - `codomyrmex.cli.parsers.__init__` — Argument Parsers submodule.
 - `codomyrmex.cli.status` — System health status CLI definitions for /codomyrmexStatus.
 - `codomyrmex.cli.themes.__init__` — CLI Themes submodule.
-- `codomyrmex.cli.utils` — 
+- `codomyrmex.cli.utils` —
 - `codomyrmex.cloud.__init__` — Cloud Services Module for Codomyrmex.
 - `codomyrmex.cloud.aws.__init__` — AWS integration submodule.
 - `codomyrmex.cloud.aws.compute.__init__` — AWS Compute submodule.
@@ -591,7 +591,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.cloud.coda_io._table` — Table, column, and row models for Coda.io.
 - `codomyrmex.cloud.coda_io._users` — User models for Coda.io.
 - `codomyrmex.cloud.coda_io.client` — Coda.io REST API v1 Client.
-- `codomyrmex.cloud.coda_io.exceptions` — 
+- `codomyrmex.cloud.coda_io.exceptions` —
 - `codomyrmex.cloud.coda_io.mixins.__init__` — Coda client mixins.
 - `codomyrmex.cloud.coda_io.mixins.access` — AccessMixin functionality.
 - `codomyrmex.cloud.coda_io.mixins.analytics` — AnalyticsMixin functionality.
@@ -671,7 +671,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.coding.generator` — Code generation from specifications.
 - `codomyrmex.coding.mcp_tools` — MCP tool definitions for the coding module.
 - `codomyrmex.coding.monitoring.__init__` — Monitoring Submodule
-- `codomyrmex.coding.monitoring.execution_monitor` — 
+- `codomyrmex.coding.monitoring.execution_monitor` —
 - `codomyrmex.coding.monitoring.metrics_collector` — Metrics Collection
 - `codomyrmex.coding.monitoring.resource_tracker` — Resource Tracking
 - `codomyrmex.coding.pattern_matching.__init__` — Pattern Matching Module for Codomyrmex.
@@ -691,16 +691,16 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.coding.review.api` — Convenience API functions for code review.
 - `codomyrmex.coding.review.demo_review` — Enhanced Code Review Module Demonstration.
 - `codomyrmex.coding.review.mixins.__init__` — Mixin classes for CodeReviewer.
-- `codomyrmex.coding.review.mixins.architecture` — 
-- `codomyrmex.coding.review.mixins.codesmells` — 
-- `codomyrmex.coding.review.mixins.complexity` — 
-- `codomyrmex.coding.review.mixins.deadcode` — 
-- `codomyrmex.coding.review.mixins.metrics` — 
-- `codomyrmex.coding.review.mixins.performance` — 
-- `codomyrmex.coding.review.mixins.pyscn` — 
-- `codomyrmex.coding.review.mixins.refactoring` — 
-- `codomyrmex.coding.review.mixins.reporting` — 
-- `codomyrmex.coding.review.mixins.traditional` — 
+- `codomyrmex.coding.review.mixins.architecture` —
+- `codomyrmex.coding.review.mixins.codesmells` —
+- `codomyrmex.coding.review.mixins.complexity` —
+- `codomyrmex.coding.review.mixins.deadcode` —
+- `codomyrmex.coding.review.mixins.metrics` —
+- `codomyrmex.coding.review.mixins.performance` —
+- `codomyrmex.coding.review.mixins.pyscn` —
+- `codomyrmex.coding.review.mixins.refactoring` —
+- `codomyrmex.coding.review.mixins.reporting` —
+- `codomyrmex.coding.review.mixins.traditional` —
 - `codomyrmex.coding.review.models` — Review Models for Code Analysis.
 - `codomyrmex.coding.review.reviewer` — Comprehensive code review functionality for Codomyrmex.
 - `codomyrmex.coding.review.reviewer_impl.__init__` — CodeReviewer implementation — modularized into mixin subpackage.
@@ -802,12 +802,12 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.colony_kernel.role_adapter` — Role adapter — agents earn roles through consequence history.
 - `codomyrmex.compression.__init__` — Compression module for Codomyrmex.
 - `codomyrmex.compression.archives.__init__` — Archive management subpackage.
-- `codomyrmex.compression.archives.archive_manager` — 
+- `codomyrmex.compression.archives.archive_manager` —
 - `codomyrmex.compression.core.__init__` — Core compression utilities.
 - `codomyrmex.compression.core.compressor` — Compression utilities.
 - `codomyrmex.compression.engines.__init__` — Compression engines subpackage.
 - `codomyrmex.compression.engines.parallel` — Parallel compression utilities with chunking, progress, and stats.
-- `codomyrmex.compression.engines.zstd_compressor` — 
+- `codomyrmex.compression.engines.zstd_compressor` —
 - `codomyrmex.compression.mcp_tools` — MCP tool definitions for the compression module.
 - `codomyrmex.concurrency.__init__` — Concurrency and synchronization module for Codomyrmex.
 - `codomyrmex.concurrency.dead_letter` — Dead-letter queue for failed operations.
@@ -828,10 +828,10 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.concurrency.workers.pool` — Async worker pool with bounded concurrency.
 - `codomyrmex.concurrency.workers.rate_limiter` — Async-native rate limiting for concurrent operations.
 - `codomyrmex.config_audits.__init__` — Configuration auditing and compliance module.
-- `codomyrmex.config_audits.auditor` — 
+- `codomyrmex.config_audits.auditor` —
 - `codomyrmex.config_audits.mcp_tools` — MCP tool definitions for the config_audits module.
-- `codomyrmex.config_audits.models` — 
-- `codomyrmex.config_audits.rules` — 
+- `codomyrmex.config_audits.models` —
+- `codomyrmex.config_audits.rules` —
 - `codomyrmex.config_management.__init__` — Configuration Management Module for Codomyrmex.
 - `codomyrmex.config_management.config_validator` — Configuration schema validator with type checking and constraint enforcement.
 - `codomyrmex.config_management.core.__init__` — Core configuration loading, management, and data structures.
@@ -839,16 +839,16 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.config_management.core.config_loader` — Configuration Loader for Codomyrmex Configuration Management Module.
 - `codomyrmex.config_management.defaults` — Centralized default configuration values for Codomyrmex.
 - `codomyrmex.config_management.deployment.__init__` — Configuration deployment and environment management.
-- `codomyrmex.config_management.deployment.config_deployer` — 
+- `codomyrmex.config_management.deployment.config_deployer` —
 - `codomyrmex.config_management.mcp_tools` — MCP tools for the config_management module.
 - `codomyrmex.config_management.migration.__init__` — Configuration migration for version upgrades and field changes.
-- `codomyrmex.config_management.migration.config_migrator` — 
-- `codomyrmex.config_management.monitoring.config_monitor` — 
+- `codomyrmex.config_management.migration.config_migrator` —
+- `codomyrmex.config_management.monitoring.config_monitor` —
 - `codomyrmex.config_management.monitoring.watcher` — Hot-reloading configuration watcher.
 - `codomyrmex.config_management.secrets.__init__` — Secure secret management with encryption support.
-- `codomyrmex.config_management.secrets.secret_manager` — 
+- `codomyrmex.config_management.secrets.secret_manager` —
 - `codomyrmex.config_management.validation.__init__` — Configuration validation with schema support and constraint checking.
-- `codomyrmex.config_management.validation.config_validator` — 
+- `codomyrmex.config_management.validation.config_validator` —
 - `codomyrmex.config_monitoring.__init__` — Configuration monitoring, auditing, and hot-reload watching.
 - `codomyrmex.config_monitoring.config_monitor` — Configuration monitoring module for Codomyrmex.
 - `codomyrmex.config_monitoring.mcp_tools` — MCP tool definitions for the config_monitoring module.
@@ -856,23 +856,23 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.conftest` — Root-level conftest for Codomyrmex test collection.
 - `codomyrmex.container_optimization.__init__` — Container Optimization module for Codomyrmex.
 - `codomyrmex.container_optimization.mcp_tools` — MCP tool definitions for the container_optimization module.
-- `codomyrmex.container_optimization.optimizer` — 
-- `codomyrmex.container_optimization.resource_tuner` — 
+- `codomyrmex.container_optimization.optimizer` —
+- `codomyrmex.container_optimization.resource_tuner` —
 - `codomyrmex.containerization.__init__` — Containerization Module for Codomyrmex.
 - `codomyrmex.containerization.auto_build` — Auto-generate optimized Dockerfiles from project metadata.
 - `codomyrmex.containerization.docker.__init__` — Docker container management utilities.
-- `codomyrmex.containerization.docker.build_generator` — 
+- `codomyrmex.containerization.docker.build_generator` —
 - `codomyrmex.containerization.docker.client` — DockerClient for interacting with Docker daemon.
 - `codomyrmex.containerization.docker.compose` — DockerComposeClient for managing multi-container applications.
-- `codomyrmex.containerization.docker.docker_manager` — 
+- `codomyrmex.containerization.docker.docker_manager` —
 - `codomyrmex.containerization.docker.image_optimizer` — Image Optimizer for Codomyrmex Containerization.
 - `codomyrmex.containerization.docker.models` — Docker container and image data models.
 - `codomyrmex.containerization.exceptions` — Containerization Exception Classes.
 - `codomyrmex.containerization.kubernetes.__init__` — Kubernetes submodule for containerization.
-- `codomyrmex.containerization.kubernetes.kubernetes_orchestrator` — 
+- `codomyrmex.containerization.kubernetes.kubernetes_orchestrator` —
 - `codomyrmex.containerization.mcp_tools` — MCP tool definitions for the containerization module.
 - `codomyrmex.containerization.registry.__init__` — Registry submodule for containerization.
-- `codomyrmex.containerization.registry.container_registry` — 
+- `codomyrmex.containerization.registry.container_registry` —
 - `codomyrmex.containerization.security.__init__` — Security submodule for containerization.
 - `codomyrmex.containerization.security.performance_optimizer` — Container Performance Optimizer for Codomyrmex.
 - `codomyrmex.containerization.security.security_scanner` — Container Security Scanner for Codomyrmex.
@@ -1035,10 +1035,10 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.database_management.replication.__init__` — Replication Submodule.
 - `codomyrmex.database_management.schema_generator` — Schema Generator Module for Codomyrmex Database Management.
 - `codomyrmex.database_management.sharding.__init__` — Sharding Submodule.
-- `codomyrmex.defense.__init__` — 
-- `codomyrmex.defense.active` — 
-- `codomyrmex.defense.defense` — 
-- `codomyrmex.defense.mcp_tools` — 
+- `codomyrmex.defense.__init__` —
+- `codomyrmex.defense.active` —
+- `codomyrmex.defense.defense` —
+- `codomyrmex.defense.mcp_tools` —
 - `codomyrmex.demos.__init__` — Demos Module.
 - `codomyrmex.demos.mcp_tools` — MCP tools for the demos module.
 - `codomyrmex.demos.registry` — Demo Registry and Execution logic.
@@ -1080,14 +1080,14 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.documentation.documentation_website` — Main entry point and utility functions
 - `codomyrmex.documentation.education.__init__` — Education Module for Codomyrmex.
 - `codomyrmex.documentation.education.curriculum` — Education curriculum module.
-- `codomyrmex.documentation.education.visualization` — 
+- `codomyrmex.documentation.education.visualization` —
 - `codomyrmex.documentation.maintenance` — Maintenance utilities for documentation synchronization.
 - `codomyrmex.documentation.mcp_tools` — MCP tools for the documentation module.
 - `codomyrmex.documentation.pai` — PAI documentation generation and updates.
 - `codomyrmex.documentation.quality.__init__` — Quality submodule — documentation auditing, consistency checking, quality assessment.
 - `codomyrmex.documentation.quality.audit` — Audit documentation completeness for codomyrmex modules.
 - `codomyrmex.documentation.quality.consistency_checker` — Documentation Consistency Checker.
-- `codomyrmex.documentation.quality.quality_assessment` — 
+- `codomyrmex.documentation.quality.quality_assessment` —
 - `codomyrmex.documentation.scripts.__init__` — Documentation generation scripts.
 - `codomyrmex.documentation.scripts._scan_accuracy` — Phase 2: Accuracy Verification for Documentation Scan.
 - `codomyrmex.documentation.scripts._scan_completeness` — Phase 3: Completeness Analysis for Documentation Scan.
@@ -1097,39 +1097,39 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.documentation.scripts._scan_reporting` — Phase 7: Reporting for Documentation Scan.
 - `codomyrmex.documentation.scripts._scan_verification` — Phase 6: Verification and Validation for Documentation Scan.
 - `codomyrmex.documentation.scripts.apply_curated_markers` — Prepend curated HTML comments to AGENTS.md and README.md under bootstrap surfaces.
-- `codomyrmex.documentation.scripts.audit_agents_filepaths` — 
-- `codomyrmex.documentation.scripts.audit_structure` — 
-- `codomyrmex.documentation.scripts.auto_generate_docs` — 
-- `codomyrmex.documentation.scripts.boost_quality_score` — 
+- `codomyrmex.documentation.scripts.audit_agents_filepaths` —
+- `codomyrmex.documentation.scripts.audit_structure` —
+- `codomyrmex.documentation.scripts.auto_generate_docs` —
+- `codomyrmex.documentation.scripts.boost_quality_score` —
 - `codomyrmex.documentation.scripts.bootstrap_agents_readmes` — Bootstrap script to create AGENTS.md and README.md files for every directory
 - `codomyrmex.documentation.scripts.check_doc_links` — Documentation Link Validation Script
-- `codomyrmex.documentation.scripts.check_links` — 
-- `codomyrmex.documentation.scripts.clean_agents_files` — 
-- `codomyrmex.documentation.scripts.cleanup_operating_contracts` — 
+- `codomyrmex.documentation.scripts.check_links` —
+- `codomyrmex.documentation.scripts.clean_agents_files` —
+- `codomyrmex.documentation.scripts.cleanup_operating_contracts` —
 - `codomyrmex.documentation.scripts.documentation_scan_report` — Comprehensive Documentation Scan and Improvement Tool
-- `codomyrmex.documentation.scripts.enhance_stubs` — 
-- `codomyrmex.documentation.scripts.fix` — 
-- `codomyrmex.documentation.scripts.fix_agents_completeness` — 
-- `codomyrmex.documentation.scripts.fix_agents_files` — 
+- `codomyrmex.documentation.scripts.enhance_stubs` —
+- `codomyrmex.documentation.scripts.fix` —
+- `codomyrmex.documentation.scripts.fix_agents_completeness` —
+- `codomyrmex.documentation.scripts.fix_agents_files` —
 - `codomyrmex.documentation.scripts.fix_agents_structure` — Fix AGENTS.md Structure
-- `codomyrmex.documentation.scripts.fix_broken_links` — 
-- `codomyrmex.documentation.scripts.fix_markdown_newlines` — 
-- `codomyrmex.documentation.scripts.fix_navigation_links` — 
-- `codomyrmex.documentation.scripts.fix_orchestrator_commands` — 
-- `codomyrmex.documentation.scripts.fix_parent_references` — 
-- `codomyrmex.documentation.scripts.fix_placeholders` — 
-- `codomyrmex.documentation.scripts.fix_script_specs` — 
-- `codomyrmex.documentation.scripts.generate_missing_readmes` — 
-- `codomyrmex.documentation.scripts.global_doc_auditor` — 
+- `codomyrmex.documentation.scripts.fix_broken_links` —
+- `codomyrmex.documentation.scripts.fix_markdown_newlines` —
+- `codomyrmex.documentation.scripts.fix_navigation_links` —
+- `codomyrmex.documentation.scripts.fix_orchestrator_commands` —
+- `codomyrmex.documentation.scripts.fix_parent_references` —
+- `codomyrmex.documentation.scripts.fix_placeholders` —
+- `codomyrmex.documentation.scripts.fix_script_specs` —
+- `codomyrmex.documentation.scripts.generate_missing_readmes` —
+- `codomyrmex.documentation.scripts.global_doc_auditor` —
 - `codomyrmex.documentation.scripts.placeholder_check` — Comprehensive placeholder content check and fix.
-- `codomyrmex.documentation.scripts.remove_placeholders` — 
+- `codomyrmex.documentation.scripts.remove_placeholders` —
 - `codomyrmex.documentation.scripts.repair_triple_check_completeness` — Repair mechanical completeness issues reported by triple_check.py.
 - `codomyrmex.documentation.scripts.smart_template_engine` — Smart Template Engine for Codomyrmex Documentation.
 - `codomyrmex.documentation.scripts.triple_check` — Comprehensive triple-check of all SPEC, AGENTS, and README files.
-- `codomyrmex.documentation.scripts.validate_child_references` — 
-- `codomyrmex.documentation.scripts.validate_code_examples` — 
+- `codomyrmex.documentation.scripts.validate_child_references` —
+- `codomyrmex.documentation.scripts.validate_code_examples` —
 - `codomyrmex.documentation.scripts.validate_configs` — Configuration Validator for Codomyrmex Repository Configuration
-- `codomyrmex.documentation.scripts.validate_links` — 
+- `codomyrmex.documentation.scripts.validate_links` —
 - `codomyrmex.documents.__init__` — Documents Module for Codomyrmex.
 - `codomyrmex.documents.chunking` — Document chunking strategies for RAG pipelines.
 - `codomyrmex.documents.config` — Configuration management for the Documents module.
@@ -1203,17 +1203,17 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.email.gmail.__init__` — Google Mail integration for Codomyrmex.
 - `codomyrmex.email.gmail.provider` — Gmail implementation of the EmailProvider interface.
 - `codomyrmex.email.mcp_tools` — MCP tool definitions for the email module.
-- `codomyrmex.embodiment.__init__` — 
-- `codomyrmex.embodiment.actuators.__init__` — 
-- `codomyrmex.embodiment.actuators.base` — 
-- `codomyrmex.embodiment.bridge` — 
-- `codomyrmex.embodiment.ros.__init__` — 
-- `codomyrmex.embodiment.ros.ros_bridge` — 
-- `codomyrmex.embodiment.sensors.__init__` — 
-- `codomyrmex.embodiment.sensors.base` — 
-- `codomyrmex.embodiment.telemetry` — 
-- `codomyrmex.embodiment.transformation.__init__` — 
-- `codomyrmex.embodiment.transformation.transformation` — 
+- `codomyrmex.embodiment.__init__` —
+- `codomyrmex.embodiment.actuators.__init__` —
+- `codomyrmex.embodiment.actuators.base` —
+- `codomyrmex.embodiment.bridge` —
+- `codomyrmex.embodiment.ros.__init__` —
+- `codomyrmex.embodiment.ros.ros_bridge` —
+- `codomyrmex.embodiment.sensors.__init__` —
+- `codomyrmex.embodiment.sensors.base` —
+- `codomyrmex.embodiment.telemetry` —
+- `codomyrmex.embodiment.transformation.__init__` —
+- `codomyrmex.embodiment.transformation.transformation` —
 - `codomyrmex.encryption.__init__` — Encryption module for Codomyrmex.
 - `codomyrmex.encryption.algorithms.__init__` — Encryption algorithm implementations.
 - `codomyrmex.encryption.algorithms.aes_gcm` — Authenticated encryption using AES-GCM.
@@ -1230,7 +1230,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.environment_setup.__init__` — Environment Setup Module for Codomyrmex.
 - `codomyrmex.environment_setup.dependency_resolver` — Dependency conflict resolution and validation.
 - `codomyrmex.environment_setup.env_checker` — Environment validation and setup utilities.
-- `codomyrmex.environment_setup.lockfile` — 
+- `codomyrmex.environment_setup.lockfile` —
 - `codomyrmex.environment_setup.mcp_tools` — MCP tools for the environment_setup module.
 - `codomyrmex.eval_harness.__init__` — LLM Eval Harness -- standardized evaluation framework for language models.
 - `codomyrmex.eval_harness.harness` — LLM Eval Harness -- standardized evaluation framework for language models.
@@ -1283,7 +1283,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.examples.agent_orchestration_demo` — Agent Orchestration Demo
 - `codomyrmex.examples.ambitious_swarm_demo` — Ambitious Swarm Demonstration.
 - `codomyrmex.examples.api_endpoint_example` — Example of creating a REST API endpoint using the Codomyrmex API framework.
-- `codomyrmex.examples.fastapi_endpoint` — 
+- `codomyrmex.examples.fastapi_endpoint` —
 - `codomyrmex.examples.fastapi_endpoint_example` — Example of creating a REST API endpoint using FastAPI within Codomyrmex.
 - `codomyrmex.examples.generated_api_endpoint` — Generated REST API endpoint example using FastAPI.
 - `codomyrmex.examples.invalid_prompt_demo` — Demonstrates handling of an invalid prompt that triggers a failure.
@@ -1291,7 +1291,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.examples.new_item_endpoint` — Example of creating a REST API endpoint for 'Items' using FastAPI within Codomyrmex.
 - `codomyrmex.examples.paperclip_mission_control` — Maximum Verified Paperclip Orchestration Demo.
 - `codomyrmex.examples.simple_endpoint` — Simple example of creating a REST API endpoint in Codomyrmex.
-- `codomyrmex.examples.test_fastapi_endpoint` — 
+- `codomyrmex.examples.test_fastapi_endpoint` —
 - `codomyrmex.exceptions.__init__` — Codomyrmex Exception Classes.
 - `codomyrmex.exceptions.ai` — AI and Code Generation Exceptions.
 - `codomyrmex.exceptions.analysis` — Analysis Exceptions.
@@ -1329,7 +1329,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.finance.forecasting.forecast` — Simple financial forecasting using moving averages, exponential smoothing,
 - `codomyrmex.finance.ledger.__init__` — Ledger submodule for double-entry bookkeeping.
 - `codomyrmex.finance.ledger.ledger` — Double-entry bookkeeping ledger with balance sheet and income statement support.
-- `codomyrmex.finance.ledger` — 
+- `codomyrmex.finance.ledger` —
 - `codomyrmex.finance.mcp_tools` — MCP tool definitions for the finance module.
 - `codomyrmex.finance.payroll.__init__` — Payroll processing submodule.
 - `codomyrmex.finance.payroll.processor` — Payroll processing with tax withholding, deductions, and pay-stub generation.
@@ -1359,7 +1359,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.fpf.core.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
 - `codomyrmex.fpf.core.context_builder` — Context builder for prompt engineering.
 - `codomyrmex.fpf.core.extractor` — Extractor for FPF patterns, concepts, and relationships.
-- `codomyrmex.fpf.core.models` — 
+- `codomyrmex.fpf.core.models` —
 - `codomyrmex.fpf.core.parser` — Parser for FPF specification markdown.
 - `codomyrmex.fpf.io.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
 - `codomyrmex.fpf.io.exporter` — Exporter for FPF specification to JSON and other formats.
@@ -1390,31 +1390,31 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.git_operations.api.github.repositories` — GitHub API repository operations.
 - `codomyrmex.git_operations.api.visualization` — Integration module between git_operations and data_visualization.
 - `codomyrmex.git_operations.cli.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
-- `codomyrmex.git_operations.cli.demo` — 
-- `codomyrmex.git_operations.cli.metadata` — 
-- `codomyrmex.git_operations.cli.repo` — 
+- `codomyrmex.git_operations.cli.demo` —
+- `codomyrmex.git_operations.cli.metadata` —
+- `codomyrmex.git_operations.cli.repo` —
 - `codomyrmex.git_operations.core.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
 - `codomyrmex.git_operations.core.commands.__init__` — Git commands.
-- `codomyrmex.git_operations.core.commands.branching` — 
-- `codomyrmex.git_operations.core.commands.commit` — 
-- `codomyrmex.git_operations.core.commands.config` — 
-- `codomyrmex.git_operations.core.commands.history` — 
-- `codomyrmex.git_operations.core.commands.merge` — 
-- `codomyrmex.git_operations.core.commands.remote` — 
-- `codomyrmex.git_operations.core.commands.repository` — 
-- `codomyrmex.git_operations.core.commands.stash` — 
-- `codomyrmex.git_operations.core.commands.status` — 
-- `codomyrmex.git_operations.core.commands.submodules` — 
-- `codomyrmex.git_operations.core.commands.sync` — 
-- `codomyrmex.git_operations.core.commands.tags` — 
+- `codomyrmex.git_operations.core.commands.branching` —
+- `codomyrmex.git_operations.core.commands.commit` —
+- `codomyrmex.git_operations.core.commands.config` —
+- `codomyrmex.git_operations.core.commands.history` —
+- `codomyrmex.git_operations.core.commands.merge` —
+- `codomyrmex.git_operations.core.commands.remote` —
+- `codomyrmex.git_operations.core.commands.repository` —
+- `codomyrmex.git_operations.core.commands.stash` —
+- `codomyrmex.git_operations.core.commands.status` —
+- `codomyrmex.git_operations.core.commands.submodules` —
+- `codomyrmex.git_operations.core.commands.sync` —
+- `codomyrmex.git_operations.core.commands.tags` —
 - `codomyrmex.git_operations.core.git` — Core module for executing Git operations.
-- `codomyrmex.git_operations.core.metadata` — 
-- `codomyrmex.git_operations.core.repository` — 
+- `codomyrmex.git_operations.core.metadata` —
+- `codomyrmex.git_operations.core.repository` —
 - `codomyrmex.git_operations.mcp_tools` — MCP tool definitions for the git_operations module.
 - `codomyrmex.git_operations.merge_resolver` — Automated merge conflict resolution strategies.
 - `codomyrmex.git_operations.pr_builder` — PR builder for autonomous code submission.
 - `codomyrmex.git_operations.tools.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
-- `codomyrmex.git_operations.tools.library_generator` — 
+- `codomyrmex.git_operations.tools.library_generator` —
 - `codomyrmex.graph_rag.__init__` — Graph RAG
 - `codomyrmex.graph_rag.agent_bridge` — Agent bridge for Graph-RAG knowledge retrieval.
 - `codomyrmex.graph_rag.graph` — Knowledge Graph
@@ -1429,7 +1429,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.ide.antigravity.agent_bridge` — Antigravity AgentInterface Adapter.
 - `codomyrmex.ide.antigravity.agent_relay` — Agent Relay — File-based inter-agent message bus.
 - `codomyrmex.ide.antigravity.antigravity_dispatcher` — Antigravity Dispatcher -- bridge relay messages INTO Antigravity's chat UI.
-- `codomyrmex.ide.antigravity.client` — 
+- `codomyrmex.ide.antigravity.client` —
 - `codomyrmex.ide.antigravity.history_bridge` — Antigravity ConversationHistory Bridge.
 - `codomyrmex.ide.antigravity.live_bridge` — Live Agent Bridge — real-time bidirectional chat between agents.
 - `codomyrmex.ide.antigravity.message_scheduler` — Message Scheduler --- Rate-limited, delay-aware message scheduling for AgentRelay.
@@ -1488,7 +1488,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.llm.__init__` — LLM integration modules for Codomyrmex.
 - `codomyrmex.llm.chain_of_thought` — Chain-of-Thought reasoning pipeline.
 - `codomyrmex.llm.chains.__init__` — Chain implementations for LLM reasoning.
-- `codomyrmex.llm.config` — 
+- `codomyrmex.llm.config` —
 - `codomyrmex.llm.context_manager` — Token-aware context window manager.
 - `codomyrmex.llm.cost_tracking.__init__` — LLM cost tracking — token counting, pricing, and budget enforcement.
 - `codomyrmex.llm.cost_tracking.models` — Cost tracking data models: ModelProvider, ModelPricing, UsageRecord, UsageSummary.
@@ -1502,7 +1502,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.llm.exceptions` — LLM Exception Classes.
 - `codomyrmex.llm.fabric.__init__` — Codomyrmex Fabric Integration Module
 - `codomyrmex.llm.fabric.fabric_config_manager` — Fabric Config Manager for Codomyrmex LLM module.
-- `codomyrmex.llm.fabric.fabric_manager` — 
+- `codomyrmex.llm.fabric.fabric_manager` —
 - `codomyrmex.llm.fabric.fabric_orchestrator` — Fabric Orchestrator - Workflow orchestration for Fabric + Codomyrmex
 - `codomyrmex.llm.guardrails.__init__` — LLM guardrails — safety, PII detection, and output validation.
 - `codomyrmex.llm.guardrails.detectors` — Guardrail detectors: PromptInjectionDetector, PIIDetector, ContentFilter.
@@ -1534,14 +1534,14 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.llm.ollama.output_manager` — Output Manager - Handles saving and managing Ollama outputs
 - `codomyrmex.llm.prompts.__init__` — LLM Prompts Module
 - `codomyrmex.llm.providers.__init__` — LLM Provider abstractions for unified API access.
-- `codomyrmex.llm.providers.anthropic` — 
+- `codomyrmex.llm.providers.anthropic` —
 - `codomyrmex.llm.providers.base` — Abstract LLM provider base class.
-- `codomyrmex.llm.providers.factory` — 
+- `codomyrmex.llm.providers.factory` —
 - `codomyrmex.llm.providers.gemini` — Google Gemini LLM provider using the google-genai SDK.
 - `codomyrmex.llm.providers.models` — LLM provider data models — messages, responses, and configuration.
-- `codomyrmex.llm.providers.openai` — 
+- `codomyrmex.llm.providers.openai` —
 - `codomyrmex.llm.providers.openai_provider` — OpenAI API provider implementation.
-- `codomyrmex.llm.providers.openrouter` — 
+- `codomyrmex.llm.providers.openrouter` —
 - `codomyrmex.llm.rag.__init__` — RAG (Retrieval-Augmented Generation) pipeline.
 - `codomyrmex.llm.rag.models` — RAG data models: Document, Chunk, RetrievalResult, GenerationContext.
 - `codomyrmex.llm.rag.pipeline` — RAG pipeline: context formatting and end-to-end retrieval-augmented generation.
@@ -1581,7 +1581,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.logistics.orchestration.project.project_manager` — Project Management System for Codomyrmex.
 - `codomyrmex.logistics.orchestration.project.resource_manager` — Resource Management System for Codomyrmex.
 - `codomyrmex.logistics.orchestration.project.task_orchestrator` — Task Orchestrator for Codomyrmex.
-- `codomyrmex.logistics.orchestration.project.workflow_dag` — 
+- `codomyrmex.logistics.orchestration.project.workflow_dag` —
 - `codomyrmex.logistics.orchestration.project.workflow_manager` — Workflow Manager for Codomyrmex Project Orchestration.
 - `codomyrmex.logistics.resources.__init__` — Resource Allocation submodule.
 - `codomyrmex.logistics.routing.__init__` — Logistics routing algorithms.
@@ -1596,7 +1596,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.logistics.task.__init__` — Queue module for Codomyrmex.
 - `codomyrmex.logistics.task.backends.__init__` — Queue backend implementations.
 - `codomyrmex.logistics.task.backends.in_memory_queue` — In-memory queue backend.
-- `codomyrmex.logistics.task.job` — 
+- `codomyrmex.logistics.task.job` —
 - `codomyrmex.logistics.task.queue` — Queue implementation for task management.
 - `codomyrmex.logistics.task.scheduler` — Job scheduler for executing scheduled jobs.
 - `codomyrmex.logistics.tracking.__init__` — Progress Tracking submodule.
@@ -1608,12 +1608,12 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.lora.mcp_tools` — MCP tools for the LoRA module.
 - `codomyrmex.maintenance.__init__` — Tools Module for Codomyrmex.
 - `codomyrmex.maintenance.add_deprecation_notices` — Maintenance utilities — deprecation notice management with scanning and reporting.
-- `codomyrmex.maintenance.analyze_project` — 
+- `codomyrmex.maintenance.analyze_project` —
 - `codomyrmex.maintenance.deps.__init__` — Dependencies submodule — analysis, checking, consolidation, validation.
-- `codomyrmex.maintenance.deps.dependency_analyzer` — 
-- `codomyrmex.maintenance.deps.dependency_checker` — 
-- `codomyrmex.maintenance.deps.dependency_consolidator` — 
-- `codomyrmex.maintenance.deps.validate_dependencies` — 
+- `codomyrmex.maintenance.deps.dependency_analyzer` —
+- `codomyrmex.maintenance.deps.dependency_checker` —
+- `codomyrmex.maintenance.deps.dependency_consolidator` —
+- `codomyrmex.maintenance.deps.validate_dependencies` —
 - `codomyrmex.maintenance.health.__init__` — Health submodule — health checking and task scheduling.
 - `codomyrmex.maintenance.health.health_check` — Health check framework for maintenance tasks.
 - `codomyrmex.maintenance.health.scheduler` — Maintenance task scheduler.
@@ -1648,8 +1648,8 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.market.market` — Market Module
 - `codomyrmex.market.mcp_tools` — MCP tool definitions for the market module.
 - `codomyrmex.matmul_kernel.__init__` — Tiled matrix multiplication kernel — cache-efficient BLAS-style matmul in pure Python/NumPy.
-- `codomyrmex.matmul_kernel.kernel` — 
-- `codomyrmex.matmul_kernel.mcp_tools` — 
+- `codomyrmex.matmul_kernel.kernel` —
+- `codomyrmex.matmul_kernel.mcp_tools` —
 - `codomyrmex.meme.__init__` — codomyrmex.meme — Unified Memetic Warfare & Information Dynamics Module.
 - `codomyrmex.meme.contagion.__init__` — codomyrmex.meme.contagion — Information Cascade & Contagion Dynamics.
 - `codomyrmex.meme.contagion.cascade` — Cascade detection utilities.
@@ -1709,7 +1709,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.meme.swarm.models` — Data models for swarm intelligence.
 - `codomyrmex.meme.verify_all` — Verification script for the new meme module.
 - `codomyrmex.ml_pipeline.__init__` — Minimal ML pipeline-definition MCP surface.
-- `codomyrmex.ml_pipeline.mcp_tools` — 
+- `codomyrmex.ml_pipeline.mcp_tools` —
 - `codomyrmex.model_context_protocol.__init__` — Model Context Protocol Module for Codomyrmex.
 - `codomyrmex.model_context_protocol.adapters.__init__` — MCP adapters submodule.
 - `codomyrmex.model_context_protocol.decorators` — MCP Tool Decorators.
@@ -1728,7 +1728,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.model_context_protocol.reliability.rate_limiter` — Token-bucket rate limiter for MCP server.
 - `codomyrmex.model_context_protocol.response_helpers` — Standardized MCP tool response factory functions.
 - `codomyrmex.model_context_protocol.schemas.__init__` — Model Context Protocol schema definitions.
-- `codomyrmex.model_context_protocol.schemas.mcp_schemas` — 
+- `codomyrmex.model_context_protocol.schemas.mcp_schemas` —
 - `codomyrmex.model_context_protocol.tool_annotations` — Validated MCP behavior hints, independent of tool authorization.
 - `codomyrmex.model_context_protocol.tool_tagging` — Tag lists for MCP tool discovery and PAI skill manifest indexing.
 - `codomyrmex.model_context_protocol.tools` — MCP Functional Tools
@@ -1813,7 +1813,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.orchestrator._decorators` — Decorator utilities for thin orchestration.
 - `codomyrmex.orchestrator._shell_exec` — Shell execution utilities for thin orchestration.
 - `codomyrmex.orchestrator.agent_supervisor` — OTP-style agent supervisor with restart strategies.
-- `codomyrmex.orchestrator.config` — 
+- `codomyrmex.orchestrator.config` —
 - `codomyrmex.orchestrator.core` — Orchestrator Core.
 - `codomyrmex.orchestrator.discovery` — Script Discovery.
 - `codomyrmex.orchestrator.engines.__init__` — Workflow engine implementations.
@@ -1826,7 +1826,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.orchestrator.execution.async_runner` — Async-first parallel runner using native ``asyncio.TaskGroup`` (3.11+).
 - `codomyrmex.orchestrator.execution.async_scheduler` — Async-first scheduler using ``asyncio.TaskGroup`` (3.11+).
 - `codomyrmex.orchestrator.execution.parallel_runner` — Parallel Script Runner.
-- `codomyrmex.orchestrator.execution.runner` — 
+- `codomyrmex.orchestrator.execution.runner` —
 - `codomyrmex.orchestrator.fractals.__init__` — Fractals Submodule for Recursive Agentic Task Orchestration.
 - `codomyrmex.orchestrator.fractals.executor` — Executor for atomic tasks inside git worktrees.
 - `codomyrmex.orchestrator.fractals.mcp_tools` — MCP tool integrations for the fractals module.
@@ -1903,15 +1903,15 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.performance.profiling.async_profiler` — Asynchronous function profiler with histogram tracking and threshold alerts.
 - `codomyrmex.performance.profiling.benchmark` — Benchmarking utilities with comparison, percentile, and reporting.
 - `codomyrmex.physical_management.__init__` — Physical Object Management Module for Codomyrmex.
-- `codomyrmex.physical_management.analytics` — 
+- `codomyrmex.physical_management.analytics` —
 - `codomyrmex.physical_management.examples.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
-- `codomyrmex.physical_management.examples.advanced_usage` — 
+- `codomyrmex.physical_management.examples.advanced_usage` —
 - `codomyrmex.physical_management.examples.basic_usage` — Comprehensive examples for the Physical Management module.
 - `codomyrmex.physical_management.mcp_tools` — MCP tool definitions for the physical_management module.
 - `codomyrmex.physical_management.models` — Data models for physical object management.
 - `codomyrmex.physical_management.object_manager` — Core physical object management system.
 - `codomyrmex.physical_management.sensor_integration` — Sensor integration and device management.
-- `codomyrmex.physical_management.simulation_engine` — 
+- `codomyrmex.physical_management.simulation_engine` —
 - `codomyrmex.plugin_system.__init__` — Plugin System for Codomyrmex
 - `codomyrmex.plugin_system.core.__init__` — Core plugin management components for the plugin_system module.
 - `codomyrmex.plugin_system.core.plugin_loader` — Plugin Loader for Codomyrmex Plugin System
@@ -1988,7 +1988,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.rlhf.ppo` — PPO (Proximal Policy Optimization) for RLHF fine-tuning.
 - `codomyrmex.scrape.__init__` — Scrape Module for Codomyrmex.
 - `codomyrmex.scrape.config` — Configuration management for the scrape module.
-- `codomyrmex.scrape.core` — 
+- `codomyrmex.scrape.core` —
 - `codomyrmex.scrape.exceptions` — Scraping exceptions hierarchy.
 - `codomyrmex.scrape.extractors.__init__` — Extractors submodule — content extraction, crawling, scraping.
 - `codomyrmex.scrape.extractors.content_extractor` — Content extraction and transformation utilities.
@@ -2009,11 +2009,11 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.security.audit.__init__` — Security Audit Module
 - `codomyrmex.security.audit.audit_trail` — Immutable, signed audit trail for agent actions.
 - `codomyrmex.security.cognitive.__init__` — Cognitive Security Submodule for Codomyrmex Security Module.
-- `codomyrmex.security.cognitive.awareness_training` — 
-- `codomyrmex.security.cognitive.behavior_analysis` — 
-- `codomyrmex.security.cognitive.cognitive_threat_assessment` — 
-- `codomyrmex.security.cognitive.phishing_analyzer` — 
-- `codomyrmex.security.cognitive.social_engineering_detector` — 
+- `codomyrmex.security.cognitive.awareness_training` —
+- `codomyrmex.security.cognitive.behavior_analysis` —
+- `codomyrmex.security.cognitive.cognitive_threat_assessment` —
+- `codomyrmex.security.cognitive.phishing_analyzer` —
+- `codomyrmex.security.cognitive.social_engineering_detector` —
 - `codomyrmex.security.compliance.__init__` — Security Compliance Module
 - `codomyrmex.security.compliance_report` — Compliance report generation.
 - `codomyrmex.security.dashboard` — Aggregate security posture dashboard.
@@ -2028,17 +2028,17 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.security.digital.vulnerability_scanner` — Vulnerability Scanner for Codomyrmex Security Audit Module.
 - `codomyrmex.security.governance.__init__` — Governance Module for Codomyrmex.
 - `codomyrmex.security.governance.contracts` — Governance contracts module.
-- `codomyrmex.security.governance.dispute_resolution` — 
+- `codomyrmex.security.governance.dispute_resolution` —
 - `codomyrmex.security.governance.policy` — Governance policy engine module.
 - `codomyrmex.security.governance.visualization` — Charts for governance data recorded by the policy engine.
 - `codomyrmex.security.mcp_tools` — MCP tools for the security module.
 - `codomyrmex.security.permissions` — RBAC permission model.
 - `codomyrmex.security.physical.__init__` — Physical Security Submodule for Codomyrmex Security Module.
-- `codomyrmex.security.physical.access_control` — 
-- `codomyrmex.security.physical.asset_inventory` — 
-- `codomyrmex.security.physical.perimeter_management` — 
-- `codomyrmex.security.physical.physical_vulnerability` — 
-- `codomyrmex.security.physical.surveillance` — 
+- `codomyrmex.security.physical.access_control` —
+- `codomyrmex.security.physical.asset_inventory` —
+- `codomyrmex.security.physical.perimeter_management` —
+- `codomyrmex.security.physical.physical_vulnerability` —
+- `codomyrmex.security.physical.surveillance` —
 - `codomyrmex.security.sbom` — SBOM (Software Bill of Materials) Generation
 - `codomyrmex.security.scanning.__init__` — Security Scanning Module
 - `codomyrmex.security.scanning.vulnerability_scanner` — Automated CVE scanning against dependencies.
@@ -2049,11 +2049,11 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.security.secrets.secret_scanner` — Secret detection in source files.
 - `codomyrmex.security.secrets.vault` — SecretVault: simple encrypted secret storage.
 - `codomyrmex.security.theory.__init__` — Theory Submodule for Codomyrmex Security Module.
-- `codomyrmex.security.theory.architecture_patterns` — 
-- `codomyrmex.security.theory.best_practices` — 
-- `codomyrmex.security.theory.frameworks` — 
-- `codomyrmex.security.theory.principles` — 
-- `codomyrmex.security.theory.risk_assessment` — 
+- `codomyrmex.security.theory.architecture_patterns` —
+- `codomyrmex.security.theory.best_practices` —
+- `codomyrmex.security.theory.frameworks` —
+- `codomyrmex.security.theory.principles` —
+- `codomyrmex.security.theory.risk_assessment` —
 - `codomyrmex.security.theory.threat_modeling` — Threat modeling methodologies.
 - `codomyrmex.semantic_router.__init__` — Semantic Router -- embedding-based intent routing.
 - `codomyrmex.semantic_router.mcp_tools` — MCP tools for the Semantic Router module.
@@ -2072,9 +2072,9 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.skills.__init__` — Skills Module for Codomyrmex
 - `codomyrmex.skills._skill_constants` — Category → Skill group mapping constants and description text.
 - `codomyrmex.skills.arscontexta.__init__` — Ars Contexta — Personalized Knowledge Management Architecture.
-- `codomyrmex.skills.arscontexta.core` — 
+- `codomyrmex.skills.arscontexta.core` —
 - `codomyrmex.skills.arscontexta.models` — Ars Contexta — Personalized Knowledge Management Architecture.
-- `codomyrmex.skills.arscontexta.skills` — 
+- `codomyrmex.skills.arscontexta.skills` —
 - `codomyrmex.skills.composition.__init__` — Skill Composition submodule.
 - `codomyrmex.skills.discovery.__init__` — Skill discovery and registration utilities.
 - `codomyrmex.skills.execution.__init__` — Skill Execution submodule.
@@ -2087,7 +2087,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.skills.skill_loader` — Skill Loader Module
 - `codomyrmex.skills.skill_registry` — Skill Registry Module
 - `codomyrmex.skills.skill_runner` — Skill Runner — execution bridge for discovered skills.
-- `codomyrmex.skills.skill_sync` — 
+- `codomyrmex.skills.skill_sync` —
 - `codomyrmex.skills.skill_updater` — Skill Updater — regenerate tool tables in SKILL.md files.
 - `codomyrmex.skills.skill_validator` — Skill Validator Module
 - `codomyrmex.skills.skills.custom.geopolitical_market_sim.__init__` — Geopolitical Market Simulation skill package.
@@ -2115,9 +2115,9 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.spatial.rendering.__init__` — Spatial Rendering submodule.
 - `codomyrmex.spatial.three_d.__init__` — Spatial 3D Modeling and Rendering Module for Codomyrmex.
 - `codomyrmex.spatial.three_d.ar_vr_support` — Augmented Reality, Virtual Reality, and Extended Reality support.
-- `codomyrmex.spatial.three_d.engine_3d` — 
+- `codomyrmex.spatial.three_d.engine_3d` —
 - `codomyrmex.spatial.three_d.examples.__init__` — Version: v1.0.0 | Status: Active | Last Updated: February 2026
-- `codomyrmex.spatial.three_d.examples.basic_usage` — 
+- `codomyrmex.spatial.three_d.examples.basic_usage` —
 - `codomyrmex.spatial.three_d.geodesic_bvh` — Geodesic Bounding Volume Hierarchy (BVH) for spatial partitioning.
 - `codomyrmex.spatial.three_d.materials` — Materials and mesh loading primitives for the local 3D engine.
 - `codomyrmex.spatial.three_d.rendering_pipeline` — 3D Rendering Pipeline.
@@ -2135,7 +2135,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.synthetic_data.mcp_tools` — MCP tool definitions for the synthetic_data module.
 - `codomyrmex.system_discovery.__init__` — Codomyrmex System Discovery Module
 - `codomyrmex.system_discovery.core.__init__` — Core discovery components for the system_discovery module.
-- `codomyrmex.system_discovery.core.capability_scanner` — 
+- `codomyrmex.system_discovery.core.capability_scanner` —
 - `codomyrmex.system_discovery.core.context` — System Context Module.
 - `codomyrmex.system_discovery.core.dependency_analyzer` — Dependency and module metadata analysis for Codomyrmex system discovery.
 - `codomyrmex.system_discovery.core.discovery_engine` — System Discovery Engine for Codomyrmex
@@ -2150,7 +2150,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.system_discovery.module_introspector` — Module introspector — deep structural analysis of all Codomyrmex modules.
 - `codomyrmex.system_discovery.reporting.__init__` — Status reporting and profiling components for the system_discovery module.
 - `codomyrmex.system_discovery.reporting.profilers` — Hardware and environment profilers.
-- `codomyrmex.system_discovery.reporting.status_reporter` — 
+- `codomyrmex.system_discovery.reporting.status_reporter` —
 - `codomyrmex.system_discovery.structure_audit` — Read-only structure audit for top-level Codomyrmex modules.
 - `codomyrmex.telemetry.__init__` — Telemetry module for Codomyrmex.
 - `codomyrmex.telemetry.agent_hooks` — Agent-specific telemetry hooks for granular performance tracking.
@@ -2191,7 +2191,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.templating.engines.jinja2_like` — Jinja2LikeEngine: control structures (for/if) + filters.
 - `codomyrmex.templating.engines.mustache` — MustacheEngine: logic-less {{#section}} / {{^inverted}} templates.
 - `codomyrmex.templating.engines.simple` — SimpleTemplateEngine: basic {{ var }} string interpolation.
-- `codomyrmex.templating.engines.template_engine` — 
+- `codomyrmex.templating.engines.template_engine` —
 - `codomyrmex.templating.filters.__init__` — Template filters submodule.
 - `codomyrmex.templating.loaders.__init__` — Template loaders submodule.
 - `codomyrmex.templating.loaders.template_manager` — Template manager — registry, loading, rendering, and inheritance.
@@ -2215,13 +2215,13 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.terminal_interface.shells._shell_session` — Shell Session Mixin for InteractiveShell.
 - `codomyrmex.terminal_interface.shells.interactive_shell` — Interactive Shell for Codomyrmex
 - `codomyrmex.terminal_interface.utils.__init__` — Terminal utilities submodule.
-- `codomyrmex.terminal_interface.utils.terminal_utils` — 
+- `codomyrmex.terminal_interface.utils.terminal_utils` —
 - `codomyrmex.testing.__init__` — Testing Utilities
 - `codomyrmex.testing.chaos.__init__` — Chaos Engineering Module
 - `codomyrmex.testing.chaos.scenarios` — Chaos Testing Scenarios
 - `codomyrmex.testing.fixture_utils` — Test Fixtures
 - `codomyrmex.testing.fixtures.__init__` — Testing Fixtures Module
-- `codomyrmex.testing.fixtures.integration_servers` — 
+- `codomyrmex.testing.fixtures.integration_servers` —
 - `codomyrmex.testing.fuzzing` — Fuzzing Utilities
 - `codomyrmex.testing.generators.__init__` — Testing Generators Module
 - `codomyrmex.testing.mcp_tools` — MCP tools for the testing module.
@@ -2256,7 +2256,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.tree_sitter.queries.__init__` — Query building submodule.
 - `codomyrmex.tree_sitter.transformers.__init__` — AST transformers submodule.
 - `codomyrmex.utils.__init__` — Utilities Package.
-- `codomyrmex.utils.cli_helpers` — 
+- `codomyrmex.utils.cli_helpers` —
 - `codomyrmex.utils.graph` — Graph algorithms shared across orchestrator and swarm modules.
 - `codomyrmex.utils.hashing` — Consistent hashing and content-addressable utilities.
 - `codomyrmex.utils.i18n.__init__` — Internationalization (i18n) Module
@@ -2277,7 +2277,7 @@ Package: `codomyrmex` (2351 module file(s))
 - `codomyrmex.utils.retry_sync` — Configurable retry decorator with backoff strategies.
 - `codomyrmex.validation.__init__` — Validation utilities for system integrity and integration.
 - `codomyrmex.validation.contextual` — Contextual validator for cross-field validation rules.
-- `codomyrmex.validation.examples_validator` — 
+- `codomyrmex.validation.examples_validator` —
 - `codomyrmex.validation.exceptions` — Validation Exception Classes.
 - `codomyrmex.validation.mcp_tools` — MCP tool definitions for the validation module.
 - `codomyrmex.validation.pai` — PAI validation utilities.

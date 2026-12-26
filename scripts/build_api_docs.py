@@ -126,7 +126,7 @@ def generate(root: Path, package: str | None) -> str:
     for path, tree in modules:
         rel = path.relative_to(pkg_dir.parent).with_suffix("")
         mod = ".".join(rel.parts)
-        lines.append(f"- `{mod}` — {_summary(tree)}")
+        lines.append(f"- `{mod}` — {_summary(tree)}".rstrip())
     lines.append("")
     for path, tree in modules:
         rel = path.relative_to(pkg_dir.parent).with_suffix("")

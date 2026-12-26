@@ -22,7 +22,6 @@ uv run ty check src/ scripts/ tests/
 uv build
 ```
 
-
 ## Repository-standard test
 
 `tests/test_repository_standard.py` reads real tracked files and verifies the
