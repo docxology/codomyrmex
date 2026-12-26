@@ -12,6 +12,7 @@ hooks:
 # linked through the generated semantic HTML artifact.
 exclude_docs: |
   /README.md
+  /api/README.md
   /security/README.md
   /skills/README.md
   /modules/agents/README.md
@@ -29,6 +30,7 @@ exclude_docs: |
   /modules/website/README.md
   /manuscript/[0-9]*.md
   /manuscript/preamble.md
+  /manuscript/resolved/*.md
 
 # The repository contains a broad reference corpus. Navigation is curated
 # below; unlisted pages remain searchable and linkable without warning.

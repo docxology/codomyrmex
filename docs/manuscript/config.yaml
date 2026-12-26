@@ -24,7 +24,7 @@ paper:
 # successor mode for standalone clones where the sibling checkout is absent.
 template:
   repository: "docxology/template"
-  revision: "0cb18ad052c1253c0b4e2f3b397fc67c75f6f0a0"
+  revision: "0cb18ad052c1253c0b4e2f3b397fc67c75f6f0a0" # pragma: allowlist secret
   hydration_entrypoint: "infrastructure.rendering.manuscript_injection.write_resolved_manuscript_tree"
 
 # Figure metadata is the single source for manuscript captions, evidence class,
@@ -823,9 +823,9 @@ experiment:
   #   NORMAL: 1.0  — standard/default coordination signals (e.g. NEED)
   #   SLOW:   0.2  — persistent memory signals (e.g. SUCCESS, HUMAN_PRIORITY)
   decay_rates:
-    - FAST    # 3.0
-    - NORMAL  # 1.0
-    - SLOW    # 0.2
+    - FAST # 3.0
+    - NORMAL # 1.0
+    - SLOW # 0.2
 
   # Agent role taxonomy in the Codomyrmex colony:
   #   SANDBOX:      untrusted new agents; all proposals hard-refused by the gate
@@ -866,8 +866,8 @@ experiment:
   # Sourced from models.py constants (_TRUST_DELTA_PASS / _TRUST_DELTA_FAIL).
   # Changing these values propagates automatically to manuscript Tables 2 and 3
   # via CONFIG_TRUST_DELTA_PASS / CONFIG_TRUST_DELTA_FAIL tokens.
-  trust_delta_pass: 0.04     # +0.04 per successful outcome (no repair)
-  trust_delta_fail: -0.08    # -0.08 per failed outcome
+  trust_delta_pass: 0.04 # +0.04 per successful outcome (no repair)
+  trust_delta_fail: -0.08 # -0.08 per failed outcome
 
   # Falsification attack vectors applied per actuation proposal.
   # The FalsificationWorker used by both propose_action and colony_falsify_plan
@@ -942,3 +942,25 @@ experiment:
   paired_fixture:
     agent_trust: 0.50
     recovery_ticks: 20
+
+# Canonical ordered section list for the docxology public-repository standard
+# and scripts/render_manuscript.py.
+# Token-hydrated sections live in docs/manuscript/resolved/; the top-level sources are the template inputs.
+files:
+  - "resolved/00_00_cover.md"
+  - "resolved/00_abstract.md"
+  - "resolved/01_introduction.md"
+  - "resolved/02_methodology.md"
+  - "resolved/02_theory.md"
+  - "resolved/03_results.md"
+  - "resolved/04_conclusion.md"
+  - "resolved/05_experimental_setup.md"
+  - "resolved/06_reproducibility.md"
+  - "resolved/07_scope_and_related_work.md"
+  - "resolved/08_active_inference.md"
+  - "resolved/09_research_roadmap.md"
+  - "resolved/10_formalism_code_crosswalk.md"
+  - "resolved/11_supplemental_notation.md"
+  - "resolved/90_appendix_design_rationale.md"
+  - "resolved/98_acknowledgements.md"
+  - "resolved/99_references.md"

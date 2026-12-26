@@ -23,7 +23,7 @@
 
 > **A comprehensive, modular, agentic Python ecosystem for software engineering, personal AI infrastructure, and multi-agent orchestration.**
 
-Codomyrmex is a modular library of **132 top-level modules** under `src/codomyrmex/` spanning AI agents, cloud infrastructure, security, finance, multimedia, and more. The count is honest (every directory has an `__init__.py`) — roughly **25 modules are substantial production surfaces** (agents, llm, cloud, security, coding, documentation, orchestrator, etc.), **~75 are legitimate but narrower utilities**, and **~30 are teaching/exploratory modules** (dpo, nas, ssm, softmax_opt, etc.) that demonstrate techniques rather than ship production workflows. A documented **Zero-Mock** policy governs the active test suites, while the measured quality gates and inventory describe what was actually checked in a given run; they do not imply that every method is complete or production-safe. In the complete locked dependency profile, the ecosystem exposes **622** runtime MCP tools in the generated manifest and **632** production `@mcp_tool` decorator lines in Python sources for Claude, Gemini, GPT, and any Model Context Protocol client ([docs/reference/inventory.md](docs/reference/inventory.md)). It includes **3,000+ Python files**, **37,469** collected tests (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --pytest`), **1,221** Markdown files under `docs/`, and **37** tracked workflow definitions (`.github/workflows/*.yml`). These are measured snapshot values for that dependency profile; refresh the linked inventory before treating them as current.
+Codomyrmex is a modular library of **132 top-level modules** under `src/codomyrmex/` spanning AI agents, cloud infrastructure, security, finance, multimedia, and more. The count is honest (every directory has an `__init__.py`) — roughly **25 modules are substantial production surfaces** (agents, llm, cloud, security, coding, documentation, orchestrator, etc.), **~75 are legitimate but narrower utilities**, and **~30 are teaching/exploratory modules** (dpo, nas, ssm, softmax_opt, etc.) that demonstrate techniques rather than ship production workflows. A documented **Zero-Mock** policy governs the active test suites, while the measured quality gates and inventory describe what was actually checked in a given run; they do not imply that every method is complete or production-safe. In the complete locked dependency profile, the ecosystem exposes **622** runtime MCP tools in the generated manifest and **632** production `@mcp_tool` decorator lines in Python sources for Claude, Gemini, GPT, and any Model Context Protocol client ([docs/reference/inventory.md](docs/reference/inventory.md)). It includes **3,000+ Python files**, **37,469** collected tests (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --pytest`), **1,257** Markdown files under `docs/`, and **37** tracked workflow definitions (`.github/workflows/*.yml`). These are measured snapshot values for that dependency profile; refresh the linked inventory before treating them as current.
 
 ## Technical report
 
@@ -505,7 +505,7 @@ sequenceDiagram
 codomyrmex/
 ├── .github/                  # 37 GitHub Actions workflows, templates, docs
 ├── config/                   # 100 top-level config dirs, 94 config.yaml files
-├── docs/                     # 1,221 Markdown files (see inventory); 21 top-level sections
+├── docs/                     # 1,257 Markdown files (see inventory); 21 top-level sections
 │   ├── ARCHITECTURE.md       # System architecture
 │   ├── AGENTS.md             # Agent coordination
 │   ├── SPEC.md               # Technical specification
@@ -542,7 +542,7 @@ codomyrmex/
 | **Total Modules** | 132 (top-level under `src/codomyrmex/`) |
 | **Total Python Files** | 3,000+ |
 | **Collected tests** | 37,469 in the complete locked dependency profile (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --pytest`) |
-| **Documentation Files** | 1,221 Markdown under `docs/` (`find docs -name '*.md'`) |
+| **Documentation Files** | 1,257 Markdown under `docs/` (`find docs -name '*.md'`) |
 | **GitHub Workflows** | 37 (`.github/workflows/*.yml`) |
 | **MCP Runtime Tools** | 622 (generated runtime manifest in the complete locked dependency profile) |
 | **MCP Tool Decorators** | 632 (`@mcp_tool` lines, production tree) |
@@ -796,7 +796,7 @@ Copyright © 2025–2026 The Codomyrmex Contributors ([@docxology](https://githu
 
 <p align="center">
   <b>Built with 🐜 Codomyrmex — A Modular Software Colony</b><br>
-  <sub>132 modules · 622 runtime MCP tools · 632 decorators · 1,221 docs · 37 workflows · Zero-Mock policy · Evidence-scoped</sub>
+  <sub>132 modules · 622 runtime MCP tools · 632 decorators · 1,257 docs · 37 workflows · Zero-Mock policy · Evidence-scoped</sub>
 </p>
 
 <!-- Keywords for discoverability: AI agent framework, MCP tools, Model Context Protocol, autonomous software engineering, multi-agent orchestration, LLM tooling, Python AI library, agentic coding, Claude tools, Gemini tools, GPT tools, vector store, graph RAG, code analysis, static analysis, security scanning, personal AI infrastructure, PAI -->
