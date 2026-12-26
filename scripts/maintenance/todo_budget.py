@@ -15,6 +15,7 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path("config/todo_budget.json")
@@ -22,7 +23,7 @@ REPORT_PATH = Path("docs/plans/todo-marker-budget.md")
 MARKER = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 
 
-def load_config(root: Path) -> dict[str, object]:
+def load_config(root: Path) -> dict[str, Any]:
     path = root / CONFIG_PATH
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -39,7 +40,7 @@ def tracked_files(root: Path) -> list[str]:
     return [line for line in completed.stdout.splitlines() if line]
 
 
-def scan(root: Path, config: dict[str, object]) -> tuple[int, Counter[str]]:
+def scan(root: Path, config: dict[str, Any]) -> tuple[int, Counter[str]]:
     scopes = tuple(
         str(item)
         for item in config.get("scope_prefixes", ["src/", "scripts/", "config/"])
@@ -72,7 +73,7 @@ def scan(root: Path, config: dict[str, object]) -> tuple[int, Counter[str]]:
     return sum(counts.values()), counts
 
 
-def render_report(config: dict[str, object], total: int, counts: Counter[str]) -> str:
+def render_report(config: dict[str, Any], total: int, counts: Counter[str]) -> str:
     budget = int(str(config["max_active_markers"]))
     allowlist = [str(item) for item in config.get("allowlist_paths", [])]
     lines = [
