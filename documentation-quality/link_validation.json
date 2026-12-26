@@ -22,15 +22,22 @@
   },
   {
     "file": "TODO.md",
+    "link": "docs/plans/todo-marker-budget.md",
+    "line": 7,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "TODO.md",
     "link": "src/codomyrmex/model_context_protocol/SECURITY.md#delegated-url-tools",
-    "line": 31,
+    "line": 32,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "TODO.md",
     "link": "docs/modules/llm/mlx-profiling-study.md#2026-10-19-fresh-process-replication",
-    "line": 37,
+    "line": 38,
     "status": "ok",
     "message": "File exists"
   },
@@ -4824,50 +4831,64 @@
   },
   {
     "file": "CHANGELOG.md",
+    "link": "TODO.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "CHANGELOG.md",
+    "link": "docs/plans/todo-marker-budget.md",
+    "line": 12,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "CHANGELOG.md",
     "link": "src/codomyrmex/model_context_protocol/SECURITY.md#delegated-url-tools",
-    "line": 130,
+    "line": 136,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "CHANGELOG.md",
     "link": "docs/modules/llm/mlx-profiling-study.md",
-    "line": 176,
+    "line": 182,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:11434/api/embed`",
-    "line": 677,
-    "status": "external",
-    "message": "External link (not validated)"
-  },
-  {
-    "file": "CHANGELOG.md",
-    "link": "http://localhost:11434\"",
-    "line": 677,
-    "status": "external",
-    "message": "External link (not validated)"
-  },
-  {
-    "file": "CHANGELOG.md",
-    "link": "http://localhost:3100`",
     "line": 683,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
+    "link": "http://localhost:11434\"",
+    "line": 683,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "CHANGELOG.md",
+    "link": "http://localhost:3100`",
+    "line": 689,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "CHANGELOG.md",
     "link": "mailto:FristonBlanket@gmail.com",
-    "line": 771,
+    "line": 777,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:8080/`",
-    "line": 1612,
+    "line": 1618,
     "status": "external",
     "message": "External link (not validated)"
   },

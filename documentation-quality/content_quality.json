@@ -19,8 +19,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1481,
-      "link_count": 4
+      "word_count": 1502,
+      "link_count": 5
     }
   },
   {
@@ -139,8 +139,8 @@
       "heading_count": 179,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 12404,
-      "link_count": 5
+      "word_count": 12446,
+      "link_count": 7
     }
   },
   {
@@ -64708,6 +64708,18 @@
       "code_block_count": 1,
       "word_count": 764,
       "link_count": 3
+    }
+  },
+  {
+    "file": "docs/plans/todo-marker-budget.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 3,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 171,
+      "link_count": 0
     }
   },
   {
