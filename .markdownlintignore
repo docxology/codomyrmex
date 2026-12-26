@@ -14,3 +14,6 @@ docs/api/index.md
 
 # Generated token-free manuscript mirror (hydrated sources; not hand-edited).
 **/docs/manuscript/resolved/**
+
+# Agent metadata directory (not part of the documentation site).
+.agent/**

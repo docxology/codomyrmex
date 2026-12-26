@@ -8,6 +8,22 @@ After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.
 
 ## [Unreleased]
 
+### Security
+
+- Remove `shell=True` from the Claude `SystemOpsMixin.run_command` path: string
+  commands are parsed with `shlex.split` and executed as argv with `shell=False`
+  by default; callers requiring shell syntax must pass `allow_shell=True`
+  explicitly, with regression tests for metacharacters, command substitution,
+  and argv execution (#798).
+
+### Documentation
+
+- Add the docxology public-repository standard surfaces: documentation index,
+  repository standard, verification guide, guides, release notes, generated API
+  index, manuscript contract files, and repository-standard tests.
+- Close RASP documentation gaps by adding AGENTS.md/README.md files for the new
+  standard documentation subdirectories.
+
 ## [2026.12.0] - In development
 
 ### Package identity and release assurance
