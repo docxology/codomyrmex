@@ -1,21 +1,21 @@
 {
-  "generated": "2026-12-25T01:45:22.687895",
+  "generated": "2026-12-26T03:28:47.984909",
   "links": {
-    "total": 16064,
+    "total": 16530,
     "broken": 0,
-    "valid": 15593,
-    "external": 471
+    "valid": 15990,
+    "external": 540
   },
   "quality": {
-    "files": 5474,
-    "avg_score": 99.17610522469857,
+    "files": 5489,
+    "avg_score": 99.17198032428493,
     "min_score": 75,
     "max_score": 100,
-    "placeholder_total": 0
+    "placeholder_total": 1
   },
   "agents": {
-    "total": 1374,
-    "valid": 1374,
+    "total": 1379,
+    "valid": 1379,
     "avg_score": 100.0
   }
 }

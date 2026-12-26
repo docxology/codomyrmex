@@ -136,10 +136,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 177,
+      "heading_count": 179,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 12319,
+      "word_count": 12404,
       "link_count": 5
     }
   },
@@ -24342,7 +24342,7 @@
       "heading_count": 40,
       "placeholder_count": 0,
       "code_block_count": 28,
-      "word_count": 1782,
+      "word_count": 1823,
       "link_count": 4
     }
   },
@@ -24426,7 +24426,7 @@
       "heading_count": 14,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 642,
+      "word_count": 695,
       "link_count": 4
     }
   },
@@ -51539,6 +51539,18 @@
     }
   },
   {
+    "file": "docs/repository-standard.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 12,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 1243,
+      "link_count": 0
+    }
+  },
+  {
     "file": "docs/DEPENDENCIES.md",
     "score": 100,
     "issues": [],
@@ -51575,6 +51587,18 @@
     }
   },
   {
+    "file": "docs/documentation-index.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 3,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 2583,
+      "link_count": 375
+    }
+  },
+  {
     "file": "docs/ARCHITECTURE.md",
     "score": 100,
     "issues": [],
@@ -51608,6 +51632,18 @@
       "code_block_count": 1,
       "word_count": 708,
       "link_count": 50
+    }
+  },
+  {
+    "file": "docs/verification.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 3,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 358,
+      "link_count": 0
     }
   },
   {
@@ -62487,6 +62523,80 @@
     }
   },
   {
+    "file": "docs/guides/versioning-and-releases.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 3,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 111,
+      "link_count": 0
+    }
+  },
+  {
+    "file": "docs/guides/testing.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 4,
+      "placeholder_count": 0,
+      "code_block_count": 5,
+      "word_count": 137,
+      "link_count": 0
+    }
+  },
+  {
+    "file": "docs/guides/README.md",
+    "score": 90,
+    "issues": [
+      "Document appears too short"
+    ],
+    "metrics": {
+      "heading_count": 1,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 48,
+      "link_count": 5
+    }
+  },
+  {
+    "file": "docs/guides/getting-started.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 3,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 92,
+      "link_count": 2
+    }
+  },
+  {
+    "file": "docs/guides/manuscript-rendering.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 2,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 115,
+      "link_count": 0
+    }
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 5,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 128,
+      "link_count": 5
+    }
+  },
+  {
     "file": "docs/agents/PAI.md",
     "score": 100,
     "issues": [],
@@ -65445,6 +65555,44 @@
     }
   },
   {
+    "file": "docs/api/README.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 2,
+      "placeholder_count": 0,
+      "code_block_count": 1,
+      "word_count": 89,
+      "link_count": 2
+    }
+  },
+  {
+    "file": "docs/api/index.md",
+    "score": 95,
+    "issues": [
+      "Found 1 placeholders/TODOs"
+    ],
+    "metrics": {
+      "heading_count": 2353,
+      "placeholder_count": 1,
+      "code_block_count": 16,
+      "word_count": 373184,
+      "link_count": 0
+    }
+  },
+  {
+    "file": "docs/api/AGENTS.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 5,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 134,
+      "link_count": 3
+    }
+  },
+  {
     "file": "docs/verification/README.md",
     "score": 100,
     "issues": [],
@@ -65610,6 +65758,46 @@
       "code_block_count": 0,
       "word_count": 225,
       "link_count": 1
+    }
+  },
+  {
+    "file": "docs/releases/v2026.12.0.md",
+    "score": 90,
+    "issues": [
+      "Document appears too short"
+    ],
+    "metrics": {
+      "heading_count": 1,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 30,
+      "link_count": 0
+    }
+  },
+  {
+    "file": "docs/releases/README.md",
+    "score": 90,
+    "issues": [
+      "Document appears too short"
+    ],
+    "metrics": {
+      "heading_count": 1,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 39,
+      "link_count": 2
+    }
+  },
+  {
+    "file": "docs/releases/AGENTS.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 5,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 109,
+      "link_count": 3
     }
   },
   {

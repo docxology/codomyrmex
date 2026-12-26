@@ -4825,49 +4825,49 @@
   {
     "file": "CHANGELOG.md",
     "link": "src/codomyrmex/model_context_protocol/SECURITY.md#delegated-url-tools",
-    "line": 114,
+    "line": 130,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "CHANGELOG.md",
     "link": "docs/modules/llm/mlx-profiling-study.md",
-    "line": 160,
+    "line": 176,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:11434/api/embed`",
-    "line": 661,
+    "line": 677,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:11434\"",
-    "line": 661,
+    "line": 677,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:3100`",
-    "line": 667,
+    "line": 683,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
     "link": "mailto:FristonBlanket@gmail.com",
-    "line": 755,
+    "line": 771,
     "status": "external",
     "message": "External link (not validated)"
   },
   {
     "file": "CHANGELOG.md",
     "link": "http://localhost:8080/`",
-    "line": 1596,
+    "line": 1612,
     "status": "external",
     "message": "External link (not validated)"
   },
@@ -35751,28 +35751,28 @@
   {
     "file": "src/codomyrmex/agents/claude/API_SPECIFICATION.md",
     "link": "README.md",
-    "line": 701,
+    "line": 707,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "src/codomyrmex/agents/claude/API_SPECIFICATION.md",
     "link": "AGENTS.md",
-    "line": 702,
+    "line": 708,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "src/codomyrmex/agents/claude/API_SPECIFICATION.md",
     "link": "MCP_TOOL_SPECIFICATION.md",
-    "line": 703,
+    "line": 709,
     "status": "ok",
     "message": "File exists"
   },
   {
     "file": "src/codomyrmex/agents/claude/API_SPECIFICATION.md",
     "link": "SPEC.md",
-    "line": 704,
+    "line": 710,
     "status": "ok",
     "message": "File exists"
   },
@@ -72926,6 +72926,2631 @@
     "message": "File exists"
   },
   {
+    "file": "docs/documentation-index.md",
+    "link": "README.md",
+    "line": 9,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "repository-standard.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "documentation-index.md",
+    "line": 11,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "verification.md",
+    "line": 12,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "guides/getting-started.md",
+    "line": 13,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "guides/testing.md",
+    "line": 14,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "guides/manuscript-rendering.md",
+    "line": 15,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "guides/versioning-and-releases.md",
+    "line": 16,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/README.md",
+    "line": 17,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "api/README.md",
+    "line": 18,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "api/index.md",
+    "line": 19,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "releases/v2026.12.0.md",
+    "line": 20,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "ARCHITECTURE.md",
+    "line": 26,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "DEPENDENCIES.md",
+    "line": 27,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "PAI_DASHBOARD.md",
+    "line": 28,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/README.md",
+    "line": 29,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/agent-interoperability.md",
+    "line": 30,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/agent_setup/README.md",
+    "line": 31,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/agentic_seek/README.md",
+    "line": 32,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/ai_code_editing/README.md",
+    "line": 33,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/claude/README.md",
+    "line": 34,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/cli/README.md",
+    "line": 35,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/codex/README.md",
+    "line": 36,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/context/README.md",
+    "line": 37,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/core/README.md",
+    "line": 38,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/deepseek/README.md",
+    "line": 39,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/droid/README.md",
+    "line": 40,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/evaluation/README.md",
+    "line": 41,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/every_code/README.md",
+    "line": 42,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/gemini/README.md",
+    "line": 43,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/generic/README.md",
+    "line": 44,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/git_agent/README.md",
+    "line": 45,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/google_workspace/README.md",
+    "line": 46,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/hermes/README.md",
+    "line": 47,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/hermes/assets/README.md",
+    "line": 48,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/history/README.md",
+    "line": 49,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/infrastructure/README.md",
+    "line": 50,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/jules/README.md",
+    "line": 51,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/learning/README.md",
+    "line": 52,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/memory/README.md",
+    "line": 53,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/meta/README.md",
+    "line": 54,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/mission_control/README.md",
+    "line": 55,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/mistral_vibe/README.md",
+    "line": 56,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/navigation/README.md",
+    "line": 57,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/o1/README.md",
+    "line": 58,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/open_gauss/README.md",
+    "line": 59,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/openclaw/README.md",
+    "line": 60,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/opencode/README.md",
+    "line": 61,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/openfang/README.md",
+    "line": 62,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/pai/README.md",
+    "line": 63,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/paperclip/README.md",
+    "line": 64,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/perplexity/README.md",
+    "line": 65,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/pi/README.md",
+    "line": 66,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/planner/README.md",
+    "line": 67,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/pooling/README.md",
+    "line": 68,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/qwen/README.md",
+    "line": 69,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/rules/README.md",
+    "line": 70,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/specialized/README.md",
+    "line": 71,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/theory/README.md",
+    "line": 72,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agents/transport/README.md",
+    "line": 73,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/README.md",
+    "line": 74,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/alignment_and_safety.md",
+    "line": 75,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/emergence_and_scale.md",
+    "line": 76,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/formal_specification.md",
+    "line": 77,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/memory_and_continuity.md",
+    "line": 78,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/orchestration_as_cognition.md",
+    "line": 79,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/recursive_self_improvement.md",
+    "line": 80,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/scaffolding.md",
+    "line": 81,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/the_colony_thesis.md",
+    "line": 82,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/tool_use_and_agency.md",
+    "line": 83,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "agi/world_models.md",
+    "line": 84,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "assets/README.md",
+    "line": 85,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "assets/demo_stills/README.md",
+    "line": 86,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/README.md",
+    "line": 87,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/eusociality.md",
+    "line": 88,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/evolution.md",
+    "line": 89,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/free_energy.md",
+    "line": 90,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/immune_system.md",
+    "line": 91,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/memory_and_forgetting.md",
+    "line": 92,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/metabolism.md",
+    "line": 93,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/myrmecology.md",
+    "line": 94,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/stigmergy.md",
+    "line": 95,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/superorganism.md",
+    "line": 96,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/swarm_intelligence.md",
+    "line": 97,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "bio/symbiosis.md",
+    "line": 98,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/README.md",
+    "line": 99,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/active_inference.md",
+    "line": 100,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/cognitive_modeling.md",
+    "line": 101,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/cognitive_security.md",
+    "line": 102,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/ergonomics.md",
+    "line": 103,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/industrialization.md",
+    "line": 104,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/signal_information_theory.md",
+    "line": 105,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "cognitive/stigmergy.md",
+    "line": 106,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "compliance/MOCK_AUDIT.md",
+    "line": 107,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "compliance/README.md",
+    "line": 108,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "compliance/SECURITY_AUDIT_REPORT_2026-07-31.md",
+    "line": 109,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "deployment/README.md",
+    "line": 110,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "deployment/production.md",
+    "line": 111,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/README.md",
+    "line": 112,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/code-review-and-sarif.md",
+    "line": 113,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/documentation.md",
+    "line": 114,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/environment-setup.md",
+    "line": 115,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/google-integration.md",
+    "line": 116,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/multi-agent-git.md",
+    "line": 117,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/testing-strategy.md",
+    "line": 118,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "development/uv-usage-guide.md",
+    "line": 119,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "examples/README.md",
+    "line": 120,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "examples/USAGE_EXAMPLES.md",
+    "line": 121,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "examples/basic-examples.md",
+    "line": 122,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "examples/integration-examples.md",
+    "line": 123,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "examples/orchestration-examples.md",
+    "line": 124,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/GETTING_STARTED_WITH_AGENTS.md",
+    "line": 125,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/README.md",
+    "line": 126,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/full-setup.md",
+    "line": 127,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/installation.md",
+    "line": 128,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/quickstart.md",
+    "line": 129,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/setup.md",
+    "line": 130,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "getting-started/tutorials/README.md",
+    "line": 131,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "index.md",
+    "line": 132,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/README.md",
+    "line": 133,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/ci-cd.md",
+    "line": 134,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/cloud.md",
+    "line": 135,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/database.md",
+    "line": 136,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/external-systems.md",
+    "line": 137,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/fabric-ai-integration.md",
+    "line": 138,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/monitoring.md",
+    "line": 139,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "integration/overview-and-patterns.md",
+    "line": 140,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/00_00_cover.md",
+    "line": 141,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/00_abstract.md",
+    "line": 142,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/01_introduction.md",
+    "line": 143,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/02_methodology.md",
+    "line": 144,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/02_theory.md",
+    "line": 145,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/03_results.md",
+    "line": 146,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/04_conclusion.md",
+    "line": 147,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/05_experimental_setup.md",
+    "line": 148,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/06_reproducibility.md",
+    "line": 149,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/07_scope_and_related_work.md",
+    "line": 150,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/08_active_inference.md",
+    "line": 151,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/09_research_roadmap.md",
+    "line": 152,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/10_formalism_code_crosswalk.md",
+    "line": 153,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/11_supplemental_notation.md",
+    "line": 154,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/90_appendix_design_rationale.md",
+    "line": 155,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/98_acknowledgements.md",
+    "line": 156,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/99_references.md",
+    "line": 157,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/MANUSCRIPT_STATUS.md",
+    "line": 158,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/SYNTAX.md",
+    "line": 159,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/figures/README.md",
+    "line": 160,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "manuscript/preamble.md",
+    "line": 161,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/README.md",
+    "line": 162,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agentic_memory/README.md",
+    "line": 163,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agentic_memory/obsidian/README.md",
+    "line": 164,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agents/PAI/README.md",
+    "line": 165,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agents/README.md",
+    "line": 166,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agents/open_gauss/README.md",
+    "line": 167,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/agents/tutorials/README.md",
+    "line": 168,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ai_gateway/README.md",
+    "line": 169,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/aider/README.md",
+    "line": 170,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/api/README.md",
+    "line": 171,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/audio/README.md",
+    "line": 172,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/auth/README.md",
+    "line": 173,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/autograd/README.md",
+    "line": 174,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/bio_simulation/README.md",
+    "line": 175,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cache/README.md",
+    "line": 176,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/calendar_integration/README.md",
+    "line": 177,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cerebrum/README.md",
+    "line": 178,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cerebrum/tutorials/README.md",
+    "line": 179,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ci_cd_automation/README.md",
+    "line": 180,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cli/README.md",
+    "line": 181,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cloud/README.md",
+    "line": 182,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/coding/README.md",
+    "line": 183,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/collaboration/README.md",
+    "line": 184,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/colony_kernel/README.md",
+    "line": 185,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/compression/README.md",
+    "line": 186,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/concurrency/README.md",
+    "line": 187,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/config_audits/README.md",
+    "line": 188,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/config_management/README.md",
+    "line": 189,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/config_monitoring/README.md",
+    "line": 190,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/container_optimization/README.md",
+    "line": 191,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/containerization/README.md",
+    "line": 192,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/cost_management/README.md",
+    "line": 193,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/crypto/README.md",
+    "line": 194,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/dark/README.md",
+    "line": 195,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/data_curation/README.md",
+    "line": 196,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/data_lineage/README.md",
+    "line": 197,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/data_visualization/README.md",
+    "line": 198,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/data_visualization/tutorials/README.md",
+    "line": 199,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/database_management/README.md",
+    "line": 200,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/defense/README.md",
+    "line": 201,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/demos/README.md",
+    "line": 202,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/dependency-graph.md",
+    "line": 203,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/dependency_injection/README.md",
+    "line": 204,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/deployment/README.md",
+    "line": 205,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/distillation/README.md",
+    "line": 206,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/distributed_training/README.md",
+    "line": 207,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/docs_gen/README.md",
+    "line": 208,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/documentation/README.md",
+    "line": 209,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/documents/README.md",
+    "line": 210,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/documents/tutorials/README.md",
+    "line": 211,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/dpo/README.md",
+    "line": 212,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/edge_computing/README.md",
+    "line": 213,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/email/README.md",
+    "line": 214,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/embodiment/README.md",
+    "line": 215,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/encryption/README.md",
+    "line": 216,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/environment_setup/README.md",
+    "line": 217,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/environment_setup/tutorials/README.md",
+    "line": 218,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/eval_harness/README.md",
+    "line": 219,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/events/README.md",
+    "line": 220,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/evolutionary_ai/README.md",
+    "line": 221,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/examples/README.md",
+    "line": 222,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/exceptions/README.md",
+    "line": 223,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/feature_flags/README.md",
+    "line": 224,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/feature_store/README.md",
+    "line": 225,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/file_system/README.md",
+    "line": 226,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/finance/README.md",
+    "line": 227,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/formal_verification/README.md",
+    "line": 228,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/fpf/README.md",
+    "line": 229,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/git_analysis/README.md",
+    "line": 230,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/git_operations/README.md",
+    "line": 231,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/git_operations/tutorials/README.md",
+    "line": 232,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/graph_rag/README.md",
+    "line": 233,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ide/README.md",
+    "line": 234,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/identity/README.md",
+    "line": 235,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/image/README.md",
+    "line": 236,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/interpretability/README.md",
+    "line": 237,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/language_detection/README.md",
+    "line": 238,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/languages/README.md",
+    "line": 239,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/llm/README.md",
+    "line": 240,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/logging_monitoring/README.md",
+    "line": 241,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/logging_monitoring/tutorials/README.md",
+    "line": 242,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/logistics/README.md",
+    "line": 243,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/logit_processor/README.md",
+    "line": 244,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/lora/README.md",
+    "line": 245,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/maintenance/README.md",
+    "line": 246,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/manuscript/README.md",
+    "line": 247,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/market/README.md",
+    "line": 248,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/matmul_kernel/README.md",
+    "line": 249,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/meme/README.md",
+    "line": 250,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ml_pipeline/README.md",
+    "line": 251,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/model_context_protocol/README.md",
+    "line": 252,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/model_context_protocol/tutorials/README.md",
+    "line": 253,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/model_merger/README.md",
+    "line": 254,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/model_ops/README.md",
+    "line": 255,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/module-reference.md",
+    "line": 256,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/module_template/README.md",
+    "line": 257,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/module_template/tutorials/README.md",
+    "line": 258,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/multimodal/README.md",
+    "line": 259,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/nas/README.md",
+    "line": 260,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/networking/README.md",
+    "line": 261,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/networks/README.md",
+    "line": 262,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/neural/README.md",
+    "line": 263,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ollama.md",
+    "line": 264,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/operating_system/README.md",
+    "line": 265,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/orchestrator/README.md",
+    "line": 266,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/overview.md",
+    "line": 267,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/pai_pm/README.md",
+    "line": 268,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/peft/README.md",
+    "line": 269,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/performance/README.md",
+    "line": 270,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/physical_management/README.md",
+    "line": 271,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/plugin_system/README.md",
+    "line": 272,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/preprocessing/README.md",
+    "line": 273,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/privacy/README.md",
+    "line": 274,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/prompt_engineering/README.md",
+    "line": 275,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/quantization/README.md",
+    "line": 276,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/quantum/README.md",
+    "line": 277,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/relations/README.md",
+    "line": 278,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/relationships.md",
+    "line": 279,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/release/README.md",
+    "line": 280,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/rlhf/README.md",
+    "line": 281,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/scrape/README.md",
+    "line": 282,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/search/README.md",
+    "line": 283,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/README.md",
+    "line": 284,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/ai_safety/README.md",
+    "line": 285,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/audit/README.md",
+    "line": 286,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/cognitive/README.md",
+    "line": 287,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/compliance/README.md",
+    "line": 288,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/digital/README.md",
+    "line": 289,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/governance/README.md",
+    "line": 290,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/physical/README.md",
+    "line": 291,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/scanning/README.md",
+    "line": 292,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/secrets/README.md",
+    "line": 293,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/security/theory/README.md",
+    "line": 294,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/semantic_router/README.md",
+    "line": 295,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/serialization/README.md",
+    "line": 296,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/simulation/README.md",
+    "line": 297,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/skills/README.md",
+    "line": 298,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/slm/README.md",
+    "line": 299,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/softmax_opt/README.md",
+    "line": 300,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/soul/README.md",
+    "line": 301,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/spatial/README.md",
+    "line": 302,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/ssm/README.md",
+    "line": 303,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/static_analysis/README.md",
+    "line": 304,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/synthetic_data/README.md",
+    "line": 305,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/system_discovery/README.md",
+    "line": 306,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/telemetry/README.md",
+    "line": 307,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/templating/README.md",
+    "line": 308,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/terminal_interface/README.md",
+    "line": 309,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/testing/README.md",
+    "line": 310,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/tests/README.md",
+    "line": 311,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/text_to_sql/README.md",
+    "line": 312,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/tokenizer/README.md",
+    "line": 313,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/tool_use/README.md",
+    "line": 314,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/tree_sitter/README.md",
+    "line": 315,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/utils/README.md",
+    "line": 316,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/validation/README.md",
+    "line": 317,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/vector_store/README.md",
+    "line": 318,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/video/README.md",
+    "line": 319,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/vision/README.md",
+    "line": 320,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/wallet/README.md",
+    "line": 321,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/website/README.md",
+    "line": 322,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "modules/website/tutorials/README.md",
+    "line": 323,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/README.md",
+    "line": 324,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/api-reference.md",
+    "line": 325,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/architecture.md",
+    "line": 326,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/dashboard-setup.md",
+    "line": 327,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/on-ramp.md",
+    "line": 328,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/screenshots/README.md",
+    "line": 329,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/skills-and-commands.md",
+    "line": 330,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/tools-reference.md",
+    "line": 331,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "pai/workflows.md",
+    "line": 332,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/2026-03-05-pai-pm-module-integration.md",
+    "line": 333,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/README.md",
+    "line": 334,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/agents-readme-gap-report.md",
+    "line": 335,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/manuscript-red-team-review-2026-08-01.md",
+    "line": 336,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/rasp-audit-progress.md",
+    "line": 337,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/readme_agents_hand_pass.md",
+    "line": 338,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/thermo-nuclear-code-quality-review-2026-07-05.md",
+    "line": 339,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "plans/thermo-nuclear-module-rollup-2026-07-05.md",
+    "line": 340,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/README.md",
+    "line": 341,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/architecture-overview.md",
+    "line": 342,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/architecture.md",
+    "line": 343,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/ci-release-hardening-handoff-2026-07-31.md",
+    "line": 344,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/codebase_audit.md",
+    "line": 345,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/contributing.md",
+    "line": 346,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project/docs_audit.md",
+    "line": 347,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/README.md",
+    "line": 348,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/config-driven-operations.md",
+    "line": 349,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/dispatch-coordination.md",
+    "line": 350,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/project-lifecycle-guide.md",
+    "line": 351,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/project-template-schema.md",
+    "line": 352,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/resource-configuration.md",
+    "line": 353,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/task-orchestration-guide.md",
+    "line": 354,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "project_orchestration/workflow-configuration-schema.md",
+    "line": 355,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/README.md",
+    "line": 356,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/api-complete.md",
+    "line": 357,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/api.md",
+    "line": 358,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/changelog.md",
+    "line": 359,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/cli.md",
+    "line": 360,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/glossary.md",
+    "line": 361,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/inventory.md",
+    "line": 362,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/mcp-tool-spec-coverage.md",
+    "line": 363,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/migration-guide.md",
+    "line": 364,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/orchestrator.md",
+    "line": 365,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/performance-benchmarks.md",
+    "line": 366,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/performance-optimization.md",
+    "line": 367,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/performance.md",
+    "line": 368,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/security.md",
+    "line": 369,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "reference/troubleshooting.md",
+    "line": 370,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "releases/v2026.12.0.md",
+    "line": 371,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/README.md",
+    "line": 372,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/ai-safety.md",
+    "line": 373,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/cognitive-security.md",
+    "line": 374,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/digital-security.md",
+    "line": 375,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/index.md",
+    "line": 376,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/physical-security.md",
+    "line": 377,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/security-theory.md",
+    "line": 378,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "security/trust-and-governance.md",
+    "line": 379,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/README.md",
+    "line": 380,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/composition-and-testing.md",
+    "line": 381,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/discovery-and-execution.md",
+    "line": 382,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/index.md",
+    "line": 383,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/marketplace-and-governance.md",
+    "line": 384,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "skills/skill-lifecycle.md",
+    "line": 385,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "todo/COLONY_KERNEL.md",
+    "line": 386,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "todo/README.md",
+    "line": 387,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/documentation-index.md",
+    "link": "verification/README.md",
+    "line": 388,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
     "file": "docs/ARCHITECTURE.md",
     "link": "reference/inventory.md",
     "line": 7,
@@ -96635,6 +99260,90 @@
     "message": "File exists"
   },
   {
+    "file": "docs/guides/README.md",
+    "link": "getting-started.md",
+    "line": 5,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/README.md",
+    "link": "testing.md",
+    "line": 6,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/README.md",
+    "link": "manuscript-rendering.md",
+    "line": 7,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/README.md",
+    "link": "versioning-and-releases.md",
+    "line": 8,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/README.md",
+    "link": "../verification.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/getting-started.md",
+    "link": "../verification.md",
+    "line": 20,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/getting-started.md",
+    "link": "../repository-standard.md",
+    "line": 21,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "link": "README.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "link": "getting-started.md",
+    "line": 11,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "link": "testing.md",
+    "line": 12,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "link": "manuscript-rendering.md",
+    "line": 13,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/guides/AGENTS.md",
+    "link": "versioning-and-releases.md",
+    "line": 14,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
     "file": "docs/agents/PAI.md",
     "link": "pai/",
     "line": 20,
@@ -108815,6 +111524,524 @@
     "message": "File exists"
   },
   {
+    "file": "docs/api/README.md",
+    "link": "../documentation-index.md",
+    "line": 18,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/api/README.md",
+    "link": "../manuscript/README.md",
+    "line": 18,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://jsoncanvas.org/spec/1.0/",
+    "line": 2682,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:11434",
+    "line": 3472,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek",
+    "line": 3529,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek/blob/main/sources/router.py",
+    "line": 3552,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek",
+    "line": 3568,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek",
+    "line": 3588,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek",
+    "line": 3592,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek/blob/main/sources/agents/browser_agent.py",
+    "line": 3611,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek/blob/main/sources/agents/code_agent.py",
+    "line": 3631,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Fosowl/agenticSeek/blob/main/sources/agents/planner_agent.py",
+    "line": 3654,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://docs.anthropic.com/claude/docs",
+    "line": 3802,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/NousResearch/hermes-agent",
+    "line": 5334,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/builderz-labs/mission-control",
+    "line": 6234,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:3000',",
+    "line": 6245,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:3000',",
+    "line": 6246,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:3000',",
+    "line": 6247,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:3000',",
+    "line": 6248,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:3000',",
+    "line": 6249,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/builderz-labs/mission-control",
+    "line": 6259,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/RightNow-AI/openfang",
+    "line": 6452,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://openfang.sh/install.sh",
+    "line": 6456,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure",
+    "line": 6610,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure",
+    "line": 6820,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure",
+    "line": 6823,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:8080\"",
+    "line": 6857,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/paperclipai/paperclip",
+    "line": 6972,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/paperclipai/paperclip",
+    "line": 6997,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/paperclipai/paperclip",
+    "line": 7027,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://api.perplexity.ai/chat/completions",
+    "line": 7083,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://pi.dev/",
+    "line": 7097,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/rpc.md",
+    "line": 7128,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/public-apis/public-apis",
+    "line": 7975,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://dog.ceo/api/breeds/list/all\"",
+    "line": 7991,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/public-apis/public-apis",
+    "line": 8026,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://api.publicapis.org/entries",
+    "line": 8046,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://raw.githubusercontent.com/public-apis/public-apis/master/README.md",
+    "line": 8047,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://coda.io/developers/apis/v1",
+    "line": 11598,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://api.pub1.infomaniak.cloud/identity/v3/",
+    "line": 12166,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://s3.pub1.infomaniak.cloud/",
+    "line": 12167,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://s3.pub2.infomaniak.cloud/",
+    "line": 12168,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://api.infomaniak.com",
+    "line": 12480,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://s3.pub1.infomaniak.cloud/",
+    "line": 12530,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://s3.pub2.infomaniak.cloud/",
+    "line": 12531,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://agentmail.to",
+    "line": 20358,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://agentmail.to",
+    "line": 20478,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Z3Prover/z3",
+    "line": 22601,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/szeider/mcp-solver",
+    "line": 22602,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure/discussions/707",
+    "line": 22603,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/Z3Prover/z3",
+    "line": 22649,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/szeider/mcp-solver",
+    "line": 22650,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/szeider/mcp-solver",
+    "line": 22749,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure/discussions/707",
+    "line": 22750,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/Personal_AI_Infrastructure/discussions/707",
+    "line": 22826,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/danielmiessler/TheAlgorithm",
+    "line": 22827,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "http://localhost:8080\"",
+    "line": 28518,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://bun.sh",
+    "line": 30722,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation",
+    "line": 32312,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/prism",
+    "line": 32313,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/UOR-Framework",
+    "line": 32314,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/prism",
+    "line": 32325,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/prism",
+    "line": 32353,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/UOR-Framework",
+    "line": 32354,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/UOR-Framework",
+    "line": 32386,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/UOR-Foundation/prism",
+    "line": 32387,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/agenticnotetaking/arscontexta",
+    "line": 34105,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/nativ3ai/hermes-geopolitical-market-sim",
+    "line": 34420,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://github.com/menonpg/soul.py",
+    "line": 34557,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://api.example.com/data\"",
+    "line": 37363,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/index.md",
+    "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ\"",
+    "line": 38111,
+    "status": "external",
+    "message": "External link (not validated)"
+  },
+  {
+    "file": "docs/api/AGENTS.md",
+    "link": "README.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/api/AGENTS.md",
+    "link": "index.md",
+    "line": 11,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/api/AGENTS.md",
+    "link": "AGENTS.md",
+    "line": 12,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
     "file": "docs/verification/README.md",
     "link": "../../src/codomyrmex/utils/graph.py",
     "line": 7,
@@ -109994,6 +113221,41 @@
     "file": "docs/cognitive/AGENTS.md",
     "link": "../README.md",
     "line": 48,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/releases/README.md",
+    "link": "v2026.12.0.md",
+    "line": 5,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/releases/README.md",
+    "link": "../../CHANGELOG.md",
+    "line": 9,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/releases/AGENTS.md",
+    "link": "README.md",
+    "line": 10,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/releases/AGENTS.md",
+    "link": "v2026.12.0.md",
+    "line": 11,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "docs/releases/AGENTS.md",
+    "link": "../../CHANGELOG.md",
+    "line": 15,
     "status": "ok",
     "message": "File exists"
   },

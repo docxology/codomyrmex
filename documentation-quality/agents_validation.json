@@ -15576,6 +15576,18 @@
     "score": 100
   },
   {
+    "file": "docs/guides/AGENTS.md",
+    "valid": true,
+    "missing_sections": [],
+    "warnings": [
+      "Consider adding 'Code Style' section",
+      "Consider adding 'Testing' section",
+      "Consider adding 'Integration Points' section",
+      "Consider adding 'Common Tasks' section"
+    ],
+    "score": 100
+  },
+  {
     "file": "docs/agents/AGENTS.md",
     "valid": true,
     "missing_sections": [],
@@ -16284,6 +16296,42 @@
     "score": 100
   },
   {
+    "file": "docs/manuscript/resolved/AGENTS.md",
+    "valid": true,
+    "missing_sections": [],
+    "warnings": [
+      "Consider adding 'Code Style' section",
+      "Consider adding 'Testing' section",
+      "Consider adding 'Integration Points' section",
+      "Consider adding 'Common Tasks' section"
+    ],
+    "score": 100
+  },
+  {
+    "file": "docs/manuscript/figures/AGENTS.md",
+    "valid": true,
+    "missing_sections": [],
+    "warnings": [
+      "Consider adding 'Code Style' section",
+      "Consider adding 'Testing' section",
+      "Consider adding 'Integration Points' section",
+      "Consider adding 'Common Tasks' section"
+    ],
+    "score": 100
+  },
+  {
+    "file": "docs/api/AGENTS.md",
+    "valid": true,
+    "missing_sections": [],
+    "warnings": [
+      "Consider adding 'Code Style' section",
+      "Consider adding 'Testing' section",
+      "Consider adding 'Integration Points' section",
+      "Consider adding 'Common Tasks' section"
+    ],
+    "score": 100
+  },
+  {
     "file": "docs/verification/AGENTS.md",
     "valid": true,
     "missing_sections": [],
@@ -16298,6 +16346,18 @@
   },
   {
     "file": "docs/cognitive/AGENTS.md",
+    "valid": true,
+    "missing_sections": [],
+    "warnings": [
+      "Consider adding 'Code Style' section",
+      "Consider adding 'Testing' section",
+      "Consider adding 'Integration Points' section",
+      "Consider adding 'Common Tasks' section"
+    ],
+    "score": 100
+  },
+  {
+    "file": "docs/releases/AGENTS.md",
     "valid": true,
     "missing_sections": [],
     "warnings": [
