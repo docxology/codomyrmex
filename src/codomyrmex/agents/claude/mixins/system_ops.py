@@ -1,8 +1,10 @@
 """SystemOpsMixin functionality."""
 
 import os
+import shlex
 import subprocess
 import time
+from collections.abc import Sequence
 from typing import Any
 
 from codomyrmex.agents.core import (
@@ -127,21 +129,26 @@ class SystemOpsMixin:
 
     def run_command(
         self,
-        command: str,
+        command: str | Sequence[str],
         cwd: str | None = None,
         timeout: int = 60,
         capture_output: bool = True,
+        *,
+        allow_shell: bool = False,
     ) -> dict[str, Any]:
-        """Execute a shell command with optional AI analysis.
+        """Execute a command without invoking a shell by default.
 
-        Runs the specified command and returns the output. Can optionally
-        analyze the output for errors or issues.
+        String commands are parsed with :func:`shlex.split` and executed with
+        ``shell=False``; shell metacharacters are treated as literal arguments
+        and are never interpreted. Callers that genuinely require shell syntax
+        must pass ``allow_shell=True`` explicitly.
 
         Args:
-            command: Shell command to execute
+            command: Command string (split with shlex) or argument vector
             cwd: Working directory for command execution
             timeout: Maximum execution time in seconds
             capture_output: Whether to capture stdout/stderr
+            allow_shell: Explicit opt-in to legacy shell execution for a string command
 
         Returns:
             Dictionary containing:
@@ -152,16 +159,26 @@ class SystemOpsMixin:
                 - duration: Execution time in seconds
 
         Example:
-            >>> result = client.run_command("ls -la")
+            >>> result = client.run_command(["ls", "-la"])
             >>> print(result["stdout"])
         """
+        if allow_shell and not isinstance(command, str):
+            raise ValueError("allow_shell=True requires a string command")
+        if allow_shell:
+            argv: str | list[str] = command
+        elif isinstance(command, str):
+            argv = shlex.split(command)
+        else:
+            argv = [str(part) for part in command]
+        if not allow_shell and not argv:
+            raise ValueError("command must not be empty")
 
         start_time = time.time()
 
         try:
             result = subprocess.run(
-                command,
-                shell=True,  # nosec B602
+                argv,
+                shell=allow_shell,
                 cwd=cwd,
                 capture_output=capture_output,
                 text=True,
@@ -175,7 +192,7 @@ class SystemOpsMixin:
                 "stdout": result.stdout if capture_output else "",
                 "stderr": result.stderr if capture_output else "",
                 "duration": duration,
-                "command": command,
+                "command": command if isinstance(command, str) else list(command),
             }
         except subprocess.TimeoutExpired:
             return {

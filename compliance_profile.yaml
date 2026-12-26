@@ -1,0 +1,3 @@
+standard: docxology-public-repository-standard
+standard_version: "0.1.0"
+inherits: docxology/template

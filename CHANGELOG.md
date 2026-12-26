@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.md).
 
+
+## [2026.12.0] - 2026-12-25
+
+### Added
+- Standardized documentation, release metadata, CI and verification records.
+
 ## [Unreleased]
 
 ## [2026.12.0] - In development

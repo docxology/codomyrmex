@@ -60,7 +60,7 @@ Mixin composition pattern: `ClaudeClient(ExecutionMixin, ToolsMixin, SessionMixi
 | Method | Parameters | Returns | Description |
 |--------|-----------|---------|-------------|
 | `scan_directory` | `path, max_depth, include_patterns, exclude_patterns` | `dict` | Recursive directory scan with filtering |
-| `run_command` | `command, cwd, timeout, capture_output` | `dict` | Shell command execution with timeout |
+| `run_command` | `command, cwd, timeout, capture_output, allow_shell=False` | `dict` | Command execution with timeout; `shell=False` by default |
 | `get_project_structure` | `path, max_depth, include_analysis` | `dict` | Directory scan plus language breakdown and optional AI analysis |
 
 ## Dependencies
@@ -73,7 +73,7 @@ Mixin composition pattern: `ClaudeClient(ExecutionMixin, ToolsMixin, SessionMixi
 - `ExecutionMixin` retries only on `RateLimitError` and server errors (500, 502, 503, 529); all other API errors propagate immediately.
 - `ToolsMixin` caps tool execution at `max_tool_rounds` to prevent infinite loops; raises `ClaudeError` if exceeded.
 - `FileOpsMixin.edit_file` reads files with UTF-8 encoding; binary files will fail with an explicit error dict (not an exception).
-- `SystemOpsMixin.run_command` uses `shell=True` intentionally as an agent shell executor -- this is documented and expected.
+- `SystemOpsMixin.run_command` executes argv lists (or `shlex.split` string commands) with `shell=False` by default; shell syntax requires explicit `allow_shell=True`.
 - Zero-mock: real API calls only, `NotImplementedError` for unimplemented paths.
 
 ## Error Handling

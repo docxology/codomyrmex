@@ -1,0 +1,15 @@
+{
+  "@context": "https://schema.org/",
+  "@type": "SoftwareSourceCode",
+  "author": {
+    "@id": "https://orcid.org/0000-0001-6232-9096",
+    "@type": "Person",
+    "name": "Daniel Ari Friedman"
+  },
+  "codeRepository": "https://github.com/docxology/codomyrmex",
+  "datePublished": "2026-12-25",
+  "description": "AI-native coding workspace and modular agentic framework.",
+  "license": "MIT",
+  "name": "Codomyrmex",
+  "version": "2026.12.0"
+}
