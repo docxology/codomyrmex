@@ -14,6 +14,7 @@ The budget config is [`config/todo_budget.json`](../../config/todo_budget.json) 
 - `scripts/maintenance/release_audit.py`
 - `src/codomyrmex/documentation/scripts/triple_check.py`
 - `src/codomyrmex/documentation/scripts/_scan_quality.py`
+- `scripts/maintenance/todo_budget.py`
 
 ## Top files
 
