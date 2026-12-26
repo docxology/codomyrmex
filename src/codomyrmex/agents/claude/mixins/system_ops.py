@@ -162,10 +162,11 @@ class SystemOpsMixin:
             >>> result = client.run_command(["ls", "-la"])
             >>> print(result["stdout"])
         """
-        if allow_shell and not isinstance(command, str):
-            raise ValueError("allow_shell=True requires a string command")
+        argv: str | list[str]
         if allow_shell:
-            argv: str | list[str] = command
+            if not isinstance(command, str):
+                raise ValueError("allow_shell=True requires a string command")
+            argv = command
         elif isinstance(command, str):
             argv = shlex.split(command)
         else:
