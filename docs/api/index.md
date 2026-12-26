@@ -4045,7 +4045,7 @@ SystemOpsMixin functionality.
 | --- | --- | --- | --- |
 | `SystemOpsMixin` | class | `class SystemOpsMixin` | SystemOpsMixin class. |
 | `SystemOpsMixin.scan_directory` | method | `scan_directory(self, path: str, max_depth: int = 3, include_patterns: list[str] | None = None, exclude_patterns: list[str] | None = None) -> dict[str, Any]` | Scan directory for project context. |
-| `SystemOpsMixin.run_command` | method | `run_command(self, command: str, cwd: str | None = None, timeout: int = 60, capture_output: bool = True) -> dict[str, Any]` | Execute a shell command with optional AI analysis. |
+| `SystemOpsMixin.run_command` | method | `run_command(self, command: str | Sequence[str], cwd: str | None = None, timeout: int = 60, capture_output: bool = True, *, allow_shell: bool = False) -> dict[str, Any]` | Execute a command without invoking a shell by default. |
 | `SystemOpsMixin.get_project_structure` | method | `get_project_structure(self, path: str, max_depth: int = 4, include_analysis: bool = False) -> dict[str, Any]` | Get comprehensive project structure analysis. |
 
 ## `codomyrmex.agents.claude.mixins.tools`

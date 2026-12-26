@@ -385,18 +385,24 @@ def generate_diff(
 ```python
 def run_command(
     self,
-    command: str,
+    command: str | Sequence[str],
     cwd: Optional[str] = None,
     timeout: int = 60,
     capture_output: bool = True,
+    *,
+    allow_shell: bool = False,
 ) -> dict[str, Any]:
-    """Execute a shell command.
-    
+    """Execute a command without shell interpretation by default.
+
+    String commands are parsed with shlex.split(); pass a sequence for argv
+    execution or allow_shell=True explicitly for legacy shell syntax.
+
     Args:
-        command: Shell command to execute
+        command: Command string or argument vector
         cwd: Working directory for execution
         timeout: Maximum execution time in seconds
         capture_output: Whether to capture stdout/stderr
+        allow_shell: Explicit opt-in to shell execution for a string command
     
     Returns:
         Dictionary with:
