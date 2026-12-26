@@ -39,7 +39,7 @@ repos:
     rev: v1.5.0
     hooks:
       - id: detect-secrets
-        exclude: \.lock$|\.min\.js$
+        exclude: \.lock$|\.min\.js$|^docs/api/index\.md$
         # Subresource Integrity values are public digests of CDN files.
         args:
           [

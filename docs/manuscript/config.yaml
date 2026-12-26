@@ -24,7 +24,7 @@ paper:
 # successor mode for standalone clones where the sibling checkout is absent.
 template:
   repository: "docxology/template"
-  revision: "0cb18ad052c1253c0b4e2f3b397fc67c75f6f0a0"
+  revision: "0cb18ad052c1253c0b4e2f3b397fc67c75f6f0a0" # pragma: allowlist secret
   hydration_entrypoint: "infrastructure.rendering.manuscript_injection.write_resolved_manuscript_tree"
 
 # Figure metadata is the single source for manuscript captions, evidence class,

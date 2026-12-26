@@ -819,7 +819,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install compliance tooling
-        run: python -m pip install pytest pyyaml
+        run: python -m pip install pytest pyyaml pytest-timeout
       - name: Check version consistency
         run: python scripts/check_versioning.py --root .
       - name: Validate manuscript sources
