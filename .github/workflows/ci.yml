@@ -828,4 +828,4 @@ jobs:
       - name: Check generated API docs
         run: python scripts/build_api_docs.py --check
       - name: Run repository-standard tests
-        run: python -m pytest --noconftest tests/test_repository_standard.py -q
+        run: python -m pytest -c /dev/null --noconftest tests/test_repository_standard.py -q
