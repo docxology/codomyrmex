@@ -61,6 +61,9 @@ jobs:
       - name: Check calendar version and metadata mirrors
         run: uv run --no-sync python scripts/release/calver.py
 
+      - name: Check TODO/FIXME marker budget
+        run: uv run --no-sync python scripts/maintenance/todo_budget.py --check
+
       - name: Run Ruff linting
         run: |
           uv run ruff check . --output-format=github
