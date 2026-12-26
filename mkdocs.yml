@@ -12,6 +12,7 @@ hooks:
 # linked through the generated semantic HTML artifact.
 exclude_docs: |
   /README.md
+  /api/README.md
   /security/README.md
   /skills/README.md
   /modules/agents/README.md
