@@ -29,6 +29,7 @@ exclude_docs: |
   /modules/website/README.md
   /manuscript/[0-9]*.md
   /manuscript/preamble.md
+  /manuscript/resolved/*.md
 
 # The repository contains a broad reference corpus. Navigation is curated
 # below; unlisted pages remain searchable and linkable without warning.

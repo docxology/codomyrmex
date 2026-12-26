@@ -179,7 +179,7 @@ class SystemOpsMixin:
         try:
             result = subprocess.run(
                 argv,
-                shell=allow_shell,
+                shell=allow_shell,  # nosec B602 - explicit allow_shell opt-in
                 cwd=cwd,
                 capture_output=capture_output,
                 text=True,
