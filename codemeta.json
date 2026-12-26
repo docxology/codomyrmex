@@ -4,7 +4,7 @@
   "name": "codomyrmex",
   "description": "A comprehensive, modular, agentic Python ecosystem for software engineering, personal AI infrastructure, and multi-agent orchestration.",
   "version": "2026.12.0",
-  "license": "https://spdx.org/licenses/Apache-2.0",
+  "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/docxology/codomyrmex",
   "author": [
     {
