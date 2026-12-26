@@ -29,7 +29,9 @@ def test_subshell_expansion_is_not_interpreted() -> None:
 def test_argv_list_and_explicit_shell_opt_in() -> None:
     mixin = SystemOpsMixin()
     assert mixin.run_command(["echo", "hello"])["stdout"].strip() == "hello"
-    assert mixin.run_command("echo hello", allow_shell=True)["stdout"].strip() == "hello"
+    assert (
+        mixin.run_command("echo hello", allow_shell=True)["stdout"].strip() == "hello"
+    )
     try:
         mixin.run_command(["echo", "hi"], allow_shell=True)
     except ValueError as exc:
