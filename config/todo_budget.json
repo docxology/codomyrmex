@@ -1,0 +1,25 @@
+{
+  "allowlist_paths": [
+    "scripts/documentation/analyze_content_quality.py",
+    "scripts/documentation/enforce_quality_gate.py",
+    "scripts/maintenance/release_audit.py",
+    "src/codomyrmex/documentation/scripts/triple_check.py",
+    "src/codomyrmex/documentation/scripts/_scan_quality.py"
+  ],
+  "extensions": [
+    ".py",
+    ".ts",
+    ".js",
+    ".yaml",
+    ".yml",
+    ".toml"
+  ],
+  "max_active_markers": 106,
+  "note": "Ratchet budget for active TODO/FIXME/XXX/HACK markers in shipped source; detector/rule files that intentionally describe marker syntax are allowlisted.",
+  "schema": "codomyrmex-todo-budget/1",
+  "scope_prefixes": [
+    "src/",
+    "scripts/",
+    "config/"
+  ]
+}

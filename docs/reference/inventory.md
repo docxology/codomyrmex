@@ -40,7 +40,7 @@ Hermes exposes a **separate** MCP surface (CLI + integration tools). See [docs/a
 | Production `@mcp_tool` decorators | 632 |
 | Pytest tests collected | 37,469 (`uv run --locked --all-extras --group docs python scripts/doc_inventory.py --manifest --pytest`; collection completed without errors) |
 | GitHub Actions workflow files (`.github/workflows/*.yml`) | 37 |
-| Markdown files under `docs/` | 1,257 (`find docs -name '*.md' -type f \| wc -l`) |
+| Markdown files under `docs/` | 1,258 (`find docs -name '*.md' -type f \| wc -l`) |
 
 ## Reproduce
 

@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.md).
 
+> **Scope note:** entries below are historical release records kept as an archive.
+> The current engineering backlog is tracked in [TODO.md](TODO.md); active
+> source marker counts are bounded and tracked in
+> [docs/plans/todo-marker-budget.md](docs/plans/todo-marker-budget.md) via
+> `config/todo_budget.json` and enforced by `scripts/maintenance/todo_budget.py --check`.
+
 ## [Unreleased]
 
 ### Security

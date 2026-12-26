@@ -4,6 +4,7 @@
 **Scope**: Advanced research adapters, formal bridge extensions, adversarial robustness, concurrency & durability guarantees, type safety, and test suite performance.
 
 This file tracks open research items, formal gaps, and architectural improvements following the published v1.3.0 technical report (concept DOI `10.5281/zenodo.21750800`, version DOI `10.5281/zenodo.21750801`). Completed publication blockers (P1–P7) are archived in [CHANGELOG.md](CHANGELOG.md).
+Active source marker counts are tracked in [docs/plans/todo-marker-budget.md](docs/plans/todo-marker-budget.md); this file remains the only current backlog, while CHANGELOG entries are historical records.
 
 ---
 
