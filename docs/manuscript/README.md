@@ -179,3 +179,9 @@ If you are an AI agent operating in this repository, you **MUST** read [`AGENTS.
 - [`manuscript.css`](manuscript.css) — HTML rendering style, including the red hyperlink contract shared with the PDF preamble.
 - [`layer_contract.yaml`](layer_contract.yaml) — Subsystem interface contracts enforced at compose time.
 - [`SYNTAX.md`](SYNTAX.md) — Codomyrmex manuscript syntax, labels, generated variables, and rendering conventions.
+
+## Repository-standard render path
+
+`docs/manuscript/config.yaml` lists the canonical ordered section `files` for the docxology public-repository standard. Validate and render an offline Markdown/HTML edition with `python scripts/render_manuscript.py --root . --validate-only` and `python scripts/render_manuscript.py --root . --formats md,html`; rendered output and `render_manifest.json` go to `output/manuscript/` and are regenerable.
+The manuscript has 22 section sources containing `{{TOKEN}}` markers hydrated by `scripts/z_generate_manuscript_variables.py` (with the pinned template revision contract in `docs/manuscript/config.yaml`); `config.yaml` lists the token-free hydrated sections under `docs/manuscript/resolved/` for the standard renderer.
+

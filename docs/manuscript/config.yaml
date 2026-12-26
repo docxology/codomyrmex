@@ -942,3 +942,25 @@ experiment:
   paired_fixture:
     agent_trust: 0.50
     recovery_ticks: 20
+
+# Canonical ordered section list for the docxology public-repository standard
+# and scripts/render_manuscript.py.
+# Token-hydrated sections live in docs/manuscript/resolved/; the top-level sources are the template inputs.
+files:
+  - "resolved/00_00_cover.md"
+  - "resolved/00_abstract.md"
+  - "resolved/01_introduction.md"
+  - "resolved/02_methodology.md"
+  - "resolved/02_theory.md"
+  - "resolved/03_results.md"
+  - "resolved/04_conclusion.md"
+  - "resolved/05_experimental_setup.md"
+  - "resolved/06_reproducibility.md"
+  - "resolved/07_scope_and_related_work.md"
+  - "resolved/08_active_inference.md"
+  - "resolved/09_research_roadmap.md"
+  - "resolved/10_formalism_code_crosswalk.md"
+  - "resolved/11_supplemental_notation.md"
+  - "resolved/90_appendix_design_rationale.md"
+  - "resolved/98_acknowledgements.md"
+  - "resolved/99_references.md"
