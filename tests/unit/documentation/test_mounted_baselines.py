@@ -26,6 +26,11 @@ _METADATA_ROOT = "https://api.github.com/repos/docxology/codomyrmex"
 _BROKEN = '<a href="/codomyrmex/missing/">Missing</a>'
 
 
+def test_baseline_selector_imported_from_this_checkout():
+    script = REPO_ROOT / "scripts/documentation/select_link_baseline.py"
+    assert Path(first_parent.__code__.co_filename).resolve() == script.resolve()
+
+
 def _run_step(tmp_path: Path, job: str, step_id: str, **inputs: str):
     if sys.platform == "win32" or not shutil.which("bash"):
         pytest.skip("The Pages workflow runs on Ubuntu with Bash")
@@ -148,7 +153,7 @@ def test_protected_checkout_uses_event_parent_not_candidate(tmp_path, event, exp
     assert (tmp_path / "output").read_text().strip() == "sha=" + expected * 40
 
 
-@pytest.mark.parametrize("before", ["", "main", "0" * 40, "a" * 39])
+@pytest.mark.parametrize("before", ["", "main", "0" * 40, "a" * 39, "g" * 40, "b" * 41])
 def test_missing_push_parent_cannot_use_current_commit(tmp_path, before):
     result = _run_step(
         tmp_path,
