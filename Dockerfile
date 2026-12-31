@@ -11,7 +11,7 @@ COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src/ src/
 
 # Sync dependencies (frozen lockfile, no dev deps)
-RUN uv sync --frozen --no-dev --no-editable && chmod -R a+rX src
+RUN uv sync --frozen --no-dev --no-editable --extra security-audit && chmod -R a+rX src
 
 # The optional Project Manager has a separate Bun runtime and lockfile.
 FROM oven/bun:1.3.14 AS pm
