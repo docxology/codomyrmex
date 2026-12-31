@@ -4,12 +4,13 @@ import fnmatch
 import os
 import shlex
 import subprocess
-import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
 from codomyrmex.logging_monitoring import get_logger
 
+from ._validation import _command_error
 from .models import (
     Pipeline,
     PipelineJob,
@@ -23,23 +24,32 @@ logger = get_logger(__name__)
 class PipelineExecutionMixin:
     """Mixin for async/sync pipeline, stage, and job execution."""
 
+    def _check_execution_stages(self, stages: list[dict]) -> None:
+        """Reject invalid stages before any independent work can start."""
+        errors = self._validate_stage_configs(stages)
+        if errors:
+            raise ValueError("; ".join(errors))
+
     async def _execute_pipeline_stages(self, pipeline: Pipeline):
         """Execute pipeline stages in dependency order."""
-        # Simple dependency resolution (can be enhanced)
-        executed_stages = set()
+        self._check_execution_stages([stage.to_dict() for stage in pipeline.stages])
+        successful_stages = set()
 
         for stage in pipeline.stages:
             # Check if all dependencies are satisfied
-            if not all(dep in executed_stages for dep in stage.dependencies):
+            if not all(dep in successful_stages for dep in stage.dependencies):
                 logger.warning(
                     "Skipping stage %s due to unsatisfied dependencies", stage.name
                 )
                 stage.status = PipelineStatus.SKIPPED
+                for job in stage.jobs:
+                    job.status = PipelineStatus.SKIPPED
                 continue
 
             # Execute stage
             await self._execute_stage(stage, pipeline.variables)
-            executed_stages.add(stage.name)
+            if stage.status == PipelineStatus.SUCCESS:
+                successful_stages.add(stage.name)
 
     async def _execute_stage(self, stage: PipelineStage, global_vars: dict[str, str]):
         """Execute a pipeline stage."""
@@ -61,7 +71,9 @@ class PipelineExecutionMixin:
 
             # Determine stage status
             failed_jobs = [
-                job for job in stage.jobs if job.status == PipelineStatus.FAILURE
+                job
+                for job in stage.jobs
+                if job.status == PipelineStatus.FAILURE and not job.allow_failure
             ]
             if failed_jobs and not stage.allow_failure:
                 stage.status = PipelineStatus.FAILURE
@@ -69,7 +81,11 @@ class PipelineExecutionMixin:
                 stage.status = PipelineStatus.SUCCESS
 
         except Exception as e:
-            stage.status = PipelineStatus.FAILURE
+            stage.status = (
+                PipelineStatus.SUCCESS
+                if stage.allow_failure
+                else PipelineStatus.FAILURE
+            )
             logger.error("Stage %s failed: %s", stage.name, e)
 
         stage.end_time = datetime.now(UTC)
@@ -93,26 +109,24 @@ class PipelineExecutionMixin:
         logger.info("Executing job: %s", job.name)
 
         try:
-            # Execute commands
+            if error := _command_error(job.commands):
+                raise ValueError(error)
+            env_vars = {**env_vars, **job.environment}
             for cmd in job.commands:
-                # Substitute variables
                 resolved_cmd = self._substitute_variables(cmd, env_vars)
-
-                # Execute command
-                result = await self._run_command_async(
-                    resolved_cmd, job.timeout, env_vars
-                )
-
-                job.output += result.get("stdout", "")
-                if result.get("stderr"):
-                    job.error += result.get("stderr")  # type: ignore
-
-                if result.get("returncode", 0) != 0:
-                    if job.retry_count > 0:
-                        logger.warning("Job %s failed, retrying...", job.name)
-                        job.retry_count -= 1
-                        continue
-                    raise Exception(f"Command failed: {resolved_cmd}")
+                retries_left = job.retry_count
+                while True:
+                    result = await self._run_command_async(
+                        resolved_cmd, job.timeout, env_vars
+                    )
+                    job.output += result.get("stdout", "")
+                    job.error += result.get("stderr", "")
+                    if result["returncode"] == 0:
+                        break
+                    if retries_left <= 0:
+                        raise RuntimeError(f"Command failed: {resolved_cmd}")
+                    retries_left -= 1
+                    logger.warning("Job %s failed, retrying command", job.name)
 
             job.status = PipelineStatus.SUCCESS
 
@@ -123,8 +137,8 @@ class PipelineExecutionMixin:
 
             if not job.allow_failure:
                 raise
-
-        job.end_time = datetime.now(UTC)
+        finally:
+            job.end_time = datetime.now(UTC)
 
     async def _run_command_async(
         self, command: str, timeout: int, env_vars: dict[str, str]
@@ -172,120 +186,87 @@ class PipelineExecutionMixin:
         return text
 
     def parallel_pipeline_execution(self, stages: list[dict]) -> dict:
-        """
-        Execute pipeline stages in parallel where possible.
+        """Run trusted stage commands locally, respecting successful dependencies."""
+        self._check_execution_stages(stages)
+        pending = {stage["name"]: stage for stage in stages}
 
-        Args:
-            stages: list of stage dictionaries with dependencies
-
-        Returns:
-            Dictionary with execution results
-        """
-
-        # Build dependency graph
-        stage_deps = {}
-        for stage in stages:
-            stage_name = stage["name"]
-            deps = stage.get("dependencies", [])
-            stage_deps[stage_name] = deps
-
-        # Execute stages respecting dependencies
-        completed = set()
         results = {}
-        max_workers = max(min(len(stages), 4), 1)  # Limit concurrent stages; floor at 1
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-            futures = {}
-
-            while len(completed) < len(stages):
-                # Find stages ready to execute
-                ready_stages = []
-                for stage in stages:
-                    stage_name = stage["name"]
-                    if stage_name in completed or stage_name in futures:
-                        continue
-
-                    deps = stage_deps.get(stage_name, [])
-                    if all(dep in completed for dep in deps):
-                        ready_stages.append(stage)
-
-                if not ready_stages:
-                    # Wait for running stages to complete
-                    if futures:
-                        concurrent.futures.wait(list(futures.values()), timeout=1.0)
-                        for stage_name, future in list(futures.items()):
-                            if future.done():
-                                try:
-                                    result = future.result()
-                                    results[stage_name] = result
-                                    completed.add(stage_name)
-                                except Exception as e:
-                                    results[stage_name] = {
-                                        "error": str(e),
-                                        "status": "failed",
-                                    }
-                                    completed.add(stage_name)
-                                del futures[stage_name]
-                    else:
-                        break  # No more work to do
-                    continue
-
-                # Submit ready stages for execution
-                for stage in ready_stages:
-                    stage_name = stage["name"]
-                    future = executor.submit(self._execute_stage_parallel, stage)
-                    futures[stage_name] = future
-
-        # Collect final results
-        summary = {
-            "total_stages": len(stages),
-            "completed_stages": len(completed),
-            "failed_stages": len(
-                [
-                    r
-                    for r in results.values()
-                    if isinstance(r, dict) and r.get("status") == "failed"
+        running = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+            while pending or running:
+                ready = [
+                    name
+                    for name, stage in pending.items()
+                    if all(dep in results for dep in stage.get("dependencies", []))
                 ]
+                if not ready and not running:
+                    for name in pending:
+                        results[name] = {
+                            "stage_name": name,
+                            "status": "skipped",
+                            "error": "Unresolved stage dependencies",
+                        }
+                    break
+
+                for name in ready:
+                    stage = pending.pop(name)
+                    deps = stage.get("dependencies", [])
+                    if any(results[dep]["status"] != "completed" for dep in deps):
+                        results[name] = {"stage_name": name, "status": "skipped"}
+                    else:
+                        future = executor.submit(self._execute_stage_parallel, stage)
+                        running[future] = name
+
+                if not running:
+                    continue
+                done, _ = concurrent.futures.wait(
+                    running, return_when=concurrent.futures.FIRST_COMPLETED
+                )
+                for future in done:
+                    results[running.pop(future)] = future.result()
+
+        return {
+            "total_stages": len(stages),
+            "completed_stages": sum(
+                r["status"] == "completed" for r in results.values()
             ),
+            "failed_stages": sum(r["status"] == "failed" for r in results.values()),
             "stage_results": results,
         }
 
-        return summary
-
     def _execute_stage_parallel(self, stage: dict) -> dict:
-        """
-        Execute a single stage (simplified for parallel execution).
-
-        Args:
-            stage: Stage dictionary
-
-        Returns:
-            Execution result
-        """
+        """Use the regular stage executor in this stage's worker thread."""
         try:
-            # Simulate stage execution
-            time.sleep(0.1)  # Simulate work
-
-            jobs = stage.get("jobs", [])
-            job_results = []
-
-            for job in jobs:
-                # Simulate job execution
-                time.sleep(0.05)
-                job_results.append(
-                    {"name": job["name"], "status": "completed", "duration": 0.05}
-                )
-
-            return {
-                "stage_name": stage["name"],
-                "status": "completed",
-                "job_count": len(jobs),
-                "jobs": job_results,
-                "duration": 0.1 + (len(jobs) * 0.05),
+            parsed = self._parse_pipeline_config({"stages": [stage]}).stages[0]
+            asyncio.run(self._execute_stage(parsed, {}))
+            statuses = {
+                PipelineStatus.SUCCESS: "completed",
+                PipelineStatus.FAILURE: "failed",
             }
-
+            return {
+                "stage_name": parsed.name,
+                "status": statuses[parsed.status],
+                "job_count": len(parsed.jobs),
+                "jobs": [
+                    {
+                        "name": job.name,
+                        "status": statuses.get(job.status, "skipped"),
+                        "duration": (job.end_time - job.start_time).total_seconds()
+                        if job.start_time and job.end_time
+                        else 0.0,
+                    }
+                    for job in parsed.jobs
+                ],
+                "duration": (parsed.end_time - parsed.start_time).total_seconds()
+                if parsed.start_time and parsed.end_time
+                else 0.0,
+            }
         except Exception as e:
-            return {"stage_name": stage["name"], "status": "failed", "error": str(e)}
+            return {
+                "stage_name": stage.get("name") if isinstance(stage, Mapping) else None,
+                "status": "failed",
+                "error": str(e),
+            }
 
     def conditional_stage_execution(self, stage: dict, conditions: dict) -> bool:
         """

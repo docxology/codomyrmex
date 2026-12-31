@@ -425,7 +425,7 @@ exclude_lines = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
@@ -497,6 +497,9 @@ filterwarnings = [
     # matplotlib 3.11 marks Colormap.set_bad as pending deprecation; seaborn
     # 0.13.2 (newest release) still calls it inside heatmap(), not here.
     "ignore:The set_bad function will be deprecated:PendingDeprecationWarning",
+    # openstacksdk 4.27 warns about its default (all-None) InfluxDB metrics
+    # section whenever a connection is constructed, even with config disabled.
+    "ignore:Support for InfluxDB requires the influxdb library.*:Warning",
 ]
 
 

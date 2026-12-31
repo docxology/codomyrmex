@@ -6,6 +6,7 @@ import functools
 import gc
 import hashlib
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -103,7 +104,7 @@ import subprocess
 import pytest
 import yaml
 
-from codomyrmex.logging_monitoring import get_logger, setup_logging
+from codomyrmex.logging_monitoring import get_logger
 from tests.support.event_loop import ensure_current_event_loop
 from tests.support.figures import close_loaded_figures
 from tests.support.git_temp_repository import (
@@ -447,15 +448,20 @@ def setup_test_environment(request: pytest.FixtureRequest):
 @pytest.fixture
 def real_logger_fixture(tmp_path):
     """Create a real logger instance with actual file output."""
-    # set up real logging configuration
+    # setup_logging(force=True) would also close pytest's capture handlers.
     log_file = tmp_path / "test.log"
-    os.environ["CODOMYRMEX_LOG_FILE"] = str(log_file)
-    os.environ["CODOMYRMEX_LOG_LEVEL"] = "DEBUG"
-
-    setup_logging()
-    logger = get_logger("test_logger")
-
-    return {"logger": logger, "log_file": log_file}
+    root = logging.getLogger()
+    previous_level = root.level
+    handler = logging.FileHandler(log_file, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(name)s: %(message)s"))
+    root.addHandler(handler)
+    try:
+        root.setLevel(logging.DEBUG)
+        yield {"logger": get_logger("test_logger"), "log_file": log_file}
+    finally:
+        root.removeHandler(handler)
+        handler.close()
+        root.setLevel(previous_level)
 
 
 @pytest.fixture

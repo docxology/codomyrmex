@@ -8,7 +8,7 @@ Extracted from data_provider.py for modularity. This mixin provides:
 - get_pai_memory_overview(): Stat memory subdirectories
 - get_pai_awareness_data(): Aggregate all PAI ecosystem data
 
-When the PAI PM Server (scripts/pai/pm/server.ts) is running,
+When the PAI PM Server (src/codomyrmex/pai_pm/server/server.ts) is running,
 get_pai_awareness_data() delegates to its /api/awareness endpoint
 to avoid duplicating the read logic. Falls back to direct YAML reads
 when the server is not available.

@@ -87,6 +87,55 @@ class TestLedger:
                 description="Sale",
             )
 
+    def test_late_frozen_entry_rejects_whole_transaction(self):
+        ledger = Ledger()
+        cash = ledger.create_account("Assets:Cash", AccountType.ASSET)
+        sales = ledger.create_account("Revenue:Sales", AccountType.REVENUE)
+        entries = [
+            {"account_id": cash.id, "amount": 50},
+            {"account_id": sales.id, "amount": -50},
+        ]
+        initial = ledger.post_transaction(entries, "First sale")
+        sales.frozen = True
+        with pytest.raises(LedgerError, match="frozen"):
+            ledger.post_transaction(entries, "Rejected sale")
+        assert cash.balance == sales.balance == Decimal("50.00")
+        assert ledger.transactions == [initial]
+        assert ledger.trial_balance()["balanced"]
+
+    def test_statements_net_refunds_and_include_open_profit_or_loss(self):
+        ledger = Ledger()
+        cash = ledger.create_account("Assets:Cash", AccountType.ASSET)
+        sales = ledger.create_account("Revenue:Sales", AccountType.REVENUE)
+        costs = ledger.create_account("Expenses:Fees", AccountType.EXPENSE)
+
+        def post(account, amount):
+            ledger.post_transaction(
+                [
+                    {"account_id": cash.id, "amount": -amount},
+                    {"account_id": account.id, "amount": amount},
+                ],
+                account.name,
+            )
+
+        post(sales, -100)
+        post(sales, 20)
+        post(costs, 40)
+        post(costs, -10)
+        statement = ledger.get_income_statement()
+        assert statement["total_revenue"] == Decimal("80.00")
+        assert statement["total_expenses"] == Decimal("30.00")
+        assert statement["net_income"] == Decimal("50.00")
+        sheet = ledger.get_balance_sheet()
+        assert sheet["balanced"]
+        assert sheet["total_equity"] == sheet["net_income"] == cash.balance
+
+        post(sales, 80)
+        assert ledger.get_income_statement()["total_revenue"] == Decimal("0.00")
+        sheet = ledger.get_balance_sheet()
+        assert sheet["balanced"]
+        assert sheet["total_equity"] == Decimal("-30.00")
+
     def test_trial_balance(self):
         ledger = Ledger()
         bank = ledger.create_account("Assets:Bank", AccountType.ASSET)

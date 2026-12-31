@@ -23,6 +23,6 @@ backend availability checks, and error shapes for missing local models.
 
 ## Navigation
 
-- **Python API**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
-- **Module SPEC**: [SPEC.md](SPEC.md)
+- **Python API**: [API_SPECIFICATION.md](api_specification.md)
+- **Module SPEC**: [SPEC.md](../../../../../../docs/modules/vision/SPEC.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)

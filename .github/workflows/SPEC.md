@@ -16,16 +16,25 @@
 
 ### ci.yml
 
-- Triggers: push/PR to `main`, `develop`
-- Gates: Ruff, Ruff format, `ty`, import layering, dependency validation, package build,
-  documentation contracts, scoped Bandit, the 60% coverage floor, and offline research
-  provenance tests on Python 3.11. The complete unit/integration suite runs on
-  Ubuntu and macOS; a named, blocking Windows portability contract covers native
-  locking, process isolation, environment, filesystem, operating-system,
-  terminal, structure, and real temporary-Git workflows. Live-provider and
-  benchmark lanes are explicitly opt-in.
+- Triggers: push/PR to `main`, `develop`, nightly `schedule`, and `workflow_dispatch`
+- PR/push fast lane: Ruff, Ruff format, `ty`, import layering, dependency validation,
+  package build, documentation contracts, scoped Bandit, the 60% coverage floor,
+  Windows portability, and offline research provenance tests on Python 3.11.
+- Nightly/dispatch full matrix: the complete unit/integration suite across Ubuntu and
+  macOS and Python 3.11–3.14 (`test-matrix`). A named, blocking Windows portability
+  contract covers native locking, process isolation, environment, filesystem,
+  operating-system, terminal, structure, and real temporary-Git workflows.
+  Live-provider and benchmark lanes are explicitly opt-in.
+- Caching/timeouts: uv cache keyed on `uv.lock`/`pyproject.toml` and job-level
+  `timeout-minutes` across CI jobs.
 - Artifacts: coverage.xml, junit-*.xml
 - Codecov upload: `codecov/codecov-action@v7` with `token: ${{ secrets.CODECOV_TOKEN }}`
+
+### ci-integration.yml
+
+- Triggers: push/PR to `main` and `workflow_dispatch`
+- Concurrency cancels superseded PR runs; uv cache keyed on `uv.lock`/`pyproject.toml`;
+  the single integration job has a 30-minute timeout.
 
 ### documentation.yml
 
@@ -54,8 +63,9 @@ are required for the [Pages status and deployment gate](../../docs/development/d
 
 ### benchmarks.yml
 
-- Triggers: push to `main` + weekly schedule
+- Triggers: push to `main`, weekly schedule, and `workflow_dispatch` (no pull-request runs)
 - Baselines stored as workflow artifacts for regression comparison
+- Workflow-level concurrency cancellation and job-level timeouts are declared on the heavy benchmark lanes
 
 ## Action Version Policy
 

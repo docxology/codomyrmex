@@ -111,4 +111,4 @@ class TestContextManager:
         # Explicit trim (auto-trim already happened)
         evicted = ctx.trim_to_budget()
         # Should be 0 since auto-trim already handled it
-        assert evicted >= 0
+        assert evicted == 0

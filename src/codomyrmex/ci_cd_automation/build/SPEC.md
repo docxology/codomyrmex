@@ -13,7 +13,8 @@ perform implicit workspace cleanup.
 - Missing sources, invalid configurations, and failed commands return explicit
   errors in the pipeline result.
 - `copy`, `package`, `archive`, and `executable` have distinct semantics;
-  archives include files and directories as ZIP members.
+  archives include files and directories as ZIP members. Executables are
+  staged privately and installed with mode `0700` on POSIX.
 - Language labels do not imply compiler support. Compilers and packagers must
   be supplied explicitly through argument-vector build commands.
 - Artifact cleanup accepts only explicitly supplied paths and can enforce an

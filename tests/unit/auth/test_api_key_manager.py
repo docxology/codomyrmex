@@ -12,6 +12,7 @@ Covers:
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -402,3 +403,41 @@ class TestAPIKeyManagerCoreSurface:
         assert callable(manager.generate)
         assert callable(manager.validate)
         assert callable(manager.revoke)
+
+
+@pytest.mark.unit
+def test_only_live_keys_can_be_rotated_once():
+    manager = APIKeyManager()
+    revoked = manager.generate("alice")
+    manager.revoke(revoked)
+    expired = manager.generate("alice", ttl_seconds=-1)
+    assert manager.rotate(revoked) is None
+    assert manager.rotate(expired) is None
+    assert manager.active_count == 0
+    current = manager.generate("alice")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rotations = list(pool.map(manager.rotate, [current] * 4))
+    assert sum(value is not None for value in rotations) == 1
+    assert manager.active_count == 1
+
+
+@pytest.mark.unit
+def test_rate_limit_is_atomic_per_key_and_counts_only_admitted_requests():
+    manager = APIKeyManager()
+    limited = manager.generate("alice", rate_limit=2)
+    second = manager.generate("alice", rate_limit=1)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(manager.validate, [limited] * 8))
+    admitted = [result for result in results if result is not None]
+    assert len(admitted) == 2
+    assert admitted[0].request_count == 2
+    assert manager.validate(second) is not None
+    assert manager.validate(second) is None
+
+    # Age just the first admission to exercise the rolling window without sleeping.
+    manager._requests[limited][0] -= 61
+    assert manager.validate(limited) is not None
+    assert manager.validate(limited) is None
+    assert admitted[0].request_count == 3
+    assert manager.revoke(limited)
+    assert limited not in manager._requests

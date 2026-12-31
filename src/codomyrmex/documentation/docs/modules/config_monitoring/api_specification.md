@@ -32,6 +32,6 @@ MCP tools return dictionaries with `status: "error"` and `message` when an opera
 ## Navigation
 
 - **Module README**: [README.md](README.md)
-- **Module SPEC**: [SPEC.md](SPEC.md)
+- **Module SPEC**: [SPEC.md](../../../../../../src/codomyrmex/config_monitoring/SPEC.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)
-- **PAI notes**: [PAI.md](PAI.md)
+- **PAI notes**: [PAI.md](../../../../../../src/codomyrmex/config_monitoring/PAI.md)

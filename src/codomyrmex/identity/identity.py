@@ -63,6 +63,10 @@ class AuthProvider(ABC):
         """Return True if credentials are valid."""
         raise NotImplementedError  # ABC: intentional
 
+    def authenticate_subject(self, credentials: dict[str, Any]) -> str | None:
+        """Return the verified subject, or decline session creation by default."""
+        return None
+
 
 class PasswordProvider(AuthProvider):
     """Password-based authentication using salted SHA-256 hashing."""
@@ -91,29 +95,39 @@ class PasswordProvider(AuthProvider):
         ).hex()
         return secrets.compare_digest(actual_hash, expected_hash)
 
+    def authenticate_subject(self, credentials: dict[str, Any]) -> str | None:
+        """Return the account whose password was verified."""
+        if self.authenticate(credentials):
+            return credentials.get("user_id")
+        return None
+
 
 class TokenProvider(AuthProvider):
     """API-key / bearer token authentication."""
 
     def __init__(self) -> None:
-        self._valid_tokens: set[str] = set()
+        self._valid_tokens: dict[str, str | None] = {}
 
-    def create_token(self) -> str:
-        """Issue a new API token."""
+    def create_token(self, user_id: str | None = None) -> str:
+        """Issue a bearer token. Only owner-bound tokens can start user sessions."""
         token = secrets.token_urlsafe(32)
-        self._valid_tokens.add(token)
+        self._valid_tokens[token] = user_id
         return token
 
     def revoke_token(self, token: str) -> bool:
         """Revoke an existing token."""
         if token in self._valid_tokens:
-            self._valid_tokens.discard(token)
+            del self._valid_tokens[token]
             return True
         return False
 
     def authenticate(self, credentials: dict[str, Any]) -> bool:
         """Authenticate based on the provided token."""
         return credentials.get("token", "") in self._valid_tokens
+
+    def authenticate_subject(self, credentials: dict[str, Any]) -> str | None:
+        """Look up the owner assigned at issuance, independent of caller claims."""
+        return self._valid_tokens.get(credentials.get("token", ""))
 
 
 class Identity:
@@ -181,20 +195,21 @@ class Identity:
             self._audit(user_id, "failed", {"reason": f"unknown provider: {provider}"})
             return None
 
-        if not prov.authenticate(credentials):
+        subject = prov.authenticate_subject(dict(credentials))
+        if not subject or subject != user_id:
             self._audit(user_id, "failed", {"provider": provider})
             return None
 
         now = time.time()
         token = AuthToken(
             token=secrets.token_urlsafe(32),
-            user_id=user_id,
+            user_id=subject,
             issued_at=now,
             expires_at=now + self.session_ttl,
             scopes=scopes or [],
         )
         self._sessions[token.token] = token
-        self._audit(user_id, "login", {"provider": provider})
+        self._audit(subject, "login", {"provider": provider})
         return token
 
     def logout(self, token_str: str) -> bool:

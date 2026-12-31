@@ -198,22 +198,26 @@ class TestRunHermesOrchestrator:
 class TestLoadHermesClientFactory:
     """Test the _load_hermes_client() decoupling helper in run_hermes."""
 
-    def test_factory_returns_client_or_none(self) -> None:
-        """The factory should return a real client when modules are importable."""
-        # Perform direct import of the helper
-        sys.path.insert(0, str(_HERMES_SCRIPTS_DIR.parent.parent.parent.parent / "src"))
+    def test_factory_forwards_model_override(self, monkeypatch, tmp_path: Path) -> None:
+        """Use the real client with isolated storage and no provider commands."""
         import importlib.util
+
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        monkeypatch.setenv("PATH", str(tmp_path))
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
+        monkeypatch.setenv(
+            "CODOMYRMEX_HERMES_SESSION_DB", str(tmp_path / "sessions.db")
+        )
 
         spec = importlib.util.spec_from_file_location(
             "run_hermes", str(_HERMES_SCRIPTS_DIR / "run_hermes.py")
         )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        client = module._load_hermes_client()
-        # It should return a HermesClient or None — never raise
-        assert (
-            client is not None or client is None
-        )  # No exception is the critical assertion
+        client = module._load_hermes_client(model="local-test-model")
+        assert client is not None
+        assert client.ollama_model == "local-test-model"
 
 
 # ── _print_session helper ──────────────────────────────────────────────

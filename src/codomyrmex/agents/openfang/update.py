@@ -1,8 +1,12 @@
 """Upstream sync utilities — pull latest openfang source and deploy.
 
+The tracked ``vendor/openfang/`` directory holds reference documentation only.
+To build from source, clone https://github.com/RightNow-AI/openfang and pass
+that checkout path as ``vendor_dir``.
+
 Flow:
-    1. update_submodule()     → git submodule update --remote --merge
-    2. build_from_source()    → cargo build --release in vendor/openfang/
+    1. update_submodule()     → git pull --ff-only on a local upstream checkout
+    2. build_from_source()    → cargo build --release in vendor_dir
     3. install_binary()       → copy target/release/openfang → install_dir
 
 Or call build_and_install() which runs all three steps.
@@ -19,7 +23,7 @@ from .exceptions import OpenFangBuildError
 
 
 def update_submodule(vendor_dir: str = "", timeout: int = 300) -> dict[str, str]:
-    """Pull the latest openfang commits from upstream via git submodule."""
+    """Fast-forward a local openfang upstream checkout (name kept for API compatibility)."""
     cfg = get_config()
     target = vendor_dir or cfg.vendor_dir
     path = Path(target)
@@ -28,19 +32,23 @@ def update_submodule(vendor_dir: str = "", timeout: int = 300) -> dict[str, str]
             "status": "error",
             "message": (
                 f"vendor dir not found: {target}. "
-                "Run: git submodule update --init "
-                "src/codomyrmex/agents/openfang/vendor/openfang"
+                "Clone https://github.com/RightNow-AI/openfang and pass vendor_dir=."
             ),
         }
-    # Walk up to find the git repo root (5 levels up from vendor/openfang)
-    repo_root = path.parent.parent.parent.parent.parent
+    if not (path / ".git").exists():
+        return {
+            "status": "error",
+            "message": (
+                f"{target} is not a git checkout; vendor/openfang holds reference docs only. "
+                "Clone https://github.com/RightNow-AI/openfang and pass vendor_dir=."
+            ),
+        }
     try:
         result = subprocess.run(
-            ["git", "submodule", "update", "--remote", "--merge", str(path)],
+            ["git", "-C", str(path), "pull", "--ff-only"],
             capture_output=True,
             text=True,
             timeout=timeout,
-            cwd=str(repo_root),
         )
         return {
             "status": "success" if result.returncode == 0 else "error",
@@ -51,14 +59,14 @@ def update_submodule(vendor_dir: str = "", timeout: int = 300) -> dict[str, str]
     except subprocess.TimeoutExpired:
         return {
             "status": "error",
-            "message": f"git submodule update timed out after {timeout}s",
+            "message": f"git pull timed out after {timeout}s",
         }
     except OSError as exc:
         return {"status": "error", "message": str(exc)}
 
 
 def build_from_source(vendor_dir: str = "", timeout: int = 600) -> dict[str, str]:
-    """Run cargo build --release inside the openfang vendor submodule."""
+    """Run cargo build --release inside a local openfang source checkout."""
     cfg = get_config()
     target = vendor_dir or cfg.vendor_dir
     path = Path(target)
@@ -68,8 +76,7 @@ def build_from_source(vendor_dir: str = "", timeout: int = 600) -> dict[str, str
             "status": "error",
             "message": (
                 f"Cargo.toml not found at {cargo_toml}. "
-                "Is the submodule initialized? "
-                "Run: git submodule update --init ..."
+                "Clone https://github.com/RightNow-AI/openfang and pass vendor_dir=."
             ),
         }
     if not shutil.which("cargo"):

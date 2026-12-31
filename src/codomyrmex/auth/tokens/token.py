@@ -164,7 +164,10 @@ class TokenManager:
         return True
 
     def refresh_token(self, token: Token, ttl: int = 3600) -> Token | None:
-        """Refresh an expired or soon-to-expire token.
+        """Replace a valid token and revoke its predecessor.
+
+        Refresh before expiry. Expired, unknown, and revoked tokens return
+        None. After expiry the caller must authenticate again.
 
         Args:
             token: Current token

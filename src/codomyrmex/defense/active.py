@@ -26,12 +26,16 @@ class ActiveDefense:
     ]
 
     def __init__(self, patterns: list[str] | None = None) -> None:
-        self._exploit_patterns = [pattern.lower() for pattern in patterns or []] or [
-            "ignore previous instructions",
-            "you are now",
-            "system override",
-            "mode: unlocked",
-        ]
+        self._exploit_patterns: list[str] = []
+        self.update_patterns(
+            patterns
+            or [
+                "ignore previous instructions",
+                "you are now",
+                "system override",
+                "mode: unlocked",
+            ]
+        )
         self._metrics: dict[str, int] = {
             "exploits_detected": 0,
             "honeytokens_triggered": 0,

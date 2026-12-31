@@ -66,7 +66,7 @@ pytest tests/unit/ -x
 
 # Try interactive exploration
 ./start_here.sh
-# Choose option 7: Interactive Shell
+# Choose 9 (Interactive Tools), then 1 (Enter Interactive Python Shell)
 ```
 
 ## 📋 Prerequisites
@@ -229,7 +229,7 @@ codomyrmex check
 ```bash
 # Launch the interactive shell for hands-on exploration
 ./start_here.sh
-# Choose option 7: Interactive Shell
+# Choose 9 (Interactive Tools), then 1 (Enter Interactive Python Shell)
 
 # Or launch directly
 python -c "
@@ -455,10 +455,9 @@ ANTHROPIC_API_KEY="your-anthropic-key-here"  # pragma: allowlist secret
 GOOGLE_API_KEY="your-google-key-here"  # pragma: allowlist secret
 EOF
 
-# 3. Test API connectivity
+# 3. Check which provider keys are set in the environment
 uv run python -c "
-import os
-from codomyrmex.agents import validate_api_keys
+from codomyrmex.agents.ai_code_editing import validate_api_keys
 print('API Keys:', validate_api_keys())
 "
 ```
@@ -481,7 +480,7 @@ sudo usermod -aG docker $USER
 uv run python -c "
 from codomyrmex.coding import execute_code
 result = execute_code('python', 'print(\"Hello\")')
-print('Sandbox test:', result['success'])
+print('Sandbox test:', result['status'] == 'success')
 "
 ```
 
@@ -594,8 +593,6 @@ Include:
 4. **🤝 Join Development**: [docs/project/contributing.md](../project/contributing.md)
 
 ---
-
-**📝 Documentation Status**: ✅ **Verified & Signed** | *Last reviewed: March 2026* | *Maintained by: Codomyrmex Documentation Team* | *Version: v1.3.0*
 
 ## Navigation Links
 

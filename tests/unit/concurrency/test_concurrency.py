@@ -12,6 +12,7 @@ import asyncio
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -97,12 +98,15 @@ class TestLocalLockLifecycle:
         assert Path(lock_dir, "mylock.lock").exists()
         lock.release()
 
-    def test_lock_file_removed_on_release(self, tmp_path):
+    def test_released_file_remains_available_to_other_owners(self, tmp_path):
         lock_dir = str(tmp_path / "lockfiles2")
         lock = LocalLock("mylock2", lock_dir=lock_dir)
         lock.acquire(timeout=1)
         lock.release()
-        assert not Path(lock_dir, "mylock2.lock").exists()
+        assert Path(lock_dir, "mylock2.lock").is_file()
+        other = LocalLock("mylock2", lock_dir=lock_dir)
+        assert other.acquire(timeout=0)
+        other.release()
 
     def test_name_stored(self, tmp_path):
         lock = LocalLock("named-lock", lock_dir=str(tmp_path))
@@ -475,11 +479,28 @@ class TestLockManagerAcquireAll:
         mgr = LockManager()
         l1 = LocalLock("ar-1", lock_dir=str(tmp_path))
         mgr.register_lock("l1", l1)
-        # "l2" is not registered -- acquire_all should fail gracefully
-        result = mgr.acquire_all(["l1", "l2"], timeout=0.5)
-        assert result is False
-        # l1 should have been rolled back
+        with pytest.raises(ValueError, match="l2"):
+            mgr.acquire_all(["l1", "l2"], timeout=0.5)
+        assert mgr.stats.total_acquisitions == 0
         assert l1.is_held is False
+
+    def test_later_lock_timeout_releases_earlier_acquisitions(self, tmp_path):
+        manager = LockManager()
+        first = LocalLock("first", lock_dir=str(tmp_path))
+        second = LocalLock("second", lock_dir=str(tmp_path))
+        manager.register_lock("first", first)
+        manager.register_lock("second", second)
+        assert second.acquire(timeout=1)
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                attempt = pool.submit(manager.acquire_all, ["second", "first"], 0.1)
+                assert attempt.result(timeout=3) is False
+            assert not first.is_held
+            assert second.is_held
+            assert manager.stats.lock_contention == {"second": 1}
+            assert manager.stats.total_acquisitions == manager.stats.total_releases == 1
+        finally:
+            second.release()
 
     def test_release_all_tolerates_unregistered(self, tmp_path):
         mgr = LockManager()

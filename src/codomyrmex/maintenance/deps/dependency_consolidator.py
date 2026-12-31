@@ -1,4 +1,6 @@
 import re
+import sys
+import tomllib
 from collections import defaultdict
 from pathlib import Path
 
@@ -122,38 +124,50 @@ def analyze_dependencies(root: Path) -> dict[str, dict]:
     # Identify conflicts (multiple version specs for same package)
     for info in dependencies.values():
         if len(info["versions"]) > 1:
-            info["conflicts"] = list(info["versions"])
+            info["conflicts"] = sorted(info["versions"])
 
     return dict(dependencies)
 
 
+def _package_key(requirement: str) -> str:
+    """Compare distribution names independently of extras, markers and versions."""
+    name = re.match(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", requirement.strip())
+    return re.sub(r"[-_.]+", "-", name.group().lower()) if name else ""
+
+
 def generate_pyproject_additions(
     dependencies: dict[str, dict], pyproject_content: str
-) -> tuple[str, dict[str, str]]:
+) -> tuple[str, dict[str, list[str]]]:
     """
     Generate additions to pyproject.toml for optional dependency groups.
 
     Returns:
         tuple of (optional_dependencies_section, module_mapping)
     """
-    # Parse existing dependencies from pyproject.toml
-    existing_deps = set()
-    for line in pyproject_content.splitlines():
-        if '"' in line and not line.strip().startswith("#"):
-            match = re.search(r'"([a-zA-Z0-9_-]+[a-zA-Z0-9._-]*)"', line)
-            if match:
-                existing_deps.add(match.group(1).lower())
+    try:
+        project = tomllib.loads(pyproject_content).get("project", {})
+    except tomllib.TOMLDecodeError:
+        # The helper also accepts a quoted dependency list fragment.
+        if not pyproject_content.lstrip().startswith(("'", '"')):
+            raise
+        project = tomllib.loads(f"dependencies = [{pyproject_content}]")
+    existing_deps = {_package_key(dep) for dep in project.get("dependencies", [])}
+    extras = {
+        module: {_package_key(dep) for dep in requirements}
+        for module, requirements in project.get("optional-dependencies", {}).items()
+    }
 
     # Group dependencies by module
     module_deps = defaultdict(set)
 
     for package_name, info in dependencies.items():
         # Skip if already in main dependencies
-        if package_name.lower() in existing_deps:
+        key = _package_key(package_name)
+        if key in existing_deps:
             continue
 
         # Get the most specific version (prefer == over >=)
-        versions = list(info["versions"])
+        versions = sorted(info["versions"])
         if any("==" in v for v in versions):
             version_spec = next(v for v in versions if "==" in v)
         elif versions:
@@ -170,6 +184,8 @@ def generate_pyproject_additions(
                 modules.add(match.group(1))
 
         for module in modules:
+            if key in extras.get(module, set()):
+                continue
             if version_spec:
                 module_deps[module].add(f"{package_name}{version_spec}")
             else:
@@ -185,8 +201,8 @@ def generate_pyproject_additions(
             optional_deps_section += f'    "{dep}",\n'
         optional_deps_section += "]\n"
 
-    return optional_deps_section, {  # type: ignore
-        module: list(module_deps[module]) for module in module_deps
+    return optional_deps_section, {
+        module: sorted(module_deps[module]) for module in sorted(module_deps)
     }
 
 
@@ -209,9 +225,13 @@ def generate_deprecation_notice(module_name: str, new_location: str) -> str:
 """
 
 
-def main():
+def main() -> int:
     """Main consolidation workflow."""
-    root = Path(__file__).parent.parent.parent.parent
+    root = Path(__file__).resolve().parents[4]
+    pyproject_path = root / "pyproject.toml"
+    if not pyproject_path.is_file():
+        print(f"Missing project manifest: {pyproject_path}", file=sys.stderr)
+        return 2
 
     print("=" * 70)
     print("Dependency Consolidation Analysis")
@@ -231,14 +251,14 @@ def main():
         for package_name, info in conflicts.items():
             print(f"  {package_name}: {info['conflicts']}")
 
-    # Read pyproject.toml
-    pyproject_path = root / "pyproject.toml"
-    pyproject_content = pyproject_path.read_text(encoding="utf-8")
-
-    # Generate optional dependencies section
-    optional_deps, module_mapping = generate_pyproject_additions(
-        dependencies, pyproject_content
-    )
+    try:
+        pyproject_content = pyproject_path.read_text(encoding="utf-8")
+        optional_deps, module_mapping = generate_pyproject_additions(
+            dependencies, pyproject_content
+        )
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        print(f"Cannot read pyproject.toml: {exc}", file=sys.stderr)
+        return 2
 
     print("\n📦 Module-specific dependencies to add:")
     for module, deps in sorted(module_mapping.items()):
@@ -248,7 +268,7 @@ def main():
     report_path = root / "tools" / "dependency_consolidation_report.md"
     report_content = f"""# Dependency Consolidation Report
 
-Generated by: `src/codomyrmex/maintenance/dependency_consolidation_report.md`
+Generated by `src/codomyrmex/maintenance/deps/dependency_consolidator.py`
 
 ## Summary
 
@@ -275,6 +295,7 @@ Generated by: `src/codomyrmex/maintenance/dependency_consolidation_report.md`
     report_content += optional_deps
     report_content += "```\n"
 
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report_content, encoding="utf-8")
     print(f"\n✅ Analysis report saved to: {report_path}")
 
@@ -282,9 +303,9 @@ Generated by: `src/codomyrmex/maintenance/dependency_consolidation_report.md`
     print("Next steps:")
     print("1. Review the generated report")
     print("2. Manually add optional-dependencies to pyproject.toml")
-    print("3. Run this script with --update flag to add deprecation notices")
     print("=" * 70)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

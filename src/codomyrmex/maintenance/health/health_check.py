@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
+from ._deadline import DeadlineRunner
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -77,7 +79,7 @@ class AggregateHealthReport:
     """Aggregated health status across all checks.
 
     Attributes:
-        overall_status: Worst status among all checks.
+        overall_status: Critical failures are unhealthy. Other failures degrade health.
         checks: Individual check results.
         total_duration_ms: Total time to run all checks.
         healthy_count: Number of healthy checks.
@@ -114,6 +116,7 @@ class HealthChecker:
     """
 
     def __init__(self) -> None:
+        self._runner = DeadlineRunner()
         self._checks: dict[str, HealthCheck] = {}
         self._last_results: dict[str, HealthCheckResult] = {}
 
@@ -148,7 +151,9 @@ class HealthChecker:
 
         start = time.monotonic()
         try:
-            status, message, details = check.check_fn()
+            status, message, details = self._runner.run(
+                name, check.check_fn, check.timeout_ms / 1000
+            )
             elapsed = (time.monotonic() - start) * 1000
 
             result = HealthCheckResult(
@@ -187,9 +192,13 @@ class HealthChecker:
         total_ms = sum(r.duration_ms for r in results)
 
         # Determine overall status
-        if unhealthy > 0:
+        if any(
+            result.status == HealthStatus.UNHEALTHY
+            and self._checks[result.name].critical
+            for result in results
+        ):
             overall = HealthStatus.UNHEALTHY
-        elif degraded > 0:
+        elif unhealthy or degraded:
             overall = HealthStatus.DEGRADED
         elif healthy > 0:
             overall = HealthStatus.HEALTHY

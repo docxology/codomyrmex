@@ -11,37 +11,37 @@ This document specifies the Application Programming Interface (API) for the Fina
 - **Description**: Primary account types in double-entry bookkeeping, following standard accounting classification.
 - **Module**: `codomyrmex.finance.account`
 - **Values**:
-  - `ASSET` - Resources owned (normal debit balance)
-  - `LIABILITY` - Obligations owed (normal credit balance)
-  - `EQUITY` - Owner's stake (normal credit balance)
-  - `REVENUE` - Income earned (normal credit balance)
-  - `EXPENSE` - Costs incurred (normal debit balance)
+    - `ASSET` - Resources owned (normal debit balance)
+    - `LIABILITY` - Obligations owed (normal credit balance)
+    - `EQUITY` - Owner's stake (normal credit balance)
+    - `REVENUE` - Income earned (normal credit balance)
+    - `EXPENSE` - Costs incurred (normal debit balance)
 
 ### Class: `Account`
 
 - **Description**: Represents a financial account in the chart of accounts. Each account has a name, type, and running balance.
 - **Module**: `codomyrmex.finance.account`
 - **Parameters/Arguments** (constructor):
-  - `name` (str): The account name (must be unique within a ledger)
-  - `account_type` (AccountType): The classification of the account
+    - `name` (str): The account name (must be unique within a ledger)
+    - `account_type` (AccountType): The classification of the account
 - **Attributes**:
-  - `name` (str): Account name
-  - `account_type` (AccountType): Account classification
-  - `balance` (float): Current balance, initialized to `0.0`
+    - `name` (str): Account name
+    - `account_type` (AccountType): Account classification
+    - `balance` (float): Current balance, initialized to `0.0`
 - **Methods**:
-  - `__repr__() -> str`: Returns `Account(name='Cash', type=ASSET)`.
+    - `__repr__() -> str`: Returns `Account(name='Cash', type=ASSET)`.
 
 ### Class: `Transaction` (frozen dataclass)
 
 - **Description**: Immutable record of a financial event. Each transaction debits one account and credits another for a given amount, enforcing double-entry consistency.
 - **Module**: `codomyrmex.finance.ledger`
 - **Parameters/Arguments** (constructor):
-  - `debit_account` (str): Name of the account to debit
-  - `credit_account` (str): Name of the account to credit
-  - `amount` (float): Transaction amount (must be non-negative)
-  - `description` (str): Human-readable description of the transaction
-  - `timestamp` (datetime, optional): When the transaction occurred. Defaults to `datetime.now()`
-  - `id` (UUID, optional): Unique identifier. Auto-generated via `uuid4()` if not provided
+    - `debit_account` (str): Name of the account to debit
+    - `credit_account` (str): Name of the account to credit
+    - `amount` (float): Transaction amount (must be non-negative)
+    - `description` (str): Human-readable description of the transaction
+    - `timestamp` (datetime, optional): When the transaction occurred. Defaults to `datetime.now()`
+    - `id` (UUID, optional): Unique identifier. Auto-generated via `uuid4()` if not provided
 
 ### Class: `LedgerError`
 
@@ -51,22 +51,29 @@ This document specifies the Application Programming Interface (API) for the Fina
 
 ### Class: `Ledger`
 
-- **Description**: Double-entry bookkeeping engine. Manages a chart of accounts and an ordered list of transactions, enforcing accounting rules (non-negative amounts, account existence, normal balance rules).
-- **Module**: `codomyrmex.finance.ledger`
-- **Parameters/Arguments** (constructor): None
-- **Methods**:
-  - `create_account(name: str, account_type: AccountType) -> Account`: Register a new account. Raises `LedgerError` if an account with the same name already exists.
-  - `get_account(name: str) -> Account`: Retrieve an account by name. Raises `LedgerError` if not found.
-  - `record(transaction: Transaction) -> None`: Record a double-entry transaction. Validates that the amount is non-negative and both accounts exist. Updates balances according to normal balance rules (assets/expenses increase on debit; liabilities/equity/revenue increase on credit). Raises `LedgerError` on validation failure.
-  - `get_balance(account_name: str) -> float`: Returns the current balance of the named account. Raises `LedgerError` if account not found.
-  - `trial_balance() -> bool`: Verifies that total debits equal total credits across all recorded transactions. Returns `True` if balanced (within floating-point tolerance of 1e-9).
+The ledger stores signed entries rounded to cents. Debit entries are positive
+and credit entries are negative. Account names must be unique and follow
+`Category:Subcategory`.
+
+- `Ledger(name="General Ledger")` creates a ledger.
+- `create_account(name, account_type, code="")` returns an account with an ID.
+- `post_transaction(entries, description)` checks every account and the zero
+  sum before applying any debit or credit. A frozen account rejects the entire
+  transaction.
+- `get_balance(account_id)` returns the account's decimal balance.
+- `get_income_statement(start=None, end=None)` reports revenue and expenses
+  net of refunds and reversals.
+- `get_balance_sheet()` reports unclosed `net_income` separately and includes
+  it in `total_equity`.
+- `trial_balance()` returns balances, debit and credit totals, and a
+  `balanced` flag.
 
 ### Function: `plot_account_balances(ledger: Ledger) -> BarChart`
 
 - **Description**: Generates a bar chart of all account balances in the ledger.
 - **Module**: `codomyrmex.finance.visualization`
 - **Parameters/Arguments**:
-  - `ledger` (Ledger): The ledger instance to visualize
+    - `ledger` (Ledger): The ledger instance to visualize
 - **Returns/Response**: `BarChart` - A bar chart with account names on the x-axis and balances on the y-axis, titled "Account Balances".
 
 ### Function: `plot_transaction_volume(ledger: Ledger) -> LinePlot`
@@ -74,7 +81,7 @@ This document specifies the Application Programming Interface (API) for the Fina
 - **Description**: Generates a line chart of transaction amounts over time (indexed by transaction order).
 - **Module**: `codomyrmex.finance.visualization`
 - **Parameters/Arguments**:
-  - `ledger` (Ledger): The ledger instance to visualize
+    - `ledger` (Ledger): The ledger instance to visualize
 - **Returns/Response**: `LinePlot` - A line chart of transaction amounts by index, titled "Transaction Volume (Since `start_date`)".
 
 ## Data Models

@@ -6,15 +6,19 @@ batch serialization, and serialization statistics.
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass
 from typing import Any
 
 from codomyrmex.logging_monitoring import get_logger
 
+from .exceptions import SerializationError
 from .serializer import SerializationFormat, Serializer
 
 logger = get_logger(__name__)
+
+_TEXT_FORMATS = {"json": SerializationFormat.JSON, "yaml": SerializationFormat.YAML}
 
 
 @dataclass
@@ -101,7 +105,10 @@ class SerializationManager:
         start = time.time()
         try:
             serializer = self.get_serializer(format)
-            result = serializer.serialize(obj)
+            if format in _TEXT_FORMATS:
+                result = serializer.serialize(obj, _TEXT_FORMATS[format])
+            else:
+                result = serializer.serialize(obj)
             self._stats.append(
                 SerializationResult(
                     format=format,
@@ -126,39 +133,34 @@ class SerializationManager:
             raise
 
     def deserialize(self, data: str | bytes, format: str | None = None) -> Any:
-        """Deserialize data with auto-detection fallback.
+        """Deserialize a named format or detect JSON and safe YAML.
 
-        Args:
-            data: Serialized data.
-            format: Format to use (if None, auto-detect).
-
-        Returns:
-            Deserialized object.
-
+        Only select pickle explicitly, and only for trusted data. JSON and YAML
+        select text codecs even when a registered serializer defaults to pickle.
+        Other registered names use the serializer's default in both directions.
         """
-        if format is None:
-            serializer = Serializer()
-            fmt_enum = (
-                serializer.detect_format(data)  # type: ignore
-                if hasattr(serializer, "detect_format")
-                else None
-            )
-            if fmt_enum is None:
-                format = "json"
-            else:
-                format = (
-                    fmt_enum.value
-                    if isinstance(fmt_enum, SerializationFormat)
-                    else str(fmt_enum)
-                )
-        serializer = self.get_serializer(format)
-        # Convert format string to SerializationFormat enum for the Serializer
-        try:
-            fmt_enum = SerializationFormat(format)
-        except ValueError:
-            fmt_enum = SerializationFormat.JSON
         data_bytes = data.encode("utf-8") if isinstance(data, str) else data
-        return serializer.deserialize(data_bytes, fmt_enum)
+        if format is not None:
+            serializer = self.get_serializer(format)
+            if format in _TEXT_FORMATS:
+                return serializer.deserialize(data_bytes, _TEXT_FORMATS[format])
+            return serializer.deserialize(data_bytes)
+        if data_bytes.startswith(b"\x80"):
+            raise SerializationError(
+                "Detected binary pickle. Specify format='pickle' only for trusted data."
+            )
+
+        # Only a JSON syntax error warrants a second attempt with safe YAML.
+        try:
+            return self.get_serializer("json").deserialize(
+                data_bytes, SerializationFormat.JSON
+            )
+        except SerializationError as exc:
+            if not isinstance(exc.__cause__, json.JSONDecodeError):
+                raise
+        return self.get_serializer("yaml").deserialize(
+            data_bytes, SerializationFormat.YAML
+        )
 
     def serialize_batch(
         self, objects: list[Any], format: str = "json"

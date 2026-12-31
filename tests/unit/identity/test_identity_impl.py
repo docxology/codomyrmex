@@ -382,7 +382,7 @@ class TestIdentityMultipleProviders:
         """Identity works with TokenProvider."""
         ident = Identity()
         tok_prov = TokenProvider()
-        api_key = tok_prov.create_token()
+        api_key = tok_prov.create_token("api_user")
         ident.register_provider("token", tok_prov)
 
         token = ident.login("api_user", {"token": api_key}, provider="token")
@@ -398,7 +398,7 @@ class TestIdentityMultipleProviders:
         ident.register_provider("password", pw_prov)
 
         tok_prov = TokenProvider()
-        api_key = tok_prov.create_token()
+        api_key = tok_prov.create_token("bot")
         ident.register_provider("token", tok_prov)
 
         pw_token = ident.login(

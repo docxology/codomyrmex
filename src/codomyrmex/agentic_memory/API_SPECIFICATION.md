@@ -11,15 +11,17 @@ The `agentic_memory` module provides persistent and in-process memory for AI age
 ### 2.1 Enumerations (`models.py`)
 
 **`MemoryType`** (enum):
+
 | Value | Meaning |
-|-------|---------|
+| --- | --- |
 | `EPISODIC` | Event-based memories (conversation turns, actions) |
 | `SEMANTIC` | Factual knowledge |
 | `PROCEDURAL` | Process or skill-based knowledge |
 
 **`MemoryImportance`** (enum, orderable by `.value`):
+
 | Value | Integer |
-|-------|---------|
+| --- | --- |
 | `LOW` | 1 |
 | `MEDIUM` | 2 |
 | `HIGH` | 3 |
@@ -30,7 +32,7 @@ The `agentic_memory` module provides persistent and in-process memory for AI age
 **`Memory`** (dataclass): A single memory entry.
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | `id` | `str` | UUID identifier |
 | `content` | `str` | Text content of the memory |
 | `memory_type` | `MemoryType` | Classification (default: `EPISODIC`) |
@@ -46,7 +48,7 @@ Methods: `access() -> None`, `to_dict() -> dict`, `from_dict(data) -> Memory` (c
 **`RetrievalResult`** (dataclass): Output of recall/search operations.
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | `memory` | `Memory` | The matched memory |
 | `relevance_score` | `float` | Token-overlap score (0–1) |
 | `recency_score` | `float` | Exponential-decay score (0–1) |
@@ -58,7 +60,7 @@ Methods: `access() -> None`, `to_dict() -> dict`, `from_dict(data) -> Memory` (c
 **`InMemoryStore`**: In-process dict-backed store. Not persistent across restarts.
 
 | Method | Signature | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `save` | `(memory: Memory)` | `None` | Upsert a memory entry |
 | `get` | `(memory_id: str)` | `Memory \ | None` Fetch by ID; increments `access_count` |
 | `delete` | `(memory_id: str)` | `bool` | Remove; returns `True` if existed |
@@ -67,15 +69,20 @@ Methods: `access() -> None`, `to_dict() -> dict`, `from_dict(data) -> Memory` (c
 **`JSONFileStore`**: Thread-safe file-backed store. Flushes to disk on every write.
 
 | Method | Same as `InMemoryStore` | Extra |
-|--------|-------------------------|-------|
+| --- | --- | --- |
 | `__init__` | `(path: str)` | Creates parent dirs; loads existing data on init |
 
 ### 2.4 High-Level Memory Classes (`memory.py`)
 
+Each `AgentMemory()`, `ConversationMemory()` and `KnowledgeMemory()` starts
+with a fresh in-memory store. Pass the same store to share entries, or pass
+`SQLiteStore("notes.db")` to keep them across processes. The memory tools
+that share entries across calls explicitly use `memory.db`.
+
 **`AgentMemory`**: Primary agent memory with full remember/recall/forget API.
 
 | Method | Signature | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `remember` | `(content, *, memory_type, importance, metadata)` | `Memory` | Create and persist a memory |
 | `recall` | `(query, *, k, memory_type, min_importance)` | `list[RetrievalResult]` | Top-k memories matching query |
 | `search` | `(query, k)` | `list[RetrievalResult]` | Public search API |
@@ -86,20 +93,20 @@ Methods: `access() -> None`, `to_dict() -> dict`, `from_dict(data) -> Memory` (c
 **`VectorStoreMemory`**: Memory with pluggable store backend.
 
 | Method | Signature | Returns |
-|--------|-----------|---------|
+| --- | --- | --- |
 | `remember` | `(content, *, memory_type, importance, metadata)` | `Memory` |
 | `search` | `(query, k)` | `list[RetrievalResult]` |
 
 **`ConversationMemory`**: Specialized for dialogue turn storage.
 
 | Method | Signature | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_turn` | `(role, content, *, turn_number)` | `Memory` | Store a conversation turn with role metadata |
 
 **`KnowledgeMemory`**: Specialized for factual knowledge.
 
 | Method | Signature | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_fact` | `(fact, source="")` | `Memory` | Store a fact with `SEMANTIC` type and `HIGH` importance |
 
 ## 3. Usage Example

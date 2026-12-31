@@ -14,7 +14,7 @@ Specification for the `semantic_router` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/semantic_router/
     __init__.py
     test_semantic_router.py
@@ -32,4 +32,4 @@ tests/unit/semantic_router/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../semantic_router/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/semantic_router/)

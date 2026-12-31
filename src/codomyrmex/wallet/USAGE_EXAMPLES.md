@@ -179,16 +179,16 @@ Backup is created, listed, and verified. After key rotation, the backup's key ha
 ## Common Pitfalls & Troubleshooting
 
 - **Issue**: `WalletError: User already has a wallet`
-  - **Solution**: Check with `has_wallet()` before calling `create_wallet()`, or use `get_wallet_address()` to retrieve the existing wallet.
+    - **Solution**: Check with `has_wallet()` before calling `create_wallet()`, or use `get_wallet_address()` to retrieve the existing wallet.
 
 - **Issue**: `WalletNotFoundError: Wallet not found or locked`
-  - **Solution**: Ensure the wallet was created in the same `WalletManager` instance (wallets are not persisted across restarts in v0.1.0).
+    - **Solution**: Reopen the original storage directory. For legacy keys without saved metadata, register the known original wallet address on each new manager instance.
 
 - **Issue**: `RitualError: User is locked out`
-  - **Solution**: The user has exhausted recovery attempts. An admin must call `reset_attempts()` to unlock.
+    - **Solution**: The user has exhausted recovery attempts. An admin must call `reset_attempts()` to unlock.
 
 - **Issue**: Recovery always fails
-  - **Solution**: Ensure responses are hashed with `hash_response()` when creating `RitualStep` objects, and that the exact plaintext responses are provided during recovery (case-sensitive).
+    - **Solution**: Ensure responses are hashed with `hash_response()` when creating `RitualStep` objects, and that the exact plaintext responses are provided during recovery (case-sensitive).
 
 - **Issue**: Backup verification fails after rotation
-  - **Solution**: This is expected. Create a new backup after each key rotation.
+    - **Solution**: This is expected. Create a new backup after each key rotation.

@@ -31,5 +31,5 @@ uv run ty check --output-format concise src/codomyrmex/embodiment
 
 - **Agent Guidance**: [AGENTS.md](AGENTS.md)
 - **Specification**: [SPEC.md](SPEC.md)
-- **API Specification**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
-- **MCP Tools**: [MCP_TOOL_SPECIFICATION.md](MCP_TOOL_SPECIFICATION.md)
+- **API Specification**: [API_SPECIFICATION.md](api_specification.md)
+- **MCP Tools**: [MCP_TOOL_SPECIFICATION.md](mcp_tool_specification.md)

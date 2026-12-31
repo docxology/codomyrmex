@@ -17,7 +17,7 @@ Norman's **mental model theory** (1988) explains errors as mismatches between th
 ## Architectural Mapping
 
 | Ergonomics Principle | Module | Source Path | Implementation |
-|---------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Fitts's Law: minimize command distance | cli | [`cli/core.py`](../../src/codomyrmex/cli/) | Top-level commands for frequent operations; most common ops require fewest keystrokes |
 | GOMS: Goals as nouns, Operators as verbs | cli | [`cli/`](../../src/codomyrmex/cli/) | `codomyrmex modules` (goal: discover), `codomyrmex analyze <path>` (goal: analyze) |
 | Rich structured output | terminal_interface | [`terminal_interface/`](../../src/codomyrmex/terminal_interface/) | Colored, formatted output using Rich library; reduces visual parsing load |
@@ -59,7 +59,7 @@ Norman's **mental model theory** (1988) explains errors as mismatches between th
 - [Cognitive Modeling](./cognitive_modeling.md) -- Working memory limits constrain interface design
 - [Eusociality and Division of Labor](../bio/eusociality.md) -- Role specialization as ergonomic design (biological perspective)
 
-*Docxology references*: [Personal_AI_Infrastructure](https://github.com/docxology/Personal_AI_Infrastructure) (CLI-first design, voice notifications for hands-free operation, rich terminal feedback)
+*Docxology references*: Personal_AI_Infrastructure (CLI-first design, voice notifications for hands-free operation, rich terminal feedback)
 
 ---
 

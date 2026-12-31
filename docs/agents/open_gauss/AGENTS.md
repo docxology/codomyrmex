@@ -9,8 +9,9 @@ project. The human-facing overview is [README.md](README.md).
 
 ## Development Guidelines
 
-- Treat [OpenGauss](https://github.com/docxology/OpenGauss/tree/f87633900ae185b8037bf451a914fe7eeae1eb08)
-  as a separate project. It is not registered as a submodule in this revision.
+- Treat OpenGauss as a separate project. It is not registered as a submodule
+  in this revision, and the historical `github.com/docxology/OpenGauss`
+  repository is not available as a verifiable upstream link.
 - Do not reintroduce the removed wrapper or fixed test-count claims.
 - Keep Codomyrmex documentation focused on initialization, ownership, and
   navigation. Detailed OpenGauss behavior belongs in its upstream docs.
@@ -21,8 +22,8 @@ project. The human-facing overview is [README.md](README.md).
 ## Key Files
 
 - [README.md](README.md) — integration and installation boundary
-- [Submodule README](https://github.com/docxology/OpenGauss/blob/f87633900ae185b8037bf451a914fe7eeae1eb08/README.md) —
-  upstream operational authority
+- Upstream OpenGauss README — upstream operational authority (consult current
+  upstream documentation; the historical docxology fork link is unavailable)
 - [`.gitmodules`](../../../.gitmodules) — repository ownership declaration
 
 ## Validation
@@ -41,4 +42,3 @@ The last command is read-only apart from its reports under `output/`.
 - [OpenGauss integration overview](README.md)
 - [Agent documentation index](../README.md)
 - [Repository agent contract](../../../AGENTS.md)
-- [Submodule agent instructions](https://github.com/docxology/OpenGauss/blob/f87633900ae185b8037bf451a914fe7eeae1eb08/AGENTS.md)

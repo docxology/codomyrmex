@@ -9,7 +9,7 @@ The agents test suite validates the multi-provider agent framework using the Zer
 ## Test Coverage
 
 | File | Scope |
-|------|-------|
+| --- | --- |
 | `test_core_agents.py` | `BaseAgent`, `AgentInterface`, capabilities, request/response |
 | `test_agents_core_config.py` | `AgentConfig`, env var fallbacks, key masking |
 | `test_agents_core_session.py` | `SessionManager`, `AgentSession`, multi-turn context |
@@ -52,4 +52,4 @@ Tests use concrete test implementations from `conftest.py`:
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Parent Directory**: [unit](../README.md)
-- **Repository Root**: [../../../../../README.md](../../../../../README.md)
+- **Repository Root**: [../../../README.md](../../../README.md)

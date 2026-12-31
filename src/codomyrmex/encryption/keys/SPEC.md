@@ -14,11 +14,13 @@ The `encryption/keys` submodule provides key management, key derivation, and mes
 KeyManager(key_dir: Path | None = None)
 ```
 
-Default `key_dir`: `$TMPDIR/codomyrmex_keys/`. Directory is created if absent. Key files are stored as `{key_id}.key` with mode `0o600`.
+The explicit directory takes priority over `CODOMYRMEX_KEY_DIR` and the private default `~/.codomyrmex/keys`. Existing keys in the old temporary location are never imported automatically. Verify any previous store before choosing it explicitly.
+
+Key IDs must be nonempty filename components. Path separators, drive prefixes, NUL, dot components and symlink destinations are rejected. Writes stage an owner-only file in the same directory for atomic publication.
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `store_key(key_id, key)` | `key_id: str`, `key: bytes` | `bool` | Store key bytes to disk with 0600 permissions |
+| --- | --- | --- | --- |
+| `store_key(key_id, key, *, overwrite=True)` | `key_id: str`, `key: bytes` | `bool` | Store key bytes with 0600 permissions. With `overwrite=False` an existing file raises `FileExistsError`. |
 | `get_key(key_id)` | `key_id: str` | `bytes \ | None` Retrieve key by ID, or `None` if absent |
 | `delete_key(key_id)` | `key_id: str` | `bool` | Delete key file; `False` if not found |
 | `list_keys()` | none | `list[str]` | List all stored key IDs (sorted) |
@@ -66,8 +68,8 @@ Verify HMAC using constant-time comparison (`hmac.compare_digest`).
 
 ## 5 Configuration
 
-- **Key storage directory**: Defaults to `$TMPDIR/codomyrmex_keys/`. Override via `KeyManager(key_dir=Path(...))`.
-- **File permissions**: Keys stored with `chmod 0o600` (owner-only read/write).
+- The default directory is created with mode `0o700` and must be private on POSIX.
+- Staged and final key files have owner-only access from creation.
 - **HKDF**: Uses `cryptography` library HKDF implementation.
 - **HMAC**: Uses stdlib `hmac` module for constant-time comparison.
 

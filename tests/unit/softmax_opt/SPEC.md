@@ -14,7 +14,7 @@ Specification for the `softmax_opt` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/softmax_opt/
     __init__.py
     test_softmax_opt.py
@@ -32,4 +32,4 @@ tests/unit/softmax_opt/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../softmax_opt/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/softmax_opt/)

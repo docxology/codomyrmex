@@ -5,13 +5,15 @@ File-backed vector storage for persistence across restarts.
 """
 
 import json
+import math
+import os
+import stat
+import tempfile
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-
-from codomyrmex.logging_monitoring import get_logger
 
 from . import (
     DistanceMetric,
@@ -21,11 +23,42 @@ from . import (
 )
 from ._search_mixin import _SearchMixin
 
-logger = get_logger(__name__)
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate members before JSON decoding discards earlier values."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON member {key!r}")
+        result[key] = value
+    return result
+
+
+def _finite_number(token: str) -> float:
+    """Reject nonfinite JSON constants and overflowing exponents at any depth."""
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("nonfinite JSON number")
+    return value
+
+
+def _validate_entry(entry: VectorEntry) -> None:
+    """Keep the on-disk snapshot readable by the same store."""
+    if not isinstance(entry.id, str) or not isinstance(entry.metadata, dict):
+        raise ValueError("invalid vector ID or metadata")
+    if not isinstance(entry.embedding, list) or not all(
+        isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+        for x in entry.embedding
+    ):
+        raise ValueError("invalid vector embedding")
 
 
 class PersistentVectorStore(_SearchMixin, VectorStore):
-    """Vector store with file persistence."""
+    """File-backed vectors. Invalid snapshots and symlink paths raise ValueError.
+
+    A mutation that triggers an automatic save takes effect only after that
+    save succeeds. Earlier buffered mutations are retained for a retry.
+    """
 
     def __init__(
         self,
@@ -59,27 +92,57 @@ class PersistentVectorStore(_SearchMixin, VectorStore):
         # Load existing data
         self._load()
 
+    def _snapshot_mode(self) -> int | None:
+        """Check the final path component consistently on open and replace."""
+        try:
+            existing = self._path.lstat()
+        except FileNotFoundError:
+            return None
+        if not stat.S_ISREG(existing.st_mode):
+            raise ValueError("Vector store path cannot be a symlink or special file")
+        return stat.S_IMODE(existing.st_mode)
+
     def _load(self) -> None:
-        """Load vectors from file."""
-        if self._path.exists():
-            try:
-                with open(self._path, encoding="utf-8") as f:
-                    data = json.load(f)
+        """Validate the complete snapshot before replacing any in-memory state."""
+        if self._snapshot_mode() is None:
+            return
+        vectors: dict[str, VectorEntry] = {}
+        try:
+            with self._path.open(encoding="utf-8") as f:
+                data = json.load(
+                    f,
+                    object_pairs_hook=_unique_object,
+                    parse_float=_finite_number,
+                    parse_constant=_finite_number,
+                )
+            if not isinstance(data, dict) or not isinstance(data.get("vectors"), list):
+                raise ValueError("expected a vectors list")
+            for item in data["vectors"]:
+                if not isinstance(item, dict):
+                    raise ValueError("expected a vector object")
+                entry = VectorEntry(
+                    id=item["id"],
+                    embedding=item["embedding"],
+                    metadata=item.get("metadata", {}),
+                )
+                _validate_entry(entry)
+                if entry.id in vectors:
+                    raise ValueError("duplicate vector ID")
+                vectors[entry.id] = entry
+        except (ValueError, KeyError, OverflowError) as exc:
+            raise ValueError(f"Invalid vector store {self._path}: {exc}") from exc
+        self._vectors = vectors
 
-                for item in data.get("vectors", []):
-                    entry = VectorEntry(
-                        id=item["id"],
-                        embedding=item["embedding"],
-                        metadata=item.get("metadata", {}),
-                    )
-                    self._vectors[entry.id] = entry
-            except (json.JSONDecodeError, KeyError) as e:
-                logger.warning("Failed to load vector store from %s: %s", self._path, e)
-
-    def _save(self) -> None:
-        """Save vectors to file."""
+    def _save(self, vectors: dict[str, VectorEntry]) -> None:
+        """Save a complete snapshot to a regular file."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
+        mode = self._snapshot_mode()
 
+        # A caller may have changed an entry returned by get() since add().
+        for key, entry in vectors.items():
+            _validate_entry(entry)
+            if key != entry.id:
+                raise ValueError("Stored vector ID has changed")
         data = {
             "distance_metric": self._distance_metric,
             "vectors": [
@@ -88,20 +151,47 @@ class PersistentVectorStore(_SearchMixin, VectorStore):
                     "embedding": e.embedding,
                     "metadata": e.metadata,
                 }
-                for e in self._vectors.values()
+                for e in vectors.values()
             ],
         }
 
-        with open(self._path, "w", encoding="utf-8") as f:
-            json.dump(data, f)
+        pending: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self._path.parent, delete=False
+            ) as temp:
+                pending = Path(temp.name)
+                json.dump(data, temp, allow_nan=False, sort_keys=True)
+                temp.flush()
+                os.fsync(temp.fileno())
+            if mode is not None:
+                pending.chmod(mode)
+            pending.replace(self._path)
+            pending = None
+        finally:
+            if pending is not None:
+                pending.unlink(missing_ok=True)
 
-    def _maybe_save(self) -> None:
-        """Save if auto-save is enabled and interval reached."""
-        if self._auto_save:
+    def _update(self, key: str, entry: VectorEntry | None) -> None:
+        """Stage the change separately only on operations that write to disk."""
+        saving = self._auto_save and self._operation_count + 1 >= self._save_interval
+        vectors = self._vectors.copy() if saving else self._vectors
+        if entry is None:
+            del vectors[key]
+        else:
+            if self._auto_save and not saving:
+                # Reject bad inputs on the operation that supplied them, not
+                # on the next valid operation that reaches the save interval.
+                _validate_entry(entry)
+                if entry.metadata:
+                    json.dumps(entry.metadata, allow_nan=False, sort_keys=True)
+            vectors[key] = entry
+        if saving:
+            self._save(vectors)
+            self._vectors = vectors
+            self._operation_count = 0
+        elif self._auto_save:
             self._operation_count += 1
-            if self._operation_count >= self._save_interval:
-                self._save()
-                self._operation_count = 0
 
     def add(
         self,
@@ -111,12 +201,9 @@ class PersistentVectorStore(_SearchMixin, VectorStore):
     ) -> None:
         """Add a vector."""
         with self._lock:
-            self._vectors[id] = VectorEntry(
-                id=id,
-                embedding=embedding,
-                metadata=metadata or {},
+            self._update(
+                id, VectorEntry(id=id, embedding=embedding, metadata=metadata or {})
             )
-            self._maybe_save()
 
     def get(self, id: str) -> VectorEntry | None:
         """Get a vector by ID."""
@@ -127,8 +214,7 @@ class PersistentVectorStore(_SearchMixin, VectorStore):
         """Delete a vector."""
         with self._lock:
             if id in self._vectors:
-                del self._vectors[id]
-                self._maybe_save()
+                self._update(id, None)
                 return True
         return False
 
@@ -140,14 +226,16 @@ class PersistentVectorStore(_SearchMixin, VectorStore):
     def clear(self) -> None:
         """Clear all vectors."""
         with self._lock:
-            self._vectors.clear()
             if self._auto_save:
-                self._save()
+                self._save({})
+            self._vectors.clear()
+            self._operation_count = 0
 
     def flush(self) -> None:
         """Force save to disk."""
         with self._lock:
-            self._save()
+            self._save(self._vectors)
+            self._operation_count = 0
 
     def compact(self) -> None:
         """Compact storage (re-save to remove any fragmentation)."""

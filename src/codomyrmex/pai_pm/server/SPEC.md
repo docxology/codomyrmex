@@ -2,7 +2,7 @@
 
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: May 2026
 
-**Module**: `scripts/pai/pm/`
+**Module**: `src/codomyrmex/pai_pm/server/`
 **Version**: 2.0.0 (modular decomposition)
 **Runtime**: [Bun](https://bun.sh) ≥ 1.0.0
 **Language**: TypeScript
@@ -14,7 +14,7 @@ Complete Mission → Project → Task management system for the Personal AI Infr
 ## Architecture
 
 ```text
-scripts/pai/pm/
+src/codomyrmex/pai_pm/server/
 ├── config.ts              # Centralized env-overridable configuration
 ├── helpers.ts             # Shared HTTP/WebSocket utilities
 ├── DataModels.ts          # TypeScript type definitions

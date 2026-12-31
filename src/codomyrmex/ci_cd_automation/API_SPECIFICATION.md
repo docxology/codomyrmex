@@ -12,15 +12,17 @@ All functions below are importable from `codomyrmex.ci_cd_automation`.
 
 - **Description**: Create a pipeline from a configuration file (YAML or JSON) or from the configuration itself as a mapping. A new `PipelineManager` parses the configuration into `Pipeline`, `PipelineStage` and `PipelineJob` objects.
 - **Parameters**:
-    - `config`: Path to a `.yaml`/`.yml` or JSON pipeline file, or a mapping with `name`, optional `description`, `variables`, `triggers`, `timeout` and a `stages` list (each stage has `name` and `jobs`; each job has `name` and `commands`).
+    - `config`: Path to a `.yaml`/`.yml` or JSON pipeline file, or a mapping with a required `stages` list. The pipeline name defaults to `unnamed_pipeline`. Optional fields include `description`, `variables`, `triggers` and `timeout`.
+    - Each stage requires a unique `name` and a `jobs` list. Each job requires a `name` and a nonempty `commands` list of nonblank strings. Explicit `stages: []` and `jobs: []` create an empty pipeline and an empty stage respectively.
+    - Stages and jobs accept an optional boolean `allow_failure` that defaults to `False`. Use unquoted `true` or `false` in JSON and YAML. Quoted strings, numbers and null are invalid.
 - **Return Value**: The created `Pipeline`.
-- **Errors**: Re-raises file, YAML and JSON errors (for example `FileNotFoundError`) after logging them. Use `validate_pipeline_config()` to check a mapping first.
+- **Errors**: Raises `ValueError` before registration if `stages` is missing or a stage or job definition is invalid. Re-raises file and parsing errors after logging them.
 
 ### Function: `validate_pipeline_config(config: Mapping[str, Any]) -> tuple[bool, list[str]]`
 
 - **Description**: Validate a pipeline configuration mapping without creating the pipeline.
 - **Parameters**:
-    - `config`: Pipeline configuration (`name`, `stages` with `jobs` that each define a non-empty `commands` list, optional `triggers` and `timeout`).
+    - `config`: The strict validator requires a nonblank pipeline `name` and at least one stage. It also checks stage and job definitions, optional `triggers` and `timeout`.
 - **Return Value**: `(is_valid, errors)`; `errors` lists one message per problem.
 
 ### Function: `run_pipeline(pipeline_name: str, config_path: str | None = None, variables: dict[str, str] | None = None) -> Pipeline`

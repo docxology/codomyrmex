@@ -126,7 +126,8 @@ def cmd_generate(args: argparse.Namespace) -> None:
         content = build_cheatsheet(
             techniques=getattr(args, "technique", []),
             bundles=getattr(args, "bundle", ["baseline"]),
-            rules=["Magma: a set with one binary operation (no other axioms)."],
+            rules=getattr(args, "rule", None)
+            or ["Magma: a set with one binary operation (no other axioms)."],
         )
 
     meta = save_cheatsheet(content, output)
@@ -166,18 +167,7 @@ def cmd_analyze(args: argparse.Namespace) -> None:
 
 def cmd_offline(args: argparse.Namespace) -> None:
     """Run the provider-free, reproducible SAIR evaluation path."""
-    # ``python scripts/sair/run_sair.py`` puts ``scripts/sair`` on
-    # ``sys.path`` but not necessarily the repository root.  Keep the
-    # documented direct-script invocation working without changing the
-    # package import path used by tests and module execution.
-    try:
-        from scripts.sair.offline import run_offline_pair
-    except ModuleNotFoundError as exc:
-        if exc.name != "scripts":
-            raise
-        repo_root = Path(__file__).resolve().parents[2]
-        sys.path.insert(0, str(repo_root))
-        from scripts.sair.offline import run_offline_pair
+    from scripts.sair.offline import run_offline_pair
 
     pair = run_offline_pair(
         args.dataset,
@@ -292,8 +282,11 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--output", default=f"{DEFAULT_CS_DIR}/default_cs.txt")
     gen.add_argument("--bundle", nargs="*", default=["baseline"])
     gen.add_argument("--technique", nargs="*", default=[])
-    gen.add_argument("--rule", nargs="*", default=[])
-    gen.add_argument(
+    generation_mode = gen.add_mutually_exclusive_group()
+    generation_mode.add_argument(
+        "--rule", action="extend", nargs="+", default=[], help="Use custom rules"
+    )
+    generation_mode.add_argument(
         "--refine-from",
         dest="refine_from",
         default=None,
@@ -344,6 +337,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 if __name__ == "__main__":
+    # Direct file execution adds scripts/sair, while all commands import
+    # helpers through the scripts package at the checkout root.
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     setup_logging()
     parser = build_parser()
     args = parser.parse_args()

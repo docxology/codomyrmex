@@ -14,8 +14,8 @@ Requirements:
     # No API key needed for pyttsx3; edge-tts uses Microsoft's free endpoint
 
 Usage:
-    # Dry run / list providers
-    uv run python scripts/audio/orchestrate.py
+    # Preview configured synthesis settings without contacting providers
+    uv run python scripts/audio/orchestrate.py --dry-run --voice en-US-AriaNeural --rate 1.2
 
     # With audio extras installed
     uv sync --extra audio && uv run python scripts/audio/orchestrate.py
@@ -67,35 +67,19 @@ def run_audio_synthesis(
     provider_override: str | None = None,
     voice_override: str | None = None,
     rate_override: float | None = None,
+    dry_run: bool = False,
 ) -> bool:
     """Synthesize audio using parameters from config.
 
     Tries the configured default_provider first; falls back to fallback_provider.
     Returns True on success, False on error.
     """
-    # Late import — audio is an optional extra
-    try:
-        from codomyrmex.audio import TTS_AVAILABLE, Synthesizer
-        from codomyrmex.audio.exceptions import (
-            ProviderNotAvailableError,
-            SynthesisError,
-        )
-    except ImportError:
-        print_error("Audio module not available.")
-        print_info("  Install audio extras: uv sync --extra audio")
-        return False  # Soft skip -> strict fail
-
-    if not TTS_AVAILABLE:
-        print_error("TTS providers not installed.")
-        print_info("  Install: uv sync --extra audio")
-        return False
-
     tts_cfg = config.get("generation", {}).get("tts", {})
 
     default_provider = provider_override or tts_cfg.get("default_provider", "edge-tts")
     fallback_provider = tts_cfg.get("fallback_provider", "pyttsx3")
     voice = voice_override or tts_cfg.get("default_voice", "en-US-AriaNeural")
-    rate = rate_override or tts_cfg.get("rate", 1.0)
+    rate = rate_override if rate_override is not None else tts_cfg.get("rate", 1.0)
     pitch = tts_cfg.get("pitch", 1.0)
     volume = tts_cfg.get("volume", 1.0)
     output_dir = _PROJECT_ROOT / tts_cfg.get("output_dir", "output/audio")
@@ -112,6 +96,27 @@ def run_audio_synthesis(
     print_info(f"  Rate/Pitch/Vol:   {rate} / {pitch} / {volume}")
     print_info(f"  Output dir:       {tts_cfg.get('output_dir', 'output/audio')}")
     print_info(f"  Text:             {text[:72]}...")
+
+    if dry_run:
+        print_info("  Dry run complete. No provider was contacted or files generated.")
+        return True
+
+    # Late import — audio is an optional extra
+    try:
+        from codomyrmex.audio import TTS_AVAILABLE, Synthesizer
+        from codomyrmex.audio.exceptions import (
+            ProviderNotAvailableError,
+            SynthesisError,
+        )
+    except ImportError:
+        print_error("Audio module not available.")
+        print_info("  Install audio extras: uv sync --extra audio")
+        return False  # Soft skip -> strict fail
+
+    if not TTS_AVAILABLE:
+        print_error("TTS providers not installed.")
+        print_info("  Install: uv sync --extra audio")
+        return False
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -135,7 +140,7 @@ def run_audio_synthesis(
     print_info("  Synthesizing single text...")
     try:
         out_path = output_dir / "orchestrate_single.mp3"
-        voice_arg = voice if provider_used == "edge-tts" else None
+        voice_arg = voice if provider_used == "edge-tts" else voice_override
         synth.synthesize_to_file(text, out_path, voice=voice_arg, rate=rate)
         print_success(f"  Saved: {out_path.relative_to(_PROJECT_ROOT)}")
     except SynthesisError as e:
@@ -170,6 +175,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--voice", help="Override specific voice to use")
     parser.add_argument("--rate", type=float, help="Override speaking rate")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview settings without contacting providers or writing media",
+    )
     return parser.parse_args()
 
 
@@ -185,6 +195,9 @@ def main() -> int:
         config,
         text_override=args.text,
         provider_override=args.provider,
+        voice_override=args.voice,
+        rate_override=args.rate,
+        dry_run=args.dry_run,
     )
 
     if ok:

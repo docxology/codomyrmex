@@ -164,7 +164,8 @@ class TestVideoConfigSerialization:
         d = VideoConfig().to_dict()
         d["bogus_field"] = 42
         restored = VideoConfig.from_dict(d)
-        assert not hasattr(restored, "bogus_field") or True  # should not raise
+        assert not hasattr(restored, "bogus_field")
+        assert "bogus_field" not in restored.to_dict()
 
 
 class TestVideoConfigDiff:

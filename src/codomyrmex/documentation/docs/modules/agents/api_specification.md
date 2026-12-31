@@ -136,4 +136,4 @@ AgentError (base)
 
 - **README**: [README.md](README.md)
 - **Specification**: [SPEC.md](SPEC.md)
-- **Comparison**: [AGENT_COMPARISON.md](AGENT_COMPARISON.md)
+- **Comparison**: [AGENT_COMPARISON.md](../../../../../../docs/modules/agents/AGENT_COMPARISON.md)

@@ -208,6 +208,12 @@ def rewrite_target(target: str, module_name: str, parent: Path, repo_root: Path)
         return target
 
     target_name = Path(target_path).name
+    if target_path in {"kernel.py", "models.py"}:
+        source = repo_root / "src" / "codomyrmex" / module_name / target_name
+        if case_sensitive_exists(source) and not case_sensitive_exists(
+            parent / target_path
+        ):
+            return _relative_to_repo(source, parent, repo_root) + suffix
     if target_path in _SPECIAL_TARGETS or target_name in _SPECIAL_TARGETS:
         href = href_map_for_module(module_name, parent, repo_root).get(target_name)
         return f"{href}{suffix}" if href is not None else target

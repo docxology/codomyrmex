@@ -95,6 +95,8 @@ def test_discover_markdown_files_excludes_submodules_and_generated_docs(
         "README.md",
         "tests/RUNNING_TESTS.md",
         "tests/unit/agents/README.md",
+        "tests/unit/agents/SPEC.md",
+        "src/codomyrmex/documentation/docs/modules/agents/api_specification.md",
         "vendor/project/README.md",
         "docs/manuscript/generated.md",
         "src/codomyrmex/documentation/docs/generated.md",
@@ -108,4 +110,19 @@ def test_discover_markdown_files_excludes_submodules_and_generated_docs(
         for path in links_mod.discover_markdown_files(tmp_path)
     }
 
-    assert discovered == {"README.md", "tests/RUNNING_TESTS.md"}
+    assert discovered == {
+        "README.md",
+        "tests/RUNNING_TESTS.md",
+        "tests/unit/agents/README.md",
+        "tests/unit/agents/SPEC.md",
+        "src/codomyrmex/documentation/docs/modules/agents/api_specification.md",
+    }
+
+
+@pytest.mark.unit
+def test_relative_link_cannot_resolve_to_parent_checkout(links_mod, tmp_path):
+    repo = tmp_path / "checkout"
+    repo.mkdir()
+    (tmp_path / "README.md").write_text("unrelated", encoding="utf-8")
+    result = links_mod.validate_link("../README.md", repo / "SPEC.md", repo, 1)
+    assert result.status == "broken"

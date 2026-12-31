@@ -1,8 +1,14 @@
 """Zero-mock tests for wallet encrypted storage module.
 
 Tests EncryptedStore and EncryptedEntry using real in-memory crypto logic.
-No external dependencies — pure Python standard library.
 """
+
+import base64
+import hashlib
+import hmac
+
+import pytest
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from codomyrmex.wallet.security.encrypted_storage import EncryptedEntry, EncryptedStore
 
@@ -297,8 +303,6 @@ class TestEncryptedStoreIntegrity:
         store.put("key", "original_value")
         # Tamper with the ciphertext directly
         entry = store._entries["key"]
-        import base64
-
         original_bytes = base64.b64decode(entry.ciphertext)
         tampered = bytes([original_bytes[0] ^ 0xFF]) + original_bytes[1:]
         entry.ciphertext = base64.b64encode(tampered).decode()
@@ -312,3 +316,33 @@ class TestEncryptedStoreIntegrity:
         entry2 = store.put("key2", "same_value")
         # Different credential keys produce different ciphertexts (nonce differs)
         assert entry1.ciphertext != entry2.ciphertext
+
+
+def test_entry_interoperates_with_aes_gcm_and_authenticates_label():
+    master_key = bytes(range(32))
+    store = EncryptedStore(master_key)
+    value = "κλειδί" * 40
+    entry = store.put("primary", value)
+    nonce = base64.b64decode(entry.nonce)
+    tag = base64.b64decode(entry.tag)
+    assert len(nonce) == 12
+    assert len(tag) == 16
+    derived = hmac.digest(master_key, b"primary" + nonce, hashlib.sha256)
+    payload = base64.b64decode(entry.ciphertext) + tag
+    assert AESGCM(derived).decrypt(nonce, payload, b"primary") == value.encode()
+    assert store.put("primary", value).nonce != entry.nonce
+    store._entries["other"] = entry
+    assert store.get("other") is None
+
+
+@pytest.mark.parametrize("field", ["ciphertext", "nonce", "tag"])
+def test_malformed_entry_prevents_rotation_without_losing_other_values(field):
+    store = EncryptedStore()
+    store.put("good", "preserve")
+    invalid = store.put("bad", "unavailable")
+    setattr(invalid, field, "invalid base64!")
+    assert store.get("bad") is None
+    with pytest.raises(ValueError, match="integrity"):
+        store.rotate_master_key(bytes(range(32)))
+    assert store.size == 2
+    assert store.get("good") == "preserve"

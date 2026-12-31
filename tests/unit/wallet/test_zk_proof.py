@@ -38,6 +38,11 @@ from codomyrmex.wallet.zk_proof import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _isolated_wallet_storage(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODOMYRMEX_KEY_DIR", str(tmp_path / "keys"))
+
+
 @pytest.mark.unit
 class TestZKProofDataclass:
     """Tests for the ZKProof dataclass."""
@@ -461,7 +466,7 @@ class TestConvenienceFunctions:
         assert verify_result["verified"] is False
 
     def test_generate_without_wallet_manager(self):
-        """generate_zk_proof works with default storage path (temp dir)."""
+        """An unregistered wallet in the isolated default store returns an error."""
         result = generate_zk_proof("zk_default_user_12345")
         # This should fail since no wallet exists in default storage
         assert result["status"] == "error"

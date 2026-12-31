@@ -4,6 +4,11 @@ No mocks. Tests real dataclass behavior, enum values,
 and ExamplesValidator initialization.
 """
 
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from codomyrmex.validation.examples_validator import (
@@ -190,3 +195,69 @@ class TestExamplesValidatorInit:
         validator = ExamplesValidator(root_dir=root, output_dir=out)
         assert validator.root_dir == root
         assert validator.output_dir == out
+
+
+@pytest.mark.unit
+class TestExamplesValidatorSelection:
+    def run_cli(self, root, monkeypatch, *options):
+        source = Path(__file__).resolve().parents[3] / "src"
+        monkeypatch.setenv("PYTHONPATH", str(source))
+        (root / "src").mkdir(exist_ok=True)
+        for name in ("one", "two", "other"):
+            module = root / "scripts" / name
+            module.mkdir(parents=True, exist_ok=True)
+            (module / "example.py").write_text("value = 1\n")
+        return subprocess.run(
+            [
+                sys.executable,
+                str(source / "codomyrmex/validation/examples_validator.py"),
+                "--types",
+                "documentation",
+                *options,
+            ],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+
+    def test_repeated_modules_select_only_named_examples(self, tmp_path, monkeypatch):
+        result = self.run_cli(tmp_path, monkeypatch, "-m", "one", "--modules", "two")
+        assert result.returncode == 0, result.stderr
+        (report,) = (tmp_path / "output/validation_reports").glob("*.json")
+        data = json.loads(report.read_text())
+        assert set(data["modules"]) == {"one", "two"}
+        assert data["summary"]["total_modules"] == 2
+        assert {issue["module"] for issue in data["issues"]} == {"one", "two"}
+
+    @pytest.mark.parametrize("options", [("-m", "one", "-m", "absent"), ("--fix",)])
+    def test_invalid_requests_fail_before_reporting(
+        self, tmp_path, monkeypatch, options
+    ):
+        result = self.run_cli(tmp_path, monkeypatch, *options)
+        assert result.returncode == 2
+        assert options[-1] in result.stderr
+        assert not (tmp_path / "output").exists()
+
+    def test_api_rejects_unsupported_fix(self, tmp_path):
+        validator = ExamplesValidator(tmp_path, tmp_path / "out")
+        with pytest.raises(NotImplementedError, match="fix"):
+            validator.validate_all([ValidationType.DOCUMENTATION], fix=True)
+
+    def test_failed_validation_and_retry_keep_both_reports(self, tmp_path, monkeypatch):
+        source = tmp_path / "scripts/one/settings.yaml"
+        source.parent.mkdir(parents=True)
+        source.write_text("broken: [\n")
+        options = ("-m", "one", "--types", "configuration")
+        failed = self.run_cli(tmp_path, monkeypatch, *options)
+        assert failed.returncode == 1, failed.stderr
+        reports = tmp_path / "output/validation_reports"
+        (original,) = reports.glob("validation_report_*.json")
+        before = original.read_bytes()
+        assert json.loads(before)["summary"]["severity_breakdown"]["error"] == 1
+        source.write_text("valid: true\n")
+        repaired = self.run_cli(tmp_path, monkeypatch, *options)
+        assert repaired.returncode == 0, repaired.stderr
+        assert original.read_bytes() == before
+        assert len(list(reports.glob("validation_report_*.json"))) == 2

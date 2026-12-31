@@ -7,10 +7,11 @@
 Validation coverage, fixtures, and regression checks for Cloud.
 
 ## Directory Contents
+
 - `PAI.md` – File
 - `README.md` – File
 - `SPEC.md` – File
-- `_stubs.py` – File
+- [Cloud service fixtures](../../_fakes/README.md) – in-memory resources and loopback HTTP
 - `conftest.py` – File
 - `google_workspace/` – Subdirectory
 - `test_cloud_edge.py` – File
@@ -36,6 +37,7 @@ Validation coverage, fixtures, and regression checks for Cloud.
 - `test_unified_storage.py` – File
 
 ## Navigation
+
 - **Parent Directory**: [unit](../README.md)
 - **Project Root**: ../../../../../README.md
 

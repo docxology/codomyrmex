@@ -20,7 +20,7 @@ Usage:
     uv run python -m pytest tests/integration/pai/test_email_compose.py --dry-run
 
 Prerequisites:
-    - PMServer running: bun scripts/pai/pm/server.ts --port 8888
+    - PMServer running: bun src/codomyrmex/pai_pm/server/server.ts --port 8888
     - For ollama: ollama serve must be running
     - For gemini: gemini CLI installed
     - For claude: claude CLI installed
@@ -100,7 +100,7 @@ def check_server_health() -> bool:
     data = _get("/api/projects")
     if data is None:
         _fail("PMServer not responding on :8888")
-        print("  → Start it: bun scripts/pai/pm/server.ts --port 8888")
+        print("  → Start it: bun src/codomyrmex/pai_pm/server/server.ts --port 8888")
         return False
     _ok(f"PMServer online — {len(data)} projects loaded")
     return True
@@ -160,7 +160,7 @@ def check_email_gmail() -> bool:
 def test_server_health() -> None:
     if not check_server_health():
         pytest.skip(
-            "PMServer not responding on :8888 — start: bun scripts/pai/pm/server.ts --port 8888"
+            "PMServer not responding on :8888 — start: bun src/codomyrmex/pai_pm/server/server.ts --port 8888"
         )
 
 

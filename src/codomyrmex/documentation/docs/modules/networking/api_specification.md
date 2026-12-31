@@ -254,9 +254,9 @@ client.close()
 
 ### Related Modules
 
-- [`api`](../api/API_SPECIFICATION.md) - API infrastructure
-- [`scrape`](../scrape/API_SPECIFICATION.md) - Web scraping
-- [`cloud`](../cloud/API_SPECIFICATION.md) - Cloud service integrations
+- [`api`](../api/api_specification.md) - API infrastructure
+- [`scrape`](../scrape/api_specification.md) - Web scraping
+- [`cloud`](../cloud/api_specification.md) - Cloud service integrations
 
 ---
 

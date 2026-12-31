@@ -14,7 +14,7 @@ Specification for the `model_merger` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/model_merger/
     __init__.py
     test_model_merger.py
@@ -32,4 +32,4 @@ tests/unit/model_merger/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../model_merger/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/model_merger/)

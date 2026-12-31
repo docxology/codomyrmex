@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 
 import pytest
+from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
 
 # ═══════════════════════════════════════════════════════════════
 # Service URL constants — override via env vars in CI/CD
@@ -40,13 +41,13 @@ def container_registry_url() -> str:
 @pytest.fixture
 def src_root() -> Path:
     """Path to the codomyrmex source root (src/codomyrmex/)."""
-    return Path(__file__).parent.parent
+    return PACKAGE_ROOT
 
 
 @pytest.fixture
 def project_root() -> Path:
     """Path to the repository root."""
-    return Path(__file__).parent.parent.parent.parent
+    return REPO_ROOT
 
 
 # ═══════════════════════════════════════════════════════════════

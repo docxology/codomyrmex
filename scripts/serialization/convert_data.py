@@ -26,9 +26,9 @@ def load_json(path: Path) -> Any:
         return json.load(f)
 
 
-def save_json(data: Any, path: Path) -> None:
+def save_json(data: Any, path: Path, *, pretty: bool = True) -> None:
     with open(path, "w") as f:
-        json.dump(data, f, indent=2)
+        json.dump(data, f, indent=2 if pretty else None)
 
 
 def load_csv(path: Path) -> list:
@@ -77,7 +77,7 @@ def main():
         "--format", "-f", choices=["json", "csv", "yaml"], help="Output format"
     )
     parser.add_argument(
-        "--pretty", "-p", action="store_true", help="Pretty print output"
+        "--pretty", "-p", action="store_true", help="Indent JSON output or preview"
     )
     args = parser.parse_args()
 
@@ -110,6 +110,9 @@ def main():
         output_path = None
         output_ext = None
 
+    if args.pretty and output_ext not in (None, ".json"):
+        parser.error("--pretty is only supported for JSON output")
+
     # Load
     print(f"📥 Loading: {input_path.name}")
     try:
@@ -132,15 +135,19 @@ def main():
 
         print(f"📤 Saving: {output_path.name}")
         try:
-            SAVERS[output_ext](data, output_path)
+            if output_ext == ".json":
+                save_json(data, output_path, pretty=args.pretty)
+            else:
+                SAVERS[output_ext](data, output_path)
             print(f"✅ Converted to {output_ext}")
         except Exception as e:
             print(f"❌ Save error: {e}")
             return 1
     else:
         print("\n📄 Data preview:")
-        print(json.dumps(data, indent=2)[:500])
-        if len(json.dumps(data)) > 500:
+        preview = json.dumps(data, indent=2 if args.pretty else None)
+        print(preview[:500])
+        if len(preview) > 500:
             print("\n   ... (truncated)")
 
     return 0

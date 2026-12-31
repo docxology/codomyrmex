@@ -10,7 +10,11 @@ Provides:
 
 from __future__ import annotations
 
+import hashlib
+import math
+import tempfile
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from codomyrmex.logging_monitoring import get_logger
@@ -37,12 +41,17 @@ class CacheManager:
     SUPPORTED_BACKENDS = ("in_memory", "file_based", "redis")
 
     def __init__(
-        self, default_backend: str = "in_memory", default_ttl: float = 0
+        self,
+        default_backend: str = "in_memory",
+        default_ttl: float = 0,
+        *,
+        file_cache_dir: Path | None = None,
     ) -> None:
         self._caches: dict[str, Cache] = {}
         self._backends: dict[str, str] = {}  # cache_key -> backend name
         self._default_backend = default_backend
         self._default_ttl = default_ttl
+        self._file_cache_dir = file_cache_dir
         self._created_at: dict[str, float] = {}
 
     def get_cache(self, name: str = "default", backend: str | None = None) -> Cache:
@@ -59,30 +68,33 @@ class CacheManager:
         cache_key = f"{name}:{backend}"
 
         if cache_key not in self._caches:
-            self._caches[cache_key] = self._create_backend(backend)
+            self._caches[cache_key] = self._create_backend(backend, name)
             self._backends[cache_key] = backend
             self._created_at[cache_key] = time.time()
             logger.info("Created cache '%s' with backend '%s'", name, backend)
 
         return self._caches[cache_key]
 
-    def _create_backend(self, backend: str) -> Cache:
-        """Create a cache backend instance."""
-        if backend == "in_memory":
-            return InMemoryCache()
+    def _create_backend(self, backend: str, name: str) -> Cache:
+        """Apply TTL defaults and isolate named file caches beneath one root."""
+        ttl = self._default_ttl or None
         if backend == "file_based":
-            return FileBasedCache()
+            root = (
+                self._file_cache_dir or Path(tempfile.gettempdir()) / "codomyrmex_cache"
+            )
+            # A cache name is an identifier, never a filesystem path.
+            directory = root / hashlib.sha256(name.encode()).hexdigest()
+            return FileBasedCache(cache_dir=directory, default_ttl=ttl)
         if backend == "redis":
             try:
                 from .backends.redis_backend import RedisCache
 
-                return RedisCache()
+                return RedisCache(default_ttl=math.ceil(ttl) if ttl else None)
             except (ImportError, TypeError, OSError):
                 logger.warning("Redis not available, falling back to in-memory cache")
-                return InMemoryCache()
-        else:
+        elif backend != "in_memory":
             logger.warning("Unknown backend %s, using in-memory cache", backend)
-            return InMemoryCache()
+        return InMemoryCache(default_ttl=ttl)
 
     def has_cache(self, name: str) -> bool:
         """Check if a named cache exists."""

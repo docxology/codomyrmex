@@ -14,7 +14,7 @@ Specification for the `config_monitoring` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/config_monitoring/
     __init__.py
     test_config_monitor.py
@@ -32,4 +32,4 @@ tests/unit/config_monitoring/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../config_monitoring/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/config_monitoring/)

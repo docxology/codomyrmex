@@ -27,7 +27,7 @@ All locks extend `BaseLock` (ABC) which defines `acquire`/`release` and a contex
 | --- | --- | --- | --- |
 | `__init__` | `name: str, lock_dir: str = DEFAULT_LOCK_DIR` | -- | Creates a platform-temporary lock directory if missing |
 | `acquire` | `timeout: float, retry_interval: float` | `bool` | Uses non-blocking `fcntl.flock` on POSIX or `msvcrt.locking` on Windows |
-| `release` | none | `None` | Releases the platform file lock, closes the descriptor, and removes the lock file |
+| `release` | none | `None` | Releases the platform file lock and closes the descriptor |
 
 ### `RedisLock`
 
@@ -72,7 +72,9 @@ All locks extend `BaseLock` (ABC) which defines `acquire`/`release` and a contex
 
 - `BaseLock.__enter__` raises `TimeoutError` if `acquire()` returns `False`.
 - `LockManager.acquire_all` logs error and releases any already-acquired locks on failure.
-- `LocalLock.release` logs at DEBUG level if lock file removal fails (non-fatal).
+- A local lock file persists across releases. Ownership is determined by the
+  platform lock. Removing a file while processes can use it splits contenders
+  across different files.
 - All errors logged before propagation.
 
 ## Navigation

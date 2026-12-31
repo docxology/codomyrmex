@@ -1,6 +1,5 @@
 # Process Utilities - Specification
 
-
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: May 2026
 
 > **Codomyrmex v1.1.9** | Sub-module of `utils` | March 2026
@@ -25,7 +24,7 @@ execution and script orchestration infrastructure used across codomyrmex.
 
 ## Architecture
 
-```
+```text
 utils/process/
   __init__.py              # Star-imports from subprocess + script_base
   subprocess.py            # Core execution: run_command, run_command_async
@@ -63,7 +62,8 @@ utils/process/
 
 ### FR-4: Retry Logic (`run_with_retry`)
 
-- Accept `max_attempts`, retry delay, and optional `should_retry` callable.
+- Timeouts follow `retry_on_timeout` independently of `retry_on_codes`, which
+  applies to commands that exit unsuccessfully without timing out.
 - Delegate each attempt to `run_command`.
 
 ### FR-5: Script Base (`ScriptBase`)
@@ -71,6 +71,9 @@ utils/process/
 - Abstract base class requiring `run(args, config) -> dict`.
 - Provide `create_parser()` with standard argument groups (execution, output,
   logging, configuration).
+- Merge explicit command-line settings over environment variables, then file
+  values, then defaults. Subcommands preserve parent options, including explicit
+  values equal to the defaults. An unreadable or unsupported file produces a warning.
 - Manage timestamped output directories and save results as JSON/YAML.
 - Track `ScriptResult` with timing, exit code, errors, warnings, and metrics.
 
@@ -152,7 +155,7 @@ class ScriptConfig:
 ## Dependencies
 
 | Dependency | Purpose |
-|------------|---------|
+| --- | --- |
 | `asyncio` | Async subprocess execution |
 | `shlex` | Safe command splitting and quoting |
 | `subprocess` | Core process management |
@@ -172,7 +175,7 @@ class ScriptConfig:
 ## Navigation
 
 | Document | Purpose |
-|----------|---------|
+| --- | --- |
 | [README.md](README.md) | Module overview and quick start |
 | [AGENTS.md](AGENTS.md) | Agent coordination guidance |
 | [Parent README](../README.md) | `utils` module overview |

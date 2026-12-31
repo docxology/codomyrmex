@@ -1,682 +1,268 @@
-"""
-Unit tests for Infomaniak Object Storage clients.
+"""Swift and S3 data, metadata, file and bucket lifecycle contracts."""
 
-Tests cover:
-- InfomaniakObjectStorageClient (Swift / OpenStack)
-- InfomaniakS3Client (S3-compatible / boto3)
+from urllib.parse import parse_qs, urlsplit
 
-Covers container/bucket CRUD, object upload/download/delete,
-ACL operations, presigned URLs, batch deletes, versioning,
-bucket policies, and error paths.
-
-Total: ~28 tests across 2 test classes.
-"""
-
-from _stubs import Stub
+import pytest
 
 from codomyrmex.cloud.infomaniak.object_storage.client import (
     InfomaniakObjectStorageClient,
     InfomaniakS3Client,
 )
 
-# =========================================================================
-# Test InfomaniakObjectStorageClient (Swift)
-# =========================================================================
-
-
-class TestInfomaniakObjectStorageClient:
-    """Tests for InfomaniakObjectStorageClient (Swift / OpenStack API)."""
-
-    # ----- Container Operations -----
-
-    def test_list_containers(self, stub_openstack_connection):
-        """list_containers returns container names from object_store."""
-        c1 = Stub()
-        c1.name = "alpha"
-        c2 = Stub()
-        c2.name = "beta"
-        stub_openstack_connection.object_store.containers.return_value = [c1, c2]
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        result = client.list_containers()
-
-        assert result == ["alpha", "beta"]
-
-    def test_list_containers_error_returns_empty(self, stub_openstack_connection):
-        """list_containers returns [] when the backend raises."""
-        stub_openstack_connection.object_store.containers.side_effect = Exception(
-            "timeout"
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.list_containers() == []
-
-    def test_create_container(self, stub_openstack_connection):
-        """create_container calls object_store.create_container and returns True."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.create_container("new-bucket") is True
-        stub_openstack_connection.object_store.create_container.assert_called_once_with(
-            "new-bucket"
-        )
-
-    def test_delete_container(self, stub_openstack_connection):
-        """delete_container calls object_store.delete_container and returns True."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.delete_container("old-bucket") is True
-        stub_openstack_connection.object_store.delete_container.assert_called_once_with(
-            "old-bucket"
-        )
-
-    def test_get_container_metadata(self, stub_openstack_connection):
-        """get_container_metadata returns dict from container.metadata."""
-        stub_container = Stub()
-        stub_container.metadata = {"X-Container-Read": ".r:*"}
-        stub_openstack_connection.object_store.get_container_metadata.return_value = (
-            stub_container
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        result = client.get_container_metadata("my-container")
-
-        assert result == {"X-Container-Read": ".r:*"}
-
-    def test_get_container_metadata_error_returns_empty(
-        self, stub_openstack_connection
-    ):
-        """get_container_metadata returns {} on error."""
-        stub_openstack_connection.object_store.get_container_metadata.side_effect = (
-            Exception("not found")
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.get_container_metadata("missing") == {}
-
-    # ----- Object Operations -----
-
-    def test_list_objects(self, stub_openstack_connection):
-        """list_objects returns object names from a container."""
-        obj1 = Stub()
-        obj1.name = "file1.txt"
-        obj2 = Stub()
-        obj2.name = "dir/file2.txt"
-        stub_openstack_connection.object_store.objects.return_value = [obj1, obj2]
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        result = client.list_objects("my-container", prefix="dir/")
-
-        assert result == ["file1.txt", "dir/file2.txt"]
-        stub_openstack_connection.object_store.objects.assert_called_once_with(
-            "my-container", prefix="dir/"
-        )
-
-    def test_upload_object(self, stub_openstack_connection):
-        """upload_object calls object_store.upload_object with correct params."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        result = client.upload_object(
-            "bucket", "key.txt", b"data bytes", content_type="text/plain"
-        )
-
-        assert result is True
-        stub_openstack_connection.object_store.upload_object.assert_called_once_with(
-            container="bucket",
-            name="key.txt",
-            data=b"data bytes",
-            content_type="text/plain",
-        )
-
-    def test_upload_file(self, stub_openstack_connection, tmp_path):
-        """upload_file reads file from disk and delegates to upload_object."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-
-        f = tmp_path / "doc.pdf"
-        f.write_bytes(b"file contents")
-
-        result = client.upload_file(
-            "bucket", "doc.pdf", str(f), content_type="application/pdf"
-        )
-
-        assert result is True
-        stub_openstack_connection.object_store.upload_object.assert_called_once_with(
-            container="bucket",
-            name="doc.pdf",
-            data=b"file contents",
-            content_type="application/pdf",
-        )
-
-    def test_upload_file_error_returns_false(self, stub_openstack_connection):
-        """upload_file returns False when the file cannot be read."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
 
-        result = client.upload_file("bucket", "key", "/nonexistent_path_abc123")
-
-        assert result is False
-
-    def test_download_object(self, stub_openstack_connection):
-        """download_object returns raw bytes from object_store."""
-        stub_openstack_connection.object_store.download_object.return_value = (
-            b"hello swift"
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        data = client.download_object("bucket", "key.txt")
-
-        assert data == b"hello swift"
-
-    def test_download_file(self, stub_openstack_connection, tmp_path):
-        """download_file writes downloaded bytes to disk."""
-        stub_openstack_connection.object_store.download_object.return_value = (
-            b"bytes on disk"
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-
-        out = tmp_path / "out.bin"
-        result = client.download_file("bucket", "key.bin", str(out))
-
-        assert result is True
-        assert out.read_bytes() == b"bytes on disk"
-
-    def test_download_file_no_data_returns_false(self, stub_openstack_connection):
-        """download_file returns False when download_object returns None."""
-        stub_openstack_connection.object_store.download_object.return_value = None
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-
-        # download_object returns None internally, so download_file should return False
-        result = client.download_file("bucket", "missing.txt", "/tmp/claude/out.txt")
-
-        assert result is False
-
-    def test_delete_object(self, stub_openstack_connection):
-        """delete_object calls object_store.delete_object with correct kwargs."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.delete_object("bucket", "key.txt") is True
-
-        stub_openstack_connection.object_store.delete_object.assert_called_once_with(
-            "key.txt", container="bucket"
-        )
-
-    def test_get_object_metadata(self, stub_openstack_connection):
-        """get_object_metadata returns structured metadata dict."""
-        stub_obj = Stub()
-        stub_obj.name = "file.txt"
-        stub_obj.content_length = 1024
-        stub_obj.content_type = "text/plain"
-        stub_obj.etag = "abc123"
-        stub_obj.last_modified_at = "2026-01-15T10:00:00Z"
-        stub_openstack_connection.object_store.get_object_metadata.return_value = (
-            stub_obj
-        )
-
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        meta = client.get_object_metadata("bucket", "file.txt")
-
-        assert meta["name"] == "file.txt"
-        assert meta["content_length"] == 1024
-        assert meta["content_type"] == "text/plain"
-        assert meta["etag"] == "abc123"
-        assert "2026-01-15" in meta["last_modified"]
-
-    # ----- ACL Operations -----
-
-    def test_set_container_read_acl(self, stub_openstack_connection):
-        """set_container_read_acl sets read_acl via set_container_metadata."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert client.set_container_read_acl("public-bucket", ".r:*") is True
-
-        stub_openstack_connection.object_store.set_container_metadata.assert_called_once_with(
-            "public-bucket", read_acl=".r:*"
-        )
-
-    def test_set_container_write_acl(self, stub_openstack_connection):
-        """set_container_write_acl sets write_acl via set_container_metadata."""
-        client = InfomaniakObjectStorageClient(stub_openstack_connection)
-        assert (
-            client.set_container_write_acl("shared-bucket", "project:writers") is True
-        )
-
-        stub_openstack_connection.object_store.set_container_metadata.assert_called_once_with(
-            "shared-bucket", write_acl="project:writers"
-        )
-
-
-# =========================================================================
-# Test InfomaniakS3Client (S3-compatible)
-# =========================================================================
-
-
-class TestInfomaniakS3Client:
-    """Tests for InfomaniakS3Client (S3-compatible / boto3)."""
-
-    # ----- Bucket Operations -----
-
-    def test_list_buckets(self, stub_s3_client):
-        """list_buckets extracts names from S3 Buckets response."""
-        stub_s3_client.list_buckets.return_value = {
-            "Buckets": [{"Name": "b1"}, {"Name": "b2"}]
-        }
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.list_buckets() == ["b1", "b2"]
-
-    def test_create_bucket(self, stub_s3_client):
-        """create_bucket calls S3 create_bucket and returns True."""
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.create_bucket("new-bucket") is True
-        stub_s3_client.create_bucket.assert_called_once_with(Bucket="new-bucket")
-
-    def test_delete_bucket(self, stub_s3_client):
-        """delete_bucket calls S3 delete_bucket and returns True."""
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.delete_bucket("old-bucket") is True
-        stub_s3_client.delete_bucket.assert_called_once_with(Bucket="old-bucket")
-
-    def test_bucket_exists_true(self, stub_s3_client):
-        """bucket_exists returns True when head_bucket succeeds."""
-        stub_s3_client.head_bucket.return_value = {}
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.bucket_exists("existing") is True
-
-    def test_bucket_exists_false(self, stub_s3_client):
-        """bucket_exists returns False when head_bucket raises."""
-        stub_s3_client.head_bucket.side_effect = Exception("404 Not Found")
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.bucket_exists("missing") is False
-
-    # ----- Object Operations -----
-
-    def test_list_objects(self, stub_s3_client):
-        """list_objects extracts keys from S3 Contents response."""
-        stub_s3_client.list_objects_v2.return_value = {
-            "Contents": [{"Key": "k1"}, {"Key": "k2"}]
-        }
-
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.list_objects("bucket", prefix="docs/")
-
-        assert result == ["k1", "k2"]
-        stub_s3_client.list_objects_v2.assert_called_once_with(
-            Bucket="bucket", MaxKeys=1000, Prefix="docs/"
-        )
-
-    def test_upload_file(self, stub_s3_client):
-        """upload_file delegates to S3 upload_file."""
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.upload_file("bucket", "key.txt", "/tmp/claude/file.txt")
-
-        assert result is True
-        stub_s3_client.upload_file.assert_called_once_with(
-            "/tmp/claude/file.txt", "bucket", "key.txt", ExtraArgs={}
-        )
-
-    def test_upload_data(self, stub_s3_client):
-        """upload_data calls S3 put_object with Body and optional ContentType."""
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.upload_data(
-            "bucket", "key.json", b'{"a":1}', content_type="application/json"
-        )
-
-        assert result is True
-        stub_s3_client.put_object.assert_called_once_with(
-            Bucket="bucket",
-            Key="key.json",
-            Body=b'{"a":1}',
-            ContentType="application/json",
-        )
-
-    def test_download_file(self, stub_s3_client):
-        """download_file calls S3 download_file and returns True."""
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.download_file("bucket", "key.txt", "/tmp/claude/out.txt")
-
-        assert result is True
-        stub_s3_client.download_file.assert_called_once_with(
-            "bucket", "key.txt", "/tmp/claude/out.txt"
-        )
-
-    def test_download_data(self, stub_s3_client):
-        """download_data reads Body from S3 get_object response."""
-        stub_body = Stub()
-        stub_body.read.return_value = b"raw bytes"
-        stub_s3_client.get_object.return_value = {"Body": stub_body}
-
-        client = InfomaniakS3Client(stub_s3_client)
-        data = client.download_data("bucket", "key.bin")
-
-        assert data == b"raw bytes"
-
-    def test_delete_object(self, stub_s3_client):
-        """delete_object calls S3 delete_object."""
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.delete_object("bucket", "key.txt") is True
-        stub_s3_client.delete_object.assert_called_once_with(
-            Bucket="bucket", Key="key.txt"
-        )
-
-    def test_get_object_metadata_from_s3(self, stub_s3_client):
-        """get_object_metadata returns structured metadata from head_object."""
-        stub_s3_client.head_object.return_value = {
-            "ContentLength": 2048,
-            "ContentType": "image/png",
-            "ETag": '"abc123"',
-            "LastModified": "2026-01-20T12:00:00Z",
-            "Metadata": {"custom-key": "custom-value"},
-        }
-
-        client = InfomaniakS3Client(stub_s3_client)
-        meta = client.get_object_metadata("bucket", "photo.png")
-
-        # In S3Client the keys are preserved as returned by boto3
-        assert meta == {"custom-key": "custom-value"}
-
-    def test_generate_presigned_url_get(self, stub_s3_client):
-        """generate_presigned_url with GET uses get_object ClientMethod."""
-        stub_s3_client.generate_presigned_url.return_value = (
-            "https://s3.example.com/signed"
-        )
-
-        client = InfomaniakS3Client(stub_s3_client)
+@pytest.fixture
+def swift(account):
+    client = InfomaniakObjectStorageClient(account)
+    assert client.create_container("data")
+    return client
+
+
+@pytest.fixture
+def s3(bucket_store):
+    client = InfomaniakS3Client(bucket_store)
+    assert client.create_bucket("data")
+    return client
+
+
+def test_container_lifecycle(swift):
+    assert swift.list_containers() == ["data"]
+    assert swift.create_container("other")
+    assert swift.list_containers() == ["data", "other"]
+    assert swift.delete_container("data")
+    assert swift.list_containers() == ["other"]
+
+
+def test_swift_container_metadata(swift):
+    assert swift.get_container_metadata("data") == {}
+    assert swift.set_container_read_acl("data", ".r:*")
+    assert swift.set_container_write_acl("data", "project:writers")
+    assert swift.get_container_metadata("data") == {
+        "read_acl": ".r:*",
+        "write_acl": "project:writers",
+    }
+    assert swift.get_container_metadata("missing") == {}
+
+
+@pytest.mark.parametrize("value", [b"", b"\x00binary\xff"])
+def test_swift_roundtrip(swift, value):
+    assert swift.upload_object(
+        "data", "a", value, content_type="application/octet-stream"
+    )
+    assert swift.download_object("data", "a") == value
+    metadata = swift.get_object_metadata("data", "a")
+    assert metadata["name"] == "a"
+    assert metadata["content_length"] == len(value)
+    assert metadata["content_type"] == "application/octet-stream"
+    assert metadata["etag"]
+    assert metadata["last_modified"] is None
+    assert swift.delete_object("data", "a")
+    assert swift.download_object("data", "a") is None
+
+
+@pytest.mark.parametrize("prefix", [None, "logs/", "empty/"])
+def test_swift_prefix(swift, prefix):
+    keys = ["data.csv", "logs/a", "logs/b"]
+    for name in reversed(keys):
+        assert swift.upload_object("data", name, name.encode())
+    assert swift.list_objects("data", prefix=prefix) == [
+        k for k in keys if k.startswith(prefix or "")
+    ]
+
+
+def test_swift_file_roundtrip(swift, tmp_path):
+    source, target = tmp_path / "source", tmp_path / "target"
+    source.write_bytes(b"\xff\x01\x00")
+    assert swift.upload_file("data", "doc", str(source), content_type="application/pdf")
+    assert swift.get_object_metadata("data", "doc")["content_type"] == "application/pdf"
+    assert swift.download_file("data", "doc", str(target))
+    assert target.read_bytes() == source.read_bytes()
+
+
+def test_swift_missing_file(swift, tmp_path):
+    path = tmp_path / "missing"
+    assert not swift.upload_file("data", "absent", str(path))
+    assert not swift.download_file("data", "absent", str(path))
+    assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    ("method", "args", "expected"),
+    [
+        ("list_containers", (), []),
+        ("create_container", ("another",), False),
+        ("delete_container", ("data",), False),
+        ("get_container_metadata", ("data",), {}),
+        ("list_objects", ("data",), []),
+        ("upload_object", ("data", "key", b"data"), False),
+        ("download_object", ("data", "key"), None),
+        ("delete_object", ("data", "key"), False),
+        ("get_object_metadata", ("data", "key"), {}),
+        ("set_container_read_acl", ("data", "group"), False),
+        ("set_container_write_acl", ("data", "group"), False),
+    ],
+)
+def test_swift_error(swift, account, method, args, expected):
+    account.close()
+    assert getattr(swift, method)(*args) == expected
+
+
+@pytest.mark.parametrize("region", [None, "eu-west-1"])
+def test_s3_bucket_lifecycle(s3, bucket_store, region):
+    assert s3.list_buckets() == ["data"]
+    assert not s3.bucket_exists("other")
+    assert s3.create_bucket("other", region=region)
+    assert bucket_store.buckets["other"].region == region
+    assert s3.bucket_exists("other")
+    assert s3.delete_bucket("other")
+    assert not s3.bucket_exists("other")
+
+
+@pytest.mark.parametrize("content_type", [None, "text/plain"])
+def test_s3_files(s3, bucket_store, tmp_path, content_type):
+    source, target = tmp_path / "in", tmp_path / "out"
+    source.write_bytes(b"abc\x00def")
+    assert s3.upload_file("data", "file", str(source), content_type=content_type)
+    assert (
+        bucket_store.head_object(Bucket="data", Key="file")["ContentType"]
+        == content_type
+    )
+    assert s3.download_file("data", "file", str(target))
+    assert target.read_bytes() == source.read_bytes()
+
+
+@pytest.mark.parametrize("content_type", [None, "application/json"])
+@pytest.mark.parametrize("value", [b"", b'{"a":1}'])
+def test_s3_data(s3, bucket_store, content_type, value):
+    assert s3.upload_data("data", "key", value, content_type=content_type)
+    assert (
+        bucket_store.head_object(Bucket="data", Key="key")["ContentType"]
+        == content_type
+    )
+    assert s3.download_data("data", "key") == value
+    assert s3.delete_object("data", "key")
+    assert s3.download_data("data", "key") is None
+
+
+def test_s3_metadata(s3, bucket_store):
+    bucket_store.put_object(
+        Bucket="data", Key="img", Body=b"png", Metadata={"owner": "test"}
+    )
+    assert s3.get_object_metadata("data", "img") == {"owner": "test"}
+    assert s3.get_object_metadata("data", "missing") == {}
+
+
+def test_s3_copy(s3):
+    assert s3.create_bucket("destination")
+    assert s3.upload_data("data", "source", b"payload")
+    assert s3.copy_object("data", "source", "destination", "copy")
+    assert s3.delete_object("data", "source")
+    assert s3.download_data("destination", "copy") == b"payload"
+
+
+@pytest.mark.parametrize("prefix", [None, "folder/", "absent/"])
+def test_s3_lists_across_pages(s3, prefix):
+    keys = [f"folder/key-{n}" for n in range(5)] + ["other"]
+    for key in keys:
+        assert s3.upload_data("data", key, key.encode())
+    selected = [k for k in keys if k.startswith(prefix or "")]
+    assert s3.list_objects("data", prefix=prefix, max_keys=3) == selected[:3]
+    assert s3.list_objects_paginated("data", prefix=prefix) == selected
+
+
+@pytest.mark.parametrize("count", [0, 3, 1000, 1001])
+def test_s3_batch_delete(s3, count):
+    keys = [f"key-{n}" for n in range(count)]
+    for key in keys:
+        assert s3.upload_data("data", key, b"value")
+    assert s3.delete_objects_batch("data", keys) == {"deleted": count, "errors": []}
+    assert s3.list_objects("data") == []
+
+
+def test_s3_batch_delete_reports_partial_failure(s3, bucket_store):
+    keys = ["first", "protected", "last"]
+    for key in keys:
+        assert s3.upload_data("data", key, b"data")
+    bucket_store.buckets["data"].protected.add("protected")
+    result = s3.delete_objects_batch("data", keys)
+    assert result == {
+        "deleted": 2,
+        "errors": [{"Key": "protected", "Code": "AccessDenied"}],
+    }
+    assert s3.list_objects("data") == ["protected"]
+
+
+def test_s3_versioning(s3):
+    assert s3.get_versioning("data") is None
+    assert s3.enable_versioning("data")
+    assert s3.get_versioning("data") == "Enabled"
+
+
+def test_s3_policy(s3):
+    policy = '{"Version":"2012-10-17","Statement":[]}'
+    assert s3.get_bucket_policy("data") is None
+    assert s3.put_bucket_policy("data", policy)
+    assert s3.get_bucket_policy("data") == policy
+
+
+@pytest.mark.parametrize("operation", ["get_object", "put_object", "unknown_operation"])
+def test_s3_presigned_url(operation):
+    """Use the SDK's local signer. No HTTP request is sent."""
+    boto3 = pytest.importorskip("boto3")
+    from botocore.config import Config
+
+    sdk = boto3.client(
+        "s3",
+        aws_access_key_id="local",
+        aws_secret_access_key="example",  # pragma: allowlist secret
+        endpoint_url="http://127.0.0.1",
+        region_name="us-east-1",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    )
+    try:
+        client = InfomaniakS3Client(sdk)
         url = client.generate_presigned_url(
-            "bucket", "key.txt", expires_in=3600, operation="get_object"
+            "data", "my file", expires_in=120, operation=operation
         )
-
-        assert url == "https://s3.example.com/signed"
-        stub_s3_client.generate_presigned_url.assert_called_once_with(
-            ClientMethod="get_object",
-            Params={"Bucket": "bucket", "Key": "key.txt"},
-            ExpiresIn=3600,
-        )
-
-    def test_generate_presigned_url_put(self, stub_s3_client):
-        """generate_presigned_url with PUT uses put_object ClientMethod."""
-        stub_s3_client.generate_presigned_url.return_value = (
-            "https://s3.example.com/upload"
-        )
-
-        client = InfomaniakS3Client(stub_s3_client)
-        url = client.generate_presigned_url("bucket", "key.txt", operation="put_object")
-
-        assert url == "https://s3.example.com/upload"
-        stub_s3_client.generate_presigned_url.assert_called_once_with(
-            ClientMethod="put_object",
-            Params={"Bucket": "bucket", "Key": "key.txt"},
-            ExpiresIn=3600,
-        )
-
-    # ----- Advanced S3 Operations -----
-
-    def test_copy_object(self, stub_s3_client):
-        """copy_object calls S3 copy_object with CopySource dict."""
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.copy_object("src-bucket", "src-key", "dst-bucket", "dst-key")
-
-        assert result is True
-        stub_s3_client.copy_object.assert_called_once_with(
-            Bucket="dst-bucket",
-            Key="dst-key",
-            CopySource={"Bucket": "src-bucket", "Key": "src-key"},
-        )
-
-    def test_list_objects_paginated(self, stub_s3_client):
-        """list_objects_paginated uses paginator to collect all keys."""
-        stub_paginator = Stub()
-        stub_paginator.paginate.return_value = [
-            {"Contents": [{"Key": "page1-k1"}, {"Key": "page1-k2"}]},
-            {"Contents": [{"Key": "page2-k1"}]},
-        ]
-        stub_s3_client.get_paginator.return_value = stub_paginator
-
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.list_objects_paginated("bucket", prefix="data/")
-
-        assert result == ["page1-k1", "page1-k2", "page2-k1"]
-        stub_s3_client.get_paginator.assert_called_once_with("list_objects_v2")
-        stub_paginator.paginate.assert_called_once_with(Bucket="bucket", Prefix="data/")
-
-    def test_delete_objects_batch(self, stub_s3_client):
-        """delete_objects_batch sends batch delete and returns deleted count and errors."""
-        stub_s3_client.delete_objects.return_value = {
-            "Deleted": [{"Key": "k1"}, {"Key": "k2"}],
-            "Errors": [{"Key": "k3", "Message": "Access Denied"}],
-        }
-
-        client = InfomaniakS3Client(stub_s3_client)
-        result = client.delete_objects_batch("bucket", ["k1", "k2", "k3"])
-
-        assert result["deleted"] == 2
-        assert len(result["errors"]) == 1
-        assert result["errors"][0]["Key"] == "k3"
-
-    def test_enable_versioning(self, stub_s3_client):
-        """enable_versioning calls put_bucket_versioning with Enabled status."""
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.enable_versioning("bucket") is True
-
-        stub_s3_client.put_bucket_versioning.assert_called_once_with(
-            Bucket="bucket",
-            VersioningConfiguration={"Status": "Enabled"},
-        )
-
-    def test_get_versioning(self, stub_s3_client):
-        """get_versioning returns the Status string from the response."""
-        stub_s3_client.get_bucket_versioning.return_value = {"Status": "Enabled"}
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.get_versioning("bucket") == "Enabled"
-
-    def test_get_bucket_policy(self, stub_s3_client):
-        """get_bucket_policy returns the policy JSON string."""
-        stub_s3_client.get_bucket_policy.return_value = {
-            "Policy": '{"Version":"2012-10-17","Statement":[]}'
-        }
-
-        client = InfomaniakS3Client(stub_s3_client)
-        policy = client.get_bucket_policy("bucket")
-
-        assert policy == '{"Version":"2012-10-17","Statement":[]}'
-
-    def test_get_bucket_policy_no_policy_returns_none(self, stub_s3_client):
-        """get_bucket_policy returns None for NoSuchBucketPolicy error."""
-        stub_s3_client.get_bucket_policy.side_effect = Exception(
-            "An error occurred (NoSuchBucketPolicy) when calling GetBucketPolicy"
-        )
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.get_bucket_policy("bucket") is None
-
-    def test_put_bucket_policy(self, stub_s3_client):
-        """put_bucket_policy calls S3 put_bucket_policy with the JSON string."""
-        policy_json = '{"Version":"2012-10-17","Statement":[]}'
-
-        client = InfomaniakS3Client(stub_s3_client)
-        assert client.put_bucket_policy("bucket", policy_json) is True
-
-        stub_s3_client.put_bucket_policy.assert_called_once_with(
-            Bucket="bucket", Policy=policy_json
-        )
+        if operation == "unknown_operation":
+            assert url == ""
+        else:
+            parsed = urlsplit(url)
+            assert parsed.hostname == "127.0.0.1"
+            assert parsed.path == "/data/my%20file"
+            assert parse_qs(parsed.query)["X-Amz-Expires"] == ["120"]
+    finally:
+        sdk.close()
 
 
-# =========================================================================
+@pytest.mark.parametrize(
+    ("method", "args", "expected"),
+    [
+        ("list_buckets", (), []),
+        ("create_bucket", ("other",), False),
+        ("delete_bucket", ("data",), False),
+        ("bucket_exists", ("data",), False),
+        ("list_objects", ("data",), []),
+        ("upload_data", ("data", "key", b"data"), False),
+        ("download_data", ("data", "key"), None),
+        ("delete_object", ("data", "key"), False),
+        ("get_object_metadata", ("data", "key"), {}),
+        ("copy_object", ("data", "key", "other", "key"), False),
+        ("list_objects_paginated", ("data",), []),
+        ("enable_versioning", ("data",), False),
+        ("get_versioning", ("data",), None),
+        ("get_bucket_policy", ("data",), None),
+        ("put_bucket_policy", ("data", "{}"), False),
+    ],
+)
+def test_s3_error(s3, bucket_store, method, args, expected):
+    bucket_store.close()
+    assert getattr(s3, method)(*args) == expected
 
 
-class TestInfomaniakSwiftClientExpanded:
-    """Tests for InfomaniakObjectStorageClient (Swift) untested methods."""
-
-    def _make_client(self):
-        from codomyrmex.cloud.infomaniak.object_storage import (
-            InfomaniakObjectStorageClient,
-        )
-
-        stub_conn = Stub()
-        return InfomaniakObjectStorageClient(connection=stub_conn), stub_conn
-
-    def test_delete_container(self):
-        client, mc = self._make_client()
-        assert client.delete_container("mybucket") is True
-        mc.object_store.delete_container.assert_called_once_with("mybucket")
-
-    def test_get_container_metadata(self):
-        client, mc = self._make_client()
-        meta = Stub()
-        meta.metadata = {"x-count": "5"}
-        mc.object_store.get_container_metadata.return_value = meta
-        result = client.get_container_metadata("mybucket")
-        assert isinstance(result, dict)
-
-    def test_list_objects(self):
-        client, mc = self._make_client()
-        obj = Stub()
-        obj.name = "file.txt"
-        mc.object_store.objects.return_value = [obj]
-        result = client.list_objects("mybucket")
-        assert result == ["file.txt"]
-
-    def test_list_objects_with_prefix(self):
-        client, mc = self._make_client()
-        mc.object_store.objects.return_value = []
-        client.list_objects("mybucket", prefix="logs/")
-        mc.object_store.objects.assert_called_once_with("mybucket", prefix="logs/")
-
-    def test_get_object_metadata(self):
-        client, mc = self._make_client()
-        obj = Stub(
-            content_length=1024,
-            content_type="text/plain",
-            etag="abc",
-            last_modified_at=None,
-        )
-        obj.name = "file.txt"
-        mc.object_store.get_object_metadata.return_value = obj
-        result = client.get_object_metadata("mybucket", "file.txt")
-        assert result["name"] == "file.txt"
-        assert result["content_length"] == 1024
-
-    def test_set_container_read_acl(self):
-        client, mc = self._make_client()
-        assert client.set_container_read_acl("mybucket", ".r:*") is True
-        mc.object_store.set_container_metadata.assert_called_once()
-
-    def test_set_container_write_acl(self):
-        client, _mc = self._make_client()
-        assert client.set_container_write_acl("mybucket", "user:admin") is True
-
-    def test_list_containers_error(self):
-        client, mc = self._make_client()
-        mc.object_store.containers.side_effect = Exception("fail")
-        assert client.list_containers() == []
-
-
-# =========================================================================
-# ADDITIONAL S3 CLIENT TESTS
-# =========================================================================
-
-
-# =========================================================================
-
-
-class TestInfomaniakS3ClientExpanded:
-    """Tests for InfomaniakS3Client untested methods."""
-
-    def _make_client(self):
-        from codomyrmex.cloud.infomaniak.object_storage import InfomaniakS3Client
-
-        stub_s3 = Stub()
-        return InfomaniakS3Client(client=stub_s3), stub_s3
-
-    def test_create_bucket(self):
-        client, s3 = self._make_client()
-        assert client.create_bucket("mybucket") is True
-        s3.create_bucket.assert_called_once_with(Bucket="mybucket")
-
-    def test_delete_bucket(self):
-        client, s3 = self._make_client()
-        assert client.delete_bucket("mybucket") is True
-        s3.delete_bucket.assert_called_once_with(Bucket="mybucket")
-
-    def test_upload_file(self):
-        client, s3 = self._make_client()
-        assert client.upload_file("bkt", "key.txt", "/tmp/f.txt") is True
-        s3.upload_file.assert_called_once_with(
-            "/tmp/f.txt", "bkt", "key.txt", ExtraArgs={}
-        )
-
-    def test_download_file(self):
-        client, s3 = self._make_client()
-        assert client.download_file("bkt", "key.txt", "/tmp/out.txt") is True
-        s3.download_file.assert_called_once_with("bkt", "key.txt", "/tmp/out.txt")
-
-    def test_delete_object(self):
-        client, s3 = self._make_client()
-        assert client.delete_object("bkt", "key.txt") is True
-        s3.delete_object.assert_called_once_with(Bucket="bkt", Key="key.txt")
-
-    def test_get_object_metadata_from_s3(self):
-        client, s3 = self._make_client()
-        s3.head_object.return_value = {
-            "ContentLength": 100,
-            "ContentType": "text/plain",
-            "ETag": '"abc"',
-            "LastModified": "2026-01-01",
-            "Metadata": {"key": "val"},
-        }
-        result = client.get_object_metadata("bkt", "key.txt")
-        assert result == {"key": "val"}
-
-    def test_copy_object(self):
-        client, s3 = self._make_client()
-        assert client.copy_object("src", "sk", "dst", "dk") is True
-        s3.copy_object.assert_called_once_with(
-            Bucket="dst", Key="dk", CopySource={"Bucket": "src", "Key": "sk"}
-        )
-
-    def test_list_objects_paginated(self):
-        client, s3 = self._make_client()
-        paginator = Stub()
-        paginator.paginate.return_value = [
-            {"Contents": [{"Key": "a.txt"}, {"Key": "b.txt"}]}
-        ]
-        s3.get_paginator.return_value = paginator
-        result = client.list_objects_paginated("bkt")
-        assert result == ["a.txt", "b.txt"]
-
-    def test_delete_objects_batch(self):
-        client, s3 = self._make_client()
-        s3.delete_objects.return_value = {
-            "Deleted": [{"Key": "a.txt"}, {"Key": "b.txt"}],
-            "Errors": [],
-        }
-        result = client.delete_objects_batch("bkt", ["a.txt", "b.txt"])
-        assert result["deleted"] == 2
-        assert result["errors"] == []
-
-    def test_enable_versioning(self):
-        client, s3 = self._make_client()
-        assert client.enable_versioning("bkt") is True
-        s3.put_bucket_versioning.assert_called_once()
-
-    def test_get_versioning(self):
-        client, s3 = self._make_client()
-        s3.get_bucket_versioning.return_value = {"Status": "Enabled"}
-        assert client.get_versioning("bkt") == "Enabled"
-
-    def test_get_bucket_policy(self):
-        client, s3 = self._make_client()
-        s3.get_bucket_policy.return_value = {"Policy": '{"Version":"2012"}'}
-        assert client.get_bucket_policy("bkt") == '{"Version":"2012"}'
-
-    def test_put_bucket_policy(self):
-        client, s3 = self._make_client()
-        assert client.put_bucket_policy("bkt", '{"Version":"2012"}') is True
-        s3.put_bucket_policy.assert_called_once()
-
-    def test_list_buckets_error(self):
-        client, s3 = self._make_client()
-        s3.list_buckets.side_effect = Exception("fail")
-        assert client.list_buckets() == []
-
-
-# =========================================================================
-# ADDITIONAL IDENTITY CLIENT TESTS
-# =========================================================================
+def test_s3_error_during_batch(s3, bucket_store):
+    bucket_store.close()
+    result = s3.delete_objects_batch("data", ["a"])
+    assert result == {
+        "deleted": 0,
+        "errors": [{"Key": "batch", "Message": "Storage unavailable"}],
+    }

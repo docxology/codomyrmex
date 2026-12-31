@@ -14,7 +14,7 @@ Specification for the `distributed_training` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/distributed_training/
     __init__.py
     test_distributed_training.py
@@ -32,4 +32,4 @@ tests/unit/distributed_training/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../distributed_training/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/distributed_training/)

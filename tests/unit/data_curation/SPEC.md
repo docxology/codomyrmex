@@ -14,7 +14,7 @@ Specification for the `data_curation` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/data_curation/
     __init__.py
     test_data_curation.py
@@ -32,4 +32,4 @@ tests/unit/data_curation/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../data_curation/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/data_curation/)

@@ -96,7 +96,7 @@ class SearchIndex:
         path: str = "",
         tags: list[str] | None = None,
     ) -> None:
-        """Add a document to the index.
+        """Add or replace a document in the index.
 
         Args:
             doc_id: Document identifier.
@@ -110,8 +110,9 @@ class SearchIndex:
             title=title,
             content=content,
             path=path,
-            tags=tags or [],
+            tags=list(tags or []),
         )
+        self.remove(doc_id)
         self._docs[doc_id] = entry
 
         # Tokenize and index
@@ -120,7 +121,7 @@ class SearchIndex:
             self._inverted[token].add(doc_id)
 
         # Index tags
-        for tag in tags or []:
+        for tag in entry.tags:
             for t in self._tokenize(tag):
                 self._inverted[t].add(doc_id)
 
@@ -129,12 +130,14 @@ class SearchIndex:
         if doc_id not in self._docs:
             return False
         entry = self._docs.pop(doc_id)
-        tokens = self._tokenize(entry.title + " " + entry.content)
-        for token in tokens:
-            self._inverted[token].discard(doc_id)
+        tokens = set(self._tokenize(entry.title + " " + entry.content))
         for tag in entry.tags:
-            for t in self._tokenize(tag):
-                self._inverted[t].discard(doc_id)
+            tokens.update(self._tokenize(tag))
+        for token in tokens:
+            postings = self._inverted[token]
+            postings.discard(doc_id)
+            if not postings:
+                del self._inverted[token]
         return True
 
     def search(self, query: str, limit: int = 10) -> list[SearchResult]:
@@ -155,7 +158,8 @@ class SearchIndex:
         scores: dict[str, float] = defaultdict(float)
         for token in query_tokens:
             for doc_id in self._inverted.get(token, set()):
-                scores[doc_id] += 1.0
+                if doc_id in self._docs:
+                    scores[doc_id] += 1.0
 
         # Title bonus
         for doc_id in scores:

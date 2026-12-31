@@ -107,14 +107,10 @@ class TestCodeReviewerFunctional:
 class TestPyscnAnalyzerFunctional:
     """Functional tests for PyscnAnalyzer."""
 
-    def test_pyscn_init_raises_if_missing(self):
-        # Test that it correctly identifies missing tool
-        try:
+    def test_pyscn_init_raises_if_missing(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("PATH", str(tmp_path))
+        with pytest.raises(ToolNotFoundError, match="pyscn"):
             PyscnAnalyzer()
-        except ToolNotFoundError:
-            pass  # Expected if not installed
-        except Exception as e:
-            pytest.fail(f"Unexpected exception: {e}")
 
     def test_pyscn_analyze_complex_code(self, python_file):
         try:

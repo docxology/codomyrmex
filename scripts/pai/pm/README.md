@@ -7,9 +7,16 @@
 Automation and utility scripts.
 
 ## Directory Contents
+
 - `README.md` – File
+- `AGENTS.md` – File
+
+This directory retains historical PAI PM notes only. The tracked Bun package and
+server entry points live at `src/codomyrmex/agents/pai/pm/` and
+`src/codomyrmex/pai_pm/server/`.
 
 ## Navigation
+
 - **Parent Directory**: [pai](../README.md)
 - **Project Root**: ../../../README.md
 
@@ -17,6 +24,7 @@ Automation and utility scripts.
 
 - **Agents**: [AGENTS.md](AGENTS.md)
 - **Spec**: `SPEC.md` is inherited from the nearest parent scope.
+
 ## Maintenance Notes
 
 - Keep this document synchronized with adjacent source files.

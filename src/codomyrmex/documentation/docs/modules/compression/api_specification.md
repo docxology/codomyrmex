@@ -189,9 +189,9 @@ compressed = output_buffer.getvalue()
 - `codomyrmex.exceptions` for error handling
 
 ### Related Modules
-- [`documents`](../documents/API_SPECIFICATION.md) - Document compression
-- [`deployment`](../deployment/API_SPECIFICATION.md) - Build artifact compression
-- [`cache`](../cache/API_SPECIFICATION.md) - Cache compression
+- [`documents`](../documents/api_specification.md) - Document compression
+- [`deployment`](../deployment/api_specification.md) - Build artifact compression
+- [`cache`](../cache/api_specification.md) - Cache compression
 
 ---
 

@@ -1,12 +1,14 @@
 ## 🔧 Step 2: Implement Core Functionality
 
 ### **Rename and Create Core Module File**
+
 ```bash
 cd text_analysis
 mv template_module.py text_analyzer.py
 ```
 
 ### **Implement the Text Analyzer**
+
 Edit `text_analyzer.py`:
 
 ```python
@@ -240,9 +242,10 @@ def analyze_file(file_path: str, enable_sentiment: bool = True) -> TextAnalysisR
 ## 📝 Step 3: Update Module Documentation
 
 ### **Update README.md**
+
 Replace the template content in `README.md`:
 
-```markdown
+````markdown
 # Text Analysis Module
 
 The Text Analysis module provides comprehensive text analysis capabilities for the Codomyrmex ecosystem. It offers word counting, readability metrics, sentiment analysis, and integration with other Codomyrmex modules.
@@ -284,6 +287,7 @@ print(f"Sentiment: {result.sentiment}")
 ## Integration Examples
 
 ### With Data Visualization
+
 ```python
 from codomyrmex.text_analysis import analyze_file
 from codomyrmex.data_visualization import create_bar_chart
@@ -307,9 +311,10 @@ create_bar_chart(
 ```
 
 ### With AI Code Editing
+
 ```python
 from codomyrmex.text_analysis import analyze_text
-from codomyrmex.agents import generate_code_snippet
+from codomyrmex.agents.ai_code_editing import generate_code_snippet
 
 # Analyze text and generate improvements
 text = "This text needs improvement."
@@ -329,6 +334,7 @@ if analysis.readability_score < 50:
 - Codomyrmex logging_monitoring module
 
 For sentiment analysis:
+
 - textblob (optional, for advanced sentiment analysis)
 
 ## Security Considerations
@@ -344,12 +350,14 @@ For sentiment analysis:
 - Sentiment analysis adds ~20% processing time
 - Memory usage scales linearly with text size
 - Supports batch processing for multiple files
-```
+
+````
 
 ### **Update API_SPECIFICATION.md**
+
 Replace the template content:
 
-```markdown
+````markdown
 # Text Analysis API Specification
 
 ## Overview
@@ -369,6 +377,7 @@ TextAnalyzer(enable_sentiment: bool = True)
 ```
 
 **Parameters:**
+
 - `enable_sentiment` (bool): Enable sentiment analysis capabilities
 
 #### Methods
@@ -378,12 +387,15 @@ TextAnalyzer(enable_sentiment: bool = True)
 Analyze text content comprehensively.
 
 **Parameters:**
+
 - `text` (str): Text content to analyze
 
 **Returns:**
+
 - `TextAnalysisResult`: Complete analysis results
 
 **Raises:**
+
 - `ValueError`: If text is empty or None
 
 ##### analyze_file(file_path: str) -> TextAnalysisResult
@@ -391,12 +403,15 @@ Analyze text content comprehensively.
 Analyze text from a file.
 
 **Parameters:**
+
 - `file_path` (str): Path to text file
 
 **Returns:**
+
 - `TextAnalysisResult`: Complete analysis results
 
 **Raises:**
+
 - `FileNotFoundError`: If file doesn't exist
 - `IOError`: If file cannot be read
 
@@ -405,6 +420,7 @@ Analyze text from a file.
 Data class containing analysis results.
 
 **Attributes:**
+
 - `word_count` (int): Number of words
 - `character_count` (int): Total character count including spaces
 - `character_count_no_spaces` (int): Character count excluding spaces
@@ -481,4 +497,5 @@ The TextAnalyzer class is thread-safe for read operations. Multiple threads can 
 - Memory complexity: O(n) for text processing
 - Typical performance: ~1000 words/second on modern hardware
 - File size limits: Recommended maximum 10MB per file
-```
+
+````

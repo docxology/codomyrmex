@@ -50,7 +50,7 @@ class TestEdgeComputingListCapabilities:
         result = edge_computing_list_capabilities()
         assert result["status"] == "success"
         assert len(result["deployment_strategies"]) > 0
-        assert len(result["schedule_types"]) > 0
+        assert result["schedule_types"] == ["once", "interval"]
 
 
 class TestEdgeComputingHealthCheck:

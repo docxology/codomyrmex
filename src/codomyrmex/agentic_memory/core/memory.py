@@ -20,9 +20,9 @@ from codomyrmex.agentic_memory.core.models import (
     RetrievalResult,
 )
 from codomyrmex.agentic_memory.core.sqlite_store import SQLiteStore
+from codomyrmex.agentic_memory.core.stores import InMemoryStore
 
 if TYPE_CHECKING:
-    from codomyrmex.agentic_memory.core.stores import InMemoryStore
     from codomyrmex.vector_store import VectorStore
 
 SentenceTransformer: type[Any] | None = None
@@ -87,10 +87,10 @@ def _recency_score(created_at: float, half_life: float = 3600.0) -> float:
 
 
 class AgentMemory:
-    """Agent-level memory with remember / recall / forget / search."""
+    """Use an isolated in-memory store unless a persistent store is supplied."""
 
     def __init__(self, store: Any = None) -> None:
-        self.store = store or SQLiteStore()
+        self.store = store if store is not None else InMemoryStore()
 
     @property
     def memory_count(self) -> int:
@@ -310,7 +310,7 @@ class VectorStoreMemory:
 class ConversationMemory:
     """Specialised memory for conversation turns."""
 
-    def __init__(self, store: InMemoryStore | None = None) -> None:
+    def __init__(self, store: InMemoryStore | SQLiteStore | None = None) -> None:
         self._agent = AgentMemory(store)
 
     def add_turn(
@@ -347,7 +347,7 @@ class KnowledgeMemory:
     semantic knowledge items built on top of :class:`AgentMemory`.
     """
 
-    def __init__(self, store: InMemoryStore | None = None) -> None:
+    def __init__(self, store: InMemoryStore | SQLiteStore | None = None) -> None:
         self._agent = AgentMemory(store)
 
     def add_fact(

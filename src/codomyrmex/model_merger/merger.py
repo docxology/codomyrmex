@@ -15,11 +15,9 @@ def slerp(
     SLERP interpolates along the arc of a sphere, preserving vector magnitude
     better than linear interpolation for unit vectors (weight tensors on a hypersphere).
 
-    Formula:
-        slerp(v0, v1, t) = sin((1-t)*omega)/sin(omega) * v0 + sin(t*omega)/sin(omega) * v1
-    where omega = arccos(v0 dot v1 / (|v0|*|v1|))
-
-    Falls back to linear interpolation when vectors are nearly parallel (sin(omega) near 0).
+    Rotate the unit direction at constant angular speed and interpolate the
+    magnitudes linearly. Fall back to linear interpolation for zero vectors
+    or an unresolved rotation plane.
 
     Args:
         v0: Start vector (any shape)
@@ -33,29 +31,26 @@ def slerp(
     v0_flat = v0.flatten().astype(np.float64)
     v1_flat = v1.flatten().astype(np.float64)
 
-    # Normalize
-    v0_norm = v0_flat / (np.linalg.norm(v0_flat) + eps)
-    v1_norm = v1_flat / (np.linalg.norm(v1_flat) + eps)
+    length0 = np.linalg.norm(v0_flat)
+    length1 = np.linalg.norm(v1_flat)
+    if min(length0, length1) <= eps:
+        return ((1 - t) * v0_flat + t * v1_flat).reshape(v0.shape)
 
-    # Angle between vectors
+    # Weight vectors and their negatives represent different endpoints.
+    v0_norm = v0_flat / length0
+    v1_norm = v1_flat / length1
     dot = np.clip(np.dot(v0_norm, v1_norm), -1.0, 1.0)
-    omega = np.arccos(abs(dot))
+    # The orthogonal component still identifies the plane near 180 degrees,
+    # where a dot-product tolerance alone would collapse a resolvable arc.
+    tangent = v1_norm - dot * v0_norm
+    sine = np.linalg.norm(tangent)
+    if sine <= eps:
+        return ((1 - t) * v0_flat + t * v1_flat).reshape(v0.shape)
 
-    if abs(np.sin(omega)) < eps:
-        # Nearly parallel: fall back to linear interpolation
-        result = (1 - t) * v0_flat + t * v1_flat
-    else:
-        coeff0 = np.sin((1 - t) * omega) / np.sin(omega)
-        coeff1 = np.sin(t * omega) / np.sin(omega)
-        result = coeff0 * v0_flat + coeff1 * v1_flat
-
-    # Preserve original magnitude via linear interpolation of norms
-    target_norm = (1 - t) * np.linalg.norm(v0_flat) + t * np.linalg.norm(v1_flat)
-    result_norm = np.linalg.norm(result)
-    if result_norm > eps:
-        result = result * (target_norm / result_norm)
-
-    return result.reshape(v0.shape)
+    angle = t * np.arctan2(sine, dot)
+    direction = np.cos(angle) * v0_norm + np.sin(angle) * (tangent / sine)
+    target_norm = (1 - t) * length0 + t * length1
+    return (target_norm * direction).reshape(v0.shape)
 
 
 def linear_interpolate(

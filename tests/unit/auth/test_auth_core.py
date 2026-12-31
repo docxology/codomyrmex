@@ -360,6 +360,19 @@ class TestTokenManagerUnit:
         assert not mgr.validate_token(old)
         assert mgr.validate_token(new)
 
+    def test_refresh_rejects_unknown_token(self):
+        original = self._make_manager()
+        token = original.create_token("unregistered")
+        assert self._make_manager().refresh_token(token) is None
+        assert original.validate_token(token)
+
+    def test_expired_token_requires_reauthentication(self):
+        mgr = self._make_manager()
+        token = mgr.create_token("expired")
+        token.expires_at = token.created_at - 1
+        assert not mgr.validate_token(token)
+        assert mgr.refresh_token(token) is None
+
     def test_refresh_token_invalid_returns_none(self):
         """Refreshing invalid/revoked token returns None."""
         mgr = self._make_manager()

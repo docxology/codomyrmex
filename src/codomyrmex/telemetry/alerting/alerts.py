@@ -5,9 +5,10 @@ Evaluates alert rules against metric values and fires notifications.
 
 from __future__ import annotations
 
+import operator as comparison
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -32,36 +33,102 @@ class AlertState(Enum):
     RESOLVED = "resolved"
 
 
-@dataclass
+_OPERATORS = {
+    "gt": comparison.gt,
+    "lt": comparison.lt,
+    "gte": comparison.ge,
+    "lte": comparison.le,
+    "eq": comparison.eq,
+}
+
+
+@dataclass(init=False)
 class AlertRule:
-    """A rule for generating alerts.
+    """An alerting rule.
 
     Attributes:
-        name: Rule name.
-        metric: Metric name to evaluate.
-        condition: ``gt``, ``lt``, ``eq``, ``gte``, ``lte``.
+        name: Rule identifier.
+        metric_name: Metric to evaluate.
         threshold: Threshold value.
+        operator: Comparison operator (gt, lt, gte, lte, eq).
         severity: Alert severity.
-        message_template: Alert message template.
+        message: Alert message template.
     """
 
     name: str
-    metric: str
-    condition: str = "gt"
-    threshold: float = 0.0
+    metric_name: str
+    threshold: float
+    operator: str = "gt"
     severity: AlertSeverity = AlertSeverity.WARNING
-    message_template: str = "{metric} is {value} (threshold: {threshold})"
+    message: str = ""
+
+    def __init__(
+        self,
+        name: str,
+        metric_name: str | None = None,
+        condition: str | float | None = None,
+        threshold: float | str | None = None,
+        severity: AlertSeverity = AlertSeverity.WARNING,
+        message: str = "",
+        *,
+        metric: str | None = None,
+        operator: str | None = None,
+        message_template: str | None = None,
+    ) -> None:
+        """Accept both (metric, condition, threshold) and (metric, threshold, operator)."""
+        if metric_name is None:
+            metric_name = metric
+        elif metric is not None:
+            raise TypeError("Specify either metric or metric_name")
+        if metric_name is None:
+            raise TypeError("A metric name is required")
+
+        # A numeric third argument is the snapshot API's threshold.
+        if condition is not None and not isinstance(condition, str):
+            if threshold is not None and not isinstance(threshold, str):
+                raise TypeError("Threshold specified twice")
+            condition, threshold = threshold, condition
+        if isinstance(threshold, str):
+            raise TypeError("A numeric threshold is required")
+        if operator is not None and condition is not None:
+            raise TypeError("Specify either condition or operator")
+        self.name = name
+        self.metric_name = metric_name
+        self.threshold = 0.0 if threshold is None else threshold
+        self.operator = operator if operator is not None else condition or "gt"
+        self.severity = severity
+        self.message = message
+        if message_template is not None:
+            self.message_template = message_template
+
+    @property
+    def metric(self) -> str:
+        return self.metric_name
+
+    @metric.setter
+    def metric(self, value: str) -> None:
+        self.metric_name = value
+
+    @property
+    def condition(self) -> str:
+        return self.operator
+
+    @condition.setter
+    def condition(self, value: str) -> None:
+        self.operator = value
+
+    @property
+    def message_template(self) -> str:
+        return self.message or "{metric} is {value} (threshold: {threshold})"
+
+    @message_template.setter
+    def message_template(self, value: str) -> None:
+        self.message = value
 
     def evaluate(self, value: float) -> bool:
-        """Evaluate."""
-        ops = {
-            "gt": value > self.threshold,
-            "lt": value < self.threshold,
-            "eq": value == self.threshold,
-            "gte": value >= self.threshold,
-            "lte": value <= self.threshold,
-        }
-        return ops.get(self.condition, False)
+        """Compare a single metric value using the shared operator table."""
+        op = _OPERATORS.get(self.operator)
+        return op(value, self.threshold) if op is not None else False
 
 
 @dataclass
@@ -74,7 +141,9 @@ class Alert:
         message: Human-readable message.
         value: Metric value that triggered.
         state: Current alert state.
-        fired_at: Timestamp.
+        fired_at: Timestamp, also exposed as timestamp.
+        metric_name: Metric that triggered the rule.
+        threshold: Rule threshold.
     """
 
     rule_name: str
@@ -83,10 +152,30 @@ class Alert:
     value: float = 0.0
     state: AlertState = AlertState.FIRING
     fired_at: float = 0.0
+    metric_name: str = field(default="", kw_only=True)
+    threshold: float = field(default=0.0, kw_only=True)
 
     def __post_init__(self) -> None:
         if not self.fired_at:
             self.fired_at = time.time()
+
+    @property
+    def current_value(self) -> float:
+        """Snapshot spelling of the triggering value."""
+        return self.value
+
+    @current_value.setter
+    def current_value(self, value: float) -> None:
+        self.value = value
+
+    @property
+    def timestamp(self) -> float:
+        """Snapshot spelling of the firing time."""
+        return self.fired_at
+
+    @timestamp.setter
+    def timestamp(self, value: float) -> None:
+        self.fired_at = value
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -142,6 +231,8 @@ class AlertEngine:
                     severity=rule.severity,
                     message=msg,
                     value=value,
+                    metric_name=rule.metric_name,
+                    threshold=rule.threshold,
                 )
                 fired.append(alert)
                 self._alert_history.append(alert)

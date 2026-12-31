@@ -14,7 +14,7 @@ Specification for the `agents/agentic_seek` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/agents/agentic_seek/
     __init__.py
     test_agent_router.py
@@ -36,4 +36,4 @@ tests/unit/agents/agentic_seek/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../agents/agentic_seek/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../src/codomyrmex/agents/agentic_seek/)

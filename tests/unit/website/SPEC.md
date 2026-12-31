@@ -31,7 +31,7 @@ Tests ensuring correctness, security, and regression prevention for the `codomyr
 ## Navigation
 
 - **Parent**: [../README.md](../README.md)
-- **Root**: [../../../../README.md](../../../../README.md)
+- **Root**: [../../../README.md](../../../README.md)
 
 ## Related Documents
 

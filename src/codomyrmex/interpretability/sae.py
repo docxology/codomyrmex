@@ -95,16 +95,18 @@ class SparseAutoencoder:
         """One gradient descent step using closed-form gradients."""
         reconstruction, features = self.forward(x)
 
-        # Gradient of MSE wrt decoder
-        residual = reconstruction - x  # (batch, d_input)
-        grad_W_dec = (residual.T @ features) / len(x)  # (d_input, d_features)
-        grad_b_dec = np.mean(residual, axis=0)  # (d_input,)
+        # MSE is averaged over all input elements. The L1 term is a sum
+        # over features averaged only over the batch.
+        grad_output = 2 * (reconstruction - x) / x.size
+        grad_W_dec = grad_output.T @ features
+        grad_features = grad_output @ self.W_dec + self.lambda_l1 / len(x)
+        grad_pre_relu = grad_features * (features > 0)
+        grad_W_enc = grad_pre_relu.T @ (x - self.b_dec)
+        grad_b_enc = grad_pre_relu.sum(axis=0)
+        # b_dec also centers the input to the encoder.
+        grad_b_dec = grad_output.sum(axis=0) - grad_b_enc @ self.W_enc
 
-        # L1 gradient for encoder bias
-        sign_features = np.sign(features)  # (batch, d_features)
-        grad_b_enc = self.lambda_l1 * np.mean(sign_features, axis=0)
-
-        # Update
+        self.W_enc -= lr * grad_W_enc
         self.W_dec -= lr * grad_W_dec
         self.b_dec -= lr * grad_b_dec
         self.b_enc -= lr * grad_b_enc

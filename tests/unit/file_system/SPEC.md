@@ -14,7 +14,7 @@ Specification for the `file_system` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/file_system/
     __init__.py
     test_core.py
@@ -33,4 +33,4 @@ tests/unit/file_system/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../file_system/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/file_system/)

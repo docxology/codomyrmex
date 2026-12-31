@@ -7,8 +7,8 @@
  * as the monolithic original but in a maintainable, modular structure.
  *
  * Usage:
- *   bun scripts/pai/pm/server.ts                    # Start on port 8889
- *   bun scripts/pai/pm/server.ts --port 8888        # Custom port
+ *   bun src/codomyrmex/pai_pm/server/server.ts                    # Start on port 8889
+ *   bun src/codomyrmex/pai_pm/server/server.ts --port 8888        # Custom port
  *
  * @version 2.0.0 (modular decomposition)
  */

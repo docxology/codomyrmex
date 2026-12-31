@@ -6,6 +6,7 @@ import pytest
 
 from codomyrmex.identity.identity import (
     AuthEvent,
+    AuthProvider,
     AuthToken,
     Identity,
     PasswordProvider,
@@ -428,7 +429,7 @@ class TestIdentityMultipleProviders:
         tp = TokenProvider()
         ident.register_provider("password", pw)
         ident.register_provider("token", tp)
-        token_str = tp.create_token()
+        token_str = tp.create_token("alice")
         # Login via password
         t1 = ident.login("alice", {"user_id": "alice", "password": "pw"})
         assert t1 is not None
@@ -489,3 +490,56 @@ class TestAuthTokenEdgeCases:
         assert tok.token == "abc123"
         assert tok.user_id == "user42"
         assert tok.issued_at == now
+
+
+@pytest.mark.unit
+def test_password_login_requires_matching_authenticated_subject():
+    provider = PasswordProvider()
+    provider.register("alice", "example")
+    identity = Identity()
+    identity.register_provider("password", provider)
+    credentials = {"user_id": "alice", "password": "example"}
+    assert identity.login("bob", credentials) is None
+    assert identity.active_session_count == 0
+    assert identity.audit_log[-1].event_type == "failed"
+    session = identity.login("alice", credentials)
+    assert session is not None and session.user_id == "alice"
+
+
+@pytest.mark.unit
+def test_bearer_session_requires_subject_bound_at_issuance():
+    provider = TokenProvider()
+    identity = Identity()
+    identity.register_provider("token", provider)
+    unbound = provider.create_token()
+    assert provider.authenticate({"token": unbound})
+    assert identity.login("alice", {"token": unbound}, provider="token") is None
+    token = provider.create_token("alice")
+    assert identity.login("bob", {"token": token}, provider="token") is None
+    assert (
+        identity.login("bob", {"token": token, "user_id": "bob"}, provider="token")
+        is None
+    )
+    assert identity.active_session_count == 0
+    session = identity.login("alice", {"token": token}, provider="token")
+    assert session is not None and session.user_id == "alice"
+    provider.revoke_token(token)
+    assert identity.login("alice", {"token": token}, provider="token") is None
+
+
+@pytest.mark.unit
+def test_boolean_authentication_alone_cannot_establish_a_subject():
+    tokens = TokenProvider()
+    token = tokens.create_token()
+
+    class BearerValidator(AuthProvider):
+        def authenticate(self, credentials):
+            return tokens.authenticate(credentials)
+
+    provider = BearerValidator()
+    identity = Identity()
+    identity.register_provider("validator", provider)
+    credentials = {"token": token, "user_id": "alice"}
+    assert provider.authenticate(credentials)
+    assert identity.login("alice", credentials, provider="validator") is None
+    assert identity.active_session_count == 0

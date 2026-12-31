@@ -259,7 +259,11 @@ Performs probabilistic inference.
 
 ##### `infer(query: dict[str, Any], evidence: Optional[dict[str, Any]] = None) -> dict[str, Distribution]`
 
-Perform inference.
+The default `variable_elimination` method returns one exact marginal per
+requested variable. It sums over hidden variables and uses observed parents
+to select conditional probability rows. If a requested variable is also
+observed, its distribution assigns probability one to the observed value
+after checking all the evidence together.
 
 **Parameters:**
 
@@ -270,7 +274,8 @@ Perform inference.
 
 **Raises:**
 
-- `InferenceError`: If inference fails
+- `InferenceError` if exact inference receives an unknown variable or evidence
+  with zero probability, including values outside the declared domain.
 
 ##### `compute_marginal(variable: str, evidence: Optional[dict[str, Any]] = None) -> Distribution`
 

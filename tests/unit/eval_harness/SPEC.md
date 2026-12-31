@@ -14,7 +14,7 @@ Specification for the `eval_harness` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/eval_harness/
     __init__.py
     test_eval_harness.py
@@ -32,4 +32,4 @@ tests/unit/eval_harness/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../eval_harness/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/eval_harness/)

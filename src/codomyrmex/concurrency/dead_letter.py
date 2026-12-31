@@ -92,7 +92,7 @@ class DeadLetterQueue:
         entry_id = str(uuid.uuid4())
         entry = {
             "id": entry_id,
-            "timestamp": datetime.now(UTC).isoformat() + "Z",
+            "timestamp": datetime.now(UTC).isoformat(),
             "operation": operation,
             "args": args or {},
             "error": error,
@@ -267,7 +267,7 @@ class DeadLetterQueue:
                     entry = json.loads(line)
                     if entry.get("id") == entry_id:
                         entry["replayed"] = True
-                        entry["replayed_at"] = datetime.now(UTC).isoformat() + "Z"
+                        entry["replayed_at"] = datetime.now(UTC).isoformat()
                         entry.pop("replay_in_progress", None)
                     new_lines.append(json.dumps(entry))
                 except json.JSONDecodeError:

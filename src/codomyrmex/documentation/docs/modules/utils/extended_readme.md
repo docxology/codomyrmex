@@ -17,7 +17,7 @@ The implementation file is named `retry_sync.py` so a `retry` **submodule** cann
 
 ## Key references
 
-- [API_SPECIFICATION.md](API_SPECIFICATION.md) — function-level API
+- [API_SPECIFICATION.md](api_specification.md) — function-level API
 - [SPEC.md](SPEC.md) — design contracts
 - [PAI.md](PAI.md) — PAI integration notes
 - Tests: `uv run pytest tests/unit/utils/ -q`

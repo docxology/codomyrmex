@@ -313,53 +313,43 @@ jobs:
 
       - name: Install license analysis tools
         run: |
-          uv pip install pip-licenses licensecheck
+          uv pip install pip-licenses
 
       - name: Generate license report
         run: |
           echo "📄 Generating license compliance report..."
 
-          # Generate pip-licenses report
-          pip-licenses --format=markdown --output-file=licenses-pip.md || true
-          pip-licenses --format=json --output-file=licenses.json || true
+          uv run --no-sync pip-licenses --format=markdown --output-file=licenses-pip.md
+          uv run --no-sync pip-licenses --format=json --output-file=licenses.json
+          test -s licenses-pip.md
+          uv run --no-sync python - <<'PYTHON'
+          import json
+          from collections import Counter
+          from pathlib import Path
 
-          # Create comprehensive license report
-          echo "# License Compliance Report" > license-report.md
-          echo "" >> license-report.md
-          echo "Generated on: $(date)" >> license-report.md
-          echo "" >> license-report.md
-          echo "## Dependencies and Their Licenses" >> license-report.md
-
-          if [ -f "licenses-pip.md" ]; then
-            cat licenses-pip.md >> license-report.md
-          fi
-
-          echo "" >> license-report.md
-          echo "## License Summary" >> license-report.md
-
-          # Count licenses by type
-          if [ -f "licenses.json" ]; then
-            echo "License distribution:" >> license-report.md
-            echo '```' >> license-report.md
-            echo "Processing license data..." >> license-report.md
-            echo '```' >> license-report.md
-          fi
+          rows = json.loads(Path("licenses.json").read_text(encoding="utf-8"))
+          if not isinstance(rows, list) or not rows:
+              raise SystemExit("Missing license inventory")
+          counts = Counter(row["License"] for row in rows)
+          with Path("license-report.md").open("w", encoding="utf-8") as report:
+              print("# License Compliance Report\n", file=report)
+              print("## Dependencies and Their Licenses\n", file=report)
+              print(Path("licenses-pip.md").read_text(encoding="utf-8"), file=report)
+              print("\n## License Summary\n", file=report)
+              for license_name, count in counts.most_common():
+                  print(f"- {license_name}: {count}", file=report)
+          PYTHON
 
       - name: Check for problematic licenses
+        shell: bash
         run: |
           echo "🔍 Checking for potentially problematic licenses..."
-
-          # Define problematic licenses
-          PROBLEMATIC_LICENSES=("GPL" "AGPL" "LGPL" "Copyleft")
-
-          if [ -f "licenses.json" ]; then
-            for license in "${PROBLEMATIC_LICENSES[@]}"; do
-              if grep -i "$license" licenses.json > /dev/null; then
-                echo "⚠️  WARNING: Found potentially problematic license: $license"
-                grep -i "$license" licenses.json || true
-              fi
-            done
-          fi
+          test -s licenses.json
+          for license in GPL AGPL LGPL Copyleft; do
+            if grep -i "$license" licenses.json; then
+              echo "⚠️  WARNING: Found potentially problematic license: $license"
+            fi
+          done
 
       - name: Upload license reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2

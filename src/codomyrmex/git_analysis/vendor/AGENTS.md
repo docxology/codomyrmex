@@ -8,7 +8,9 @@ Module implementation, resources, and local coordination for Vendor.
 ## Active Components
 - `README.md` – Project file
 - `SPEC.md` – Project file
-- `gitnexus/` – Directory containing gitnexus components
+
+`gitnexus/` is an optional local checkout (not a submodule, absent in a fresh
+clone); see `SPEC.md` for the clone-and-build command.
 
 ## Operating Contracts
 - Maintain alignment between code, documentation, and configured workflows.

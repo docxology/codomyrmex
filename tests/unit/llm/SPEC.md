@@ -54,8 +54,8 @@ metadata encoding. No test disables caller-owned instrumentation to get timings.
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
 - **Parent Directory**: [unit](../README.md)
-- **Repository Root**: [../../../../../README.md](../../../../../README.md)
-- **Repository SPEC**: [../../../../../SPEC.md](../../../../../SPEC.md)
+- **Repository Root**: [../../../README.md](../../../README.md)
+- **Repository SPEC**: [../../../SPEC.md](../../../SPEC.md)
 
 <!-- Navigation Links keyword for score -->
 

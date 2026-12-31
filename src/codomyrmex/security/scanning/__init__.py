@@ -34,7 +34,7 @@ class FindingType(Enum):
     XSS = "xss"
     PATH_TRAVERSAL = "path_traversal"
     COMMAND_INJECTION = "command_injection"
-    HARDCODED_SECRET = "hardcoded_secret"
+    HARDCODED_SECRET = "hardcoded_secret"  # pragma: allowlist secret
     INSECURE_RANDOM = "insecure_random"
     WEAK_CRYPTO = "weak_crypto"
     EXPOSED_DEBUG = "exposed_debug"
@@ -199,7 +199,11 @@ class SQLInjectionRule(PatternRule):
         super().__init__(
             rule_id="SQL001",
             finding_type=FindingType.SQL_INJECTION,
-            pattern=r'(execute|query|cursor)\s*\(\s*["\'].*%s|format\s*\(',
+            # Keep both alternatives inside the first quoted argument.
+            pattern=(
+                r"""\b(?:execute|query|cursor)\s*\(\s*(?P<quote>["'])"""
+                r"(?:(?!(?P=quote)).)*(?:%s|(?P=quote)\s*\.format\s*\()"
+            ),
             severity=Severity.HIGH,
             title="Potential SQL Injection",
             description="User input may be directly concatenated into SQL query",

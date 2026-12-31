@@ -227,7 +227,7 @@ engine = TemplateEngine()
 python_template = '''
 class {{ class_name }}:
     """{{ docstring }}"""
-    
+
     def __init__(self{% for attr in attributes %}, {{ attr.name }}: {{ attr.type }}{% endfor %}):
 {% for attr in attributes %}
         self.{{ attr.name }} = {{ attr.name }}
@@ -277,8 +277,8 @@ code = engine.render(python_template, {
 
 ### Related Modules
 - [`documentation`](https://github.com/docxology/codomyrmex/blob/main/src/codomyrmex/documentation/API_SPECIFICATION.md) - Documentation generation
-- [`deployment`](../deployment/API_SPECIFICATION.md) - Code generation
-- [`module_template`](../module_template/API_SPECIFICATION.md) - Module scaffolding
+- [`deployment`](../deployment/api_specification.md) - Code generation
+- [`module_template`](../module_template/api_specification.md) - Module scaffolding
 
 ---
 

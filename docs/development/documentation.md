@@ -221,6 +221,28 @@ uv run --locked python \
 Use `--apply` only after the freeze is lifted and the complete proposed path
 set has been reviewed. It skips configured submodules by default.
 
+Use `--repo-root . --dry-run` with the package scripts
+`fix_markdown_newlines.py`, `fix_placeholders.py` and `fix_script_specs.py`.
+Only [recognized placeholder blocks and exact stubs](../../src/codomyrmex/documentation/scripts/SPEC.md#scoped-markdown-repairs)
+qualify for specification replacement. A normal heading alone is preserved.
+The same preview flags work with `scripts/maintenance/enrich_boilerplate_docs.py`,
+which defaults to the checkout containing the script and scans only
+`src/codomyrmex` and `projects`. The comprehensive link gate also covers test
+specifications and the packaged module mirror. Check mirror drift without
+rewriting files using the following command.
+
+```bash
+uv run --locked python scripts/documentation/fix_docusaurus_module_links.py --repo-root . --check
+```
+
+## JSON module summaries
+
+Run `uv run --locked python scripts/documentation/doc_generator.py scripts/doc_inventory.py --format json`
+to inspect module metadata on stdout. For file output, select a dedicated
+directory with `--output`. Review the relative paths before using `--overwrite`
+to refresh matching generated documents. The [script guide](../../scripts/documentation/README.md#json-module-summaries)
+describes collisions, link restrictions and per-file publication.
+
 ## Counts and evidence
 
 Volatile counts must come from shared producers:

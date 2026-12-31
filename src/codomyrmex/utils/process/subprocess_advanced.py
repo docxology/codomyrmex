@@ -342,14 +342,12 @@ def run_with_retry(
         result = run_command(command, **kwargs)
         last_result = result
 
-        # Check if we should retry
-        should_retry = False
-
-        if result.timed_out and retry_on_timeout:
-            should_retry = True
-        elif not result.success:
-            if retry_on_codes is None or result.return_code in retry_on_codes:
-                should_retry = True
+        if result.timed_out:
+            should_retry = retry_on_timeout
+        else:
+            should_retry = not result.success and (
+                retry_on_codes is None or result.return_code in retry_on_codes
+            )
 
         # If successful or no retry needed, return
         if not should_retry:

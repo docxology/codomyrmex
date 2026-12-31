@@ -8,8 +8,8 @@
 
 ## Functional Requirements
 
-- [REQUIREMENT 1: Describe a specific capability]
-- [REQUIREMENT 2: Describe another specific capability]
+- In `test_migration_tracking.py`, use temporary SQLite databases to verify fresh status reads, dependency checks and ordered rollback after reload.
+- Verify that failed tracking writes preserve both schema and records. Driver marker and script checks run offline. See the [disposable server tests](../../integration/SPEC.md#sql-migration-transactions) for PostgreSQL and MySQL transactions.
 
 ## Modularity & Interfaces
 
@@ -27,23 +27,10 @@
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Functional Specification**: [SPEC.md](SPEC.md)
 - **Parent Directory**: [unit](../README.md)
-- **Repository Root**: [../../../../../README.md](../../../../../README.md)
-- **Repository SPEC**: [../../../../../SPEC.md](../../../../../SPEC.md)
+- **Repository Root**: [../../../README.md](../../../README.md)
+- **Repository SPEC**: [../../../SPEC.md](../../../SPEC.md)
 
 <!-- Navigation Links keyword for score -->
-
-## Detailed Architecture and Implementation
-
-### Design Principles
-
-1. **Strict Modularity**: Each component is isolated and communicates via well-defined APIs.
-2. **Performance Optimization**: Implementation leverages lazy loading and intelligent caching to minimize resource overhead.
-3. **Error Resilience**: Robust exception handling ensures system stability even under unexpected conditions.
-4. **Extensibility**: The architecture is designed to accommodate future enhancements without breaking existing contracts.
-
-### Technical Implementation
-
-The codebase utilizes modern Python features (version 3.10+) to provide a clean, type-safe API. Interaction patterns are documented in the corresponding `AGENTS.md` and `SPEC.md` files, ensuring that both human developers and automated agents can effectively utilize these capabilities.
 
 ## Detailed Architecture and Implementation
 

@@ -145,7 +145,12 @@ class Compressor:
             return "gzip"
         if data.startswith(b"PK"):
             return "zip"
-        if len(data) > 2 and data[:2] in [b"\x78\x01", b"\x78\x9c", b"\x78\xda"]:
+        if len(data) > 2 and data[:2] in [
+            b"\x78\x01",
+            b"\x78\x5e",
+            b"\x78\x9c",
+            b"\x78\xda",
+        ]:
             return "zlib"
         return None
 

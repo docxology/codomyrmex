@@ -54,13 +54,13 @@ def edge_computing_list_capabilities() -> dict[str, Any]:
         from codomyrmex.edge_computing.deployment import (
             DeploymentStrategy,
         )
-        from codomyrmex.edge_computing.scheduling import ScheduleType
+        from codomyrmex.edge_computing.scheduling import EdgeScheduler
 
         return {
             "status": "success",
             "node_statuses": [s.value for s in EdgeNodeStatus],
             "deployment_strategies": [s.value for s in DeploymentStrategy],
-            "schedule_types": [s.value for s in ScheduleType],
+            "schedule_types": [s.value for s in EdgeScheduler.SUPPORTED_SCHEDULES],
         }
     except Exception as exc:
         return {"status": "error", "message": str(exc)}

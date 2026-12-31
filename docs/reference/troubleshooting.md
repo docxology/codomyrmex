@@ -155,8 +155,8 @@ print('OPENAI_API_KEY:', 'SET' if os.getenv('OPENAI_API_KEY') else 'NOT SET')
 
 # Create .env file if missing
 cat > .env << EOF
-OPENAI_API_KEY="your-api-key-here"
-ANTHROPIC_API_KEY="your-anthropic-key-here"
+OPENAI_API_KEY="your-api-key-here" # pragma: allowlist secret
+ANTHROPIC_API_KEY="your-anthropic-key-here" # pragma: allowlist secret
 EOF
 ```
 
@@ -361,11 +361,11 @@ except Exception as e:
 
 # Or use different model with higher limits
 python -c "
-from codomyrmex.agents import generate_code_snippet
+from codomyrmex.agents.ai_code_editing import generate_code_snippet
 result = generate_code_snippet(
     'print hello world',
     'python',
-    model_name='gpt-3.5-turbo'  # Use cheaper model
+    model_name='your-available-model'  # Choose a model enabled for your account
 )
 "
 ```

@@ -92,8 +92,8 @@ class TestOllamaIntegration:
         # This is a basic connectivity test
         models = self.ollama_manager.list_models()
         assert isinstance(models, list)
-        # Should have at least one model if server is working
-        assert len(models) >= 0
+        assert models, "The live Ollama integration suite requires an installed model"
+        assert all(model.name for model in models)
 
     def test_model_listing(self):
         """Test model listing functionality."""

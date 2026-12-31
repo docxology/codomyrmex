@@ -13,7 +13,7 @@ Kolmogorov complexity extends Shannon's statistical view to individual objects: 
 ## Architectural Mapping
 
 | Information-Theoretic Concept | Module | Source Path | Implementation |
-|-------------------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Shannon entropy | crypto/analysis | [`entropy.py:shannon_entropy()`](../../src/codomyrmex/crypto/analysis/entropy.py) | H computed per-symbol using log2; returns bits per symbol |
 | Byte entropy | crypto/analysis | [`entropy.py:byte_entropy()`](../../src/codomyrmex/crypto/analysis/entropy.py) | H over 256-symbol byte alphabet; max 8.0 bits |
 | Uniformity testing | crypto/analysis | [`entropy.py:chi_squared_test()`](../../src/codomyrmex/crypto/analysis/entropy.py) | Chi-squared against uniform distribution; p > 0.05 = uniform |
@@ -53,7 +53,7 @@ Kolmogorov complexity extends Shannon's statistical view to individual objects: 
 - [The Superorganism](../bio/superorganism.md) -- Telemetry as colony sensory apparatus (biological perspective)
 - [Stigmergy and the Pheromone Trail](../bio/stigmergy.md) -- Pheromone as signal channel (biological perspective)
 
-*Docxology references*: [GLOSSOPETRAE](https://github.com/docxology/GLOSSOPETRAE) (steganographic channels, Reed-Solomon coding), [InsightSpike-AI](https://github.com/docxology/InsightSpike-AI) (information gain as formal metric), [QuadMath](https://github.com/docxology/QuadMath) (information geometry chapter)
+*Docxology references*: GLOSSOPETRAE (steganographic channels, Reed-Solomon coding), InsightSpike-AI (information gain as formal metric), [QuadMath](https://github.com/docxology/QuadMath) (information geometry chapter)
 
 ---
 

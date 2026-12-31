@@ -15,7 +15,7 @@ Three-layer design: models (data classes for test cases and results), evaluators
 ### `PromptTestCase` (dataclass)
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | `id` | `str` | Unique test case identifier |
 | `prompt` | `str` | The prompt to send to the executor |
 | `expected_output` | `str` | Reference output for exact/similarity matching |
@@ -27,7 +27,7 @@ Three-layer design: models (data classes for test cases and results), evaluators
 ### `TestSuiteResult` (dataclass)
 
 | Property / Method | Returns | Description |
-|-------------------|---------|-------------|
+| --- | --- | --- |
 | `pass_rate` | `float` | Fraction of tests passed |
 | `average_score` | `float` | Mean evaluator score across all results |
 | `median_score` | `float` | Median evaluator score |
@@ -40,7 +40,7 @@ Three-layer design: models (data classes for test cases and results), evaluators
 ### Evaluators
 
 | Class | Strategy | Score Semantics |
-|-------|----------|----------------|
+| --- | --- | --- |
 | `ExactMatchEvaluator` | Binary exact string match | 0.0 or 1.0 |
 | `ContainsEvaluator` | Substring containment | Fraction of checks passed |
 | `SimilarityEvaluator` | Word-level Jaccard index | 0.0 to 1.0 |
@@ -52,14 +52,14 @@ Three-layer design: models (data classes for test cases and results), evaluators
 ### `PromptTester`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `run` | `suite: PromptTestSuite, executor: Callable[[str], str], prompt_version: str` | `TestSuiteResult` | Execute all test cases with evaluators |
 | `register_evaluator` | `eval_type: EvaluationType, evaluator: Evaluator` | `None` | Register custom evaluator |
 
 ### `ABTest`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_variant` | `name: str, prompt_template: str` | `ABTest` | Add a prompt variant |
 | `run` | `suite, executor_factory` | `dict[str, TestSuiteResult]` | Run all variants |
 | `get_winner` | `metric: str` | `str\ | None` Name of best variant by metric |
@@ -79,6 +79,9 @@ Three-layer design: models (data classes for test cases and results), evaluators
 - Zero-mock: real executor function calls only, `NotImplementedError` for unimplemented paths.
 
 ## Error Handling
+
+- Register an evaluator for `SEMANTIC` or `CUSTOM` before running a suite.
+  An unregistered mode returns `TestStatus.ERROR` without invoking the executor.
 
 - Executor exceptions during `_run_test` are caught and produce `TestStatus.ERROR` results with the error message preserved.
 - All errors logged before propagation.

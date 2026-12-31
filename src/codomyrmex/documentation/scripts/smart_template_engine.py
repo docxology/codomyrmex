@@ -31,6 +31,7 @@ class APIFunction:
     returns: str
     example: str
     line_number: int
+    is_async: bool = False
 
 
 @dataclass
@@ -112,15 +113,14 @@ class SmartTemplateEngine:
             )
 
     def extract_api_functions(
-        self, tree: ast.AST, content: str, module_path: Path
+        self, tree: ast.Module, content: str, module_path: Path
     ) -> list[APIFunction]:
         """Extract public API functions from AST."""
         functions = []
 
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                # Skip private functions
-                if node.name.startswith("_") and not node.name.startswith("__"):
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.name.startswith("_"):
                     continue
 
                 # Extract function information
@@ -155,6 +155,9 @@ class SmartTemplateEngine:
 
                 # Generate example
                 example = self.generate_code_example(func_name, args, docstring)
+                is_async = isinstance(node, ast.AsyncFunctionDef)
+                if is_async:
+                    example = f"asyncio.run({example})"
 
                 functions.append(
                     APIFunction(
@@ -165,6 +168,7 @@ class SmartTemplateEngine:
                         returns=returns,
                         example=example,
                         line_number=node.lineno,
+                        is_async=is_async,
                     )
                 )
 
@@ -362,6 +366,7 @@ class SmartTemplateEngine:
         if analysis.public_functions:
             func_docs = []
             for func in analysis.public_functions:
+                imports = "import asyncio\n" if func.is_async else ""
                 func_doc = {
                     "name": func.name,
                     "signature": func.signature,
@@ -370,7 +375,7 @@ class SmartTemplateEngine:
                     else f"Execute {func.name} operation",
                     "parameters": func.parameters,
                     "returns": func.returns,
-                    "example": f"result = {func.example}",
+                    "example": f"{imports}result = {func.example}",
                 }
                 func_docs.append(func_doc)
             content["api_functions"] = func_docs
@@ -378,9 +383,10 @@ class SmartTemplateEngine:
         # Add quick start example
         if analysis.public_functions:
             first_func = analysis.public_functions[0]
+            imports = "import asyncio\n" if first_func.is_async else ""
             content[
                 "quick_start_example"
-            ] = f"""from codomyrmex.{analysis.module_name} import {first_func.name}
+            ] = f"""{imports}from codomyrmex.{analysis.module_name} import {first_func.name}
 
 # Example usage
 {first_func.example}

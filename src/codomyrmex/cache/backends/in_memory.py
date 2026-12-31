@@ -16,7 +16,7 @@ logger = get_logger(__name__)
 class InMemoryCache(Cache):
     """In-memory cache implementation."""
 
-    def __init__(self, max_size: int = 1000, default_ttl: int | None = None):
+    def __init__(self, max_size: int = 1000, default_ttl: float | None = None):
         """Initialize in-memory cache.
 
         Args:
@@ -25,7 +25,7 @@ class InMemoryCache(Cache):
         """
         # ⚡ Bolt: Using OrderedDict for O(1) eviction instead of O(N) dict search.
         # This prevents performance degradation when the cache is full and evicting.
-        self._cache: OrderedDict[str, tuple[Any, float, int | None]] = OrderedDict()
+        self._cache: OrderedDict[str, tuple[Any, float, float | None]] = OrderedDict()
         self.max_size = max_size
         self.default_ttl = default_ttl
         self._stats = CacheStats(max_size=max_size)
@@ -64,8 +64,7 @@ class InMemoryCache(Cache):
             # ⚡ Bolt: move updated key to end so its new timestamp correctly orders it as newest
             self._cache.move_to_end(key)
 
-        ttl = ttl or self.default_ttl
-        self._cache[key] = (value, time.monotonic(), ttl)
+        self._cache[key] = (value, time.monotonic(), ttl or self.default_ttl)
         self._stats.size = len(self._cache)
         self._stats.record_write()
         return True

@@ -6,6 +6,7 @@
 
 This module provides production-grade infrastructure for the SAIR Mathematics Distillation Challenge
 (Stage 1 & 2: Equational Theories). It enables:
+
 - Local replication of the official evaluation playground ([playground.sair.foundation](https://playground.sair.foundation/playground/mathematics-distillation-challenge-equational-theories-stage1))
 - Iterative cheat sheet optimization via performance analytics
 - Complete run telemetry and structured logging
@@ -49,6 +50,7 @@ If `--stage2` is passed, the template injects an additional instruction:
 ## Output Parsing Rules
 
 LLM output is parsed by header:
+
 - `VERDICT:` — must be exactly `TRUE` or `FALSE` (in the same line)
 - `REASONING:` — must be non-empty
 - `PROOF:` — required if VERDICT is TRUE
@@ -123,6 +125,7 @@ One NDJSON line per run containing summary-level metrics for trend analysis.
 ## API Surface
 
 ### `evaluate.py`
+
 - `parse_llm_response(text) -> dict` — Parse VERDICT/REASONING/PROOF/COUNTEREXAMPLE
 - `evaluate_problem(provider, model, problem, cheatsheet, cheatsheet_hash) -> dict`
 - `run_evaluation(dataset_path, model, ..., live=False) -> dict` — Full batch with auto-save & telemetry; provider calls require the explicit live opt-in
@@ -159,7 +162,17 @@ One NDJSON line per run containing summary-level metrics for trend analysis.
 
 ### `run_sair.py` — Unified Orchestrator
 
-Modes: `evaluate`, `generate`, `refine`, `analyze`, `full`, `compare`
+The commands are `evaluate`, `generate`, `analyze`, `offline`, `full` and `compare`.
+Run the script from the checkout with the package installed. Generation
+loads its local helpers without requiring the checkout root on `PYTHONPATH`.
+Repeat `--rule` to supply rules in order, replacing the default rule.
+Refinement uses `generate --refine-from` and cannot be combined with `--rule`.
+
+```bash
+python scripts/sair/run_sair.py generate --bundle baseline structural \
+  --rule "Check the assumptions" --rule "Verify each step" \
+  --output scripts/sair/output/cheatsheets/custom.txt
+```
 
 ## Cheatsheet Constraint
 

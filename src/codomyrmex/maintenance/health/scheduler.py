@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
+from ._deadline import DeadlineExceeded, DeadlineRunner
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -51,7 +53,7 @@ class ScheduleConfig:
         interval_seconds: Time between runs.
         max_retries: Maximum retry attempts on failure.
         retry_delay_seconds: Delay between retries.
-        timeout_seconds: Maximum run time before killing.
+        timeout_seconds: Maximum wait per attempt. Timed-out callbacks cannot be killed safely.
         run_on_startup: Whether to run immediately on scheduler start.
     """
 
@@ -137,6 +139,7 @@ class MaintenanceScheduler:
     """
 
     def __init__(self) -> None:
+        self._runner = DeadlineRunner()
         self._tasks: dict[str, MaintenanceTask] = {}
         self._history: list[TaskResult] = []
 
@@ -223,7 +226,9 @@ class MaintenanceScheduler:
 
         while retries <= task.schedule.max_retries:
             try:
-                output = task.action()
+                output = self._runner.run(
+                    name, task.action, task.schedule.timeout_seconds
+                )
                 completed = time.time()
                 result = TaskResult(
                     task_name=name,
@@ -239,11 +244,16 @@ class MaintenanceScheduler:
                 task.run_count += 1
                 self._history.append(result)
                 return result
+            except DeadlineExceeded as exc:
+                # The callback can still be active. Never retry over a live operation.
+                last_error = str(exc)
+                break
             except Exception as exc:
                 last_error = str(exc)
+                if retries == task.schedule.max_retries:
+                    break
                 retries += 1
-                if retries <= task.schedule.max_retries:
-                    time.sleep(min(task.schedule.retry_delay_seconds, 0.001))
+                time.sleep(task.schedule.retry_delay_seconds)
 
         completed = time.time()
         result = TaskResult(
@@ -252,7 +262,7 @@ class MaintenanceScheduler:
             started_at=started,
             completed_at=completed,
             duration_seconds=completed - started,
-            retries_used=retries - 1,
+            retries_used=retries,
             error=last_error,
         )
         task.last_run = completed

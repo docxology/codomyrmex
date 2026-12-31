@@ -18,7 +18,7 @@ class Encryptor:
 ```
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `encrypt` | `(data: bytes, key: bytes) -> bytes` | Encrypt data |
 | `decrypt` | `(data: bytes, key: bytes) -> bytes` | Decrypt data |
 | `generate_key` | `() -> bytes` | Generate key for the configured algorithm |
@@ -43,7 +43,7 @@ class AESGCMEncryptor:
 ```
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `encrypt` | `(data: bytes, associated_data: Optional[bytes] = None) -> bytes` | Encrypt with optional AAD |
 | `decrypt` | `(data: bytes, associated_data: Optional[bytes] = None) -> bytes` | Decrypt and verify |
 
@@ -57,7 +57,7 @@ class SecureDataContainer:
 ```
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `pack` | `(data: Any, metadata: Optional[Dict] = None) -> bytes` | Serialize and encrypt |
 | `unpack` | `(encrypted_data: bytes) -> Dict[str, Any]` | Decrypt and deserialize |
 
@@ -71,8 +71,8 @@ class KeyManager:
 ```
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
-| `store_key` | `(key_id: str, key: bytes) -> bool` | Store key with 0o600 perms |
+| --- | --- | --- |
+| `store_key` | `(key_id: str, key: bytes, *, overwrite: bool = True) -> bool` | Store privately. Set `overwrite=False` to require a new file |
 | `get_key` | `(key_id: str) -> Optional[bytes]` | Retrieve stored key |
 | `delete_key` | `(key_id: str) -> bool` | Delete stored key |
 | `list_keys` | `() -> list[str]` | List all stored key IDs |
@@ -84,7 +84,7 @@ class KeyManager:
 ### 3.1 Convenience (from `__init__.py`)
 
 | Function | Signature | Description |
-|----------|-----------|-------------|
+| --- | --- | --- |
 | `encrypt` | `(data: bytes, key: bytes, algorithm: str = "AES") -> bytes` | One-shot encrypt |
 | `decrypt` | `(data: bytes, key: bytes, algorithm: str = "AES") -> bytes` | One-shot decrypt |
 | `generate_key` | `(algorithm: str = "AES") -> bytes` | Generate key |
@@ -97,20 +97,20 @@ class KeyManager:
 ### 3.2 HMAC (from `hmac_utils.py`)
 
 | Function | Signature | Description |
-|----------|-----------|-------------|
+| --- | --- | --- |
 | `compute_hmac` | `(data, key, algorithm="sha256") -> bytes` | Compute HMAC digest |
 | `verify_hmac` | `(data, key, expected_mac, algorithm="sha256") -> bool` | Constant-time verify |
 
 ### 3.3 Key Derivation (from `kdf.py`)
 
 | Function | Signature | Description |
-|----------|-----------|-------------|
+| --- | --- | --- |
 | `derive_key_hkdf` | `(input_key_material, length=32, salt=None, info=None, algorithm="sha256") -> bytes` | HKDF derivation |
 
 ## 4. Exceptions
 
 | Exception | Base | Description |
-|-----------|------|-------------|
+| --- | --- | --- |
 | `EncryptionError` | `CodomyrmexError` | All cryptographic operation failures |
 
 Defined in `codomyrmex.exceptions` and re-exported by this module.

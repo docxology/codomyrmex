@@ -33,6 +33,12 @@ Key surfaces:
 
 ## Local preview and assessment
 
+The Docusaurus site is managed with **npm**: `package.json` and
+`package-lock.json` are the authoritative manifest and lockfile, and the
+documentation workflows run `npm ci`. Install dependencies with
+`npm ci` in `src/codomyrmex/documentation/`; the stale Bun lockfile was retired
+because it resolved Docusaurus and React below the manifest minimums.
+
 From the repository root:
 
 ```bash

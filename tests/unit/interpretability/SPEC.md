@@ -14,7 +14,7 @@ Specification for the `interpretability` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/interpretability/
     __init__.py
     test_interpretability.py
@@ -32,4 +32,4 @@ tests/unit/interpretability/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../interpretability/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/interpretability/)

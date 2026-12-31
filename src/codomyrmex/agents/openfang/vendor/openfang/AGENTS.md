@@ -3,7 +3,7 @@
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: March 2026
 
 ## Purpose
-Contains components for the src system.
+Vendored upstream OpenFang reference documents consumed by the Codomyrmex openfang agent module.
 
 ## Active Components
 - `README.md` – Project file

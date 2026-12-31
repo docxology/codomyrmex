@@ -17,7 +17,7 @@ The connection to cognitive systems is direct. AI-assisted development workflows
 ## Architectural Mapping
 
 | Process Engineering Concept | Module | Source Path | Implementation |
-|----------------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Assembly line (sequential stages) | orchestrator | [`workflow.py`](../../src/codomyrmex/orchestrator/) | DAG with step/pipe/batch primitives; dependencies define station ordering |
 | Parallel workstations | orchestrator | [`parallel_runner.py`](../../src/codomyrmex/orchestrator/) | Fan-out-fan-in: parallel workers process independent tasks, collector aggregates |
 | Quality gate (pass/fail) | ci_cd_automation | [`pipeline_manager.py`](../../src/codomyrmex/ci_cd_automation/) | Pipeline stages with pass/fail criteria; failed gates block downstream progression |
@@ -65,7 +65,7 @@ The connection to cognitive systems is direct. AI-assisted development workflows
 - [Metabolism and Resource Flow](../bio/metabolism.md) -- The biological perspective on resource budgets and throughput
 - [Eusociality and Division of Labor](../bio/eusociality.md) -- Labor specialization as the biological analog of assembly line stations
 
-*Docxology references*: [gastown](https://github.com/docxology/gastown) (scaling AI agent orchestration from 4-10 to 20-30 concurrent agents with persistent work ledger), [MetaInformAnt](https://github.com/docxology/MetaInformAnt) (production-ready multi-omic analysis with 560 implementation files), [Personal_AI_Infrastructure](https://github.com/docxology/Personal_AI_Infrastructure) (treating AI as production software with version control, testing, and monitoring)
+*Docxology references*: gastown (scaling AI agent orchestration from 4-10 to 20-30 concurrent agents with persistent work ledger), [MetaInformAnt](https://github.com/docxology/MetaInformAnt) (production-ready multi-omic analysis with 560 implementation files), Personal_AI_Infrastructure (treating AI as production software with version control, testing, and monitoring)
 
 ---
 

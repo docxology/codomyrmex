@@ -21,7 +21,7 @@ Dual-engine design:
 ### `Workflow` (async)
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_task` | `name, action, dependencies, args, kwargs, timeout, retry_policy, condition, transform_result, tags, metadata` | `Workflow` | Add a task (chainable) |
 | `run` | none | `dict[str, Any]` | Execute all tasks in topological batches via `asyncio.gather` |
 | `validate` | none | `None` | Check for missing deps and cycles |
@@ -31,7 +31,7 @@ Dual-engine design:
 ### `WorkflowRunner` (sync)
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_step` | `step: WorkflowStep` | `None` | Add a step to the DAG |
 | `run` | `context: dict \ | None` | `WorkflowResult` Execute in topological order |
 | `step_count` | property | `int` | Number of registered steps |
@@ -40,7 +40,7 @@ Dual-engine design:
 ### `WorkflowJournal`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `on_workflow_start` | `runner: WorkflowRunner, workflow_id: str` | `None` | Record start event |
 | `on_step_complete` | `workflow_id: str, step: WorkflowStep` | `None` | Record step event |
 | `on_workflow_complete` | `result: WorkflowResult` | `None` | Record completion event |
@@ -51,7 +51,7 @@ Dual-engine design:
 ### `WorkflowAnalytics`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `failure_hotspots` | `n: int = 5` | `list[tuple[str, int]]` | Top-N steps by failure count |
 | `duration_trend` | `window: int = 10` | `list[float]` | Moving average of workflow durations |
 | `success_rate` | `step_name: str` | `float` | Per-step success rate |
@@ -60,7 +60,7 @@ Dual-engine design:
 ### `WorkflowTemplate`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `instantiate` | `overrides: dict[str, Callable] \ | None` | `WorkflowRunner` Create runner from template with optional action overrides |
 
 Built-in templates: `ci_cd_template` (lint-build-test-deploy), `code_review_template` (generate-test-review-merge), `data_pipeline_template` (ingest-validate-transform-export).
@@ -72,7 +72,11 @@ Built-in templates: `ci_cd_template` (lint-build-test-deploy), `code_review_temp
 
 ## Constraints
 
-- `Workflow.run()` validates DAG before execution; raises `CycleError` on cycles and `WorkflowError` on deadlock.
+- `Workflow.run()` validates the graph before execution. Failed or skipped
+  prerequisites skip their dependents, including downstream tasks. Cycles
+  raise `CycleError` and unresolved deadlocks raise `WorkflowError`.
+- Synchronous and asynchronous actions receive `_task_results` when their
+  signature accepts the keyword and the caller has not already bound it.
 - Sync functions in `Workflow` are offloaded to `loop.run_in_executor` to avoid blocking the event loop.
 - `WorkflowRunner._topological_sort` uses Kahn's algorithm; raises `ValueError` on cycle detection.
 - `WorkflowTemplate.instantiate` produces steps with `None` action if no override is provided for a step.

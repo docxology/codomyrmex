@@ -1,6 +1,7 @@
 import secrets
 from datetime import datetime
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from cryptography.fernet import Fernet
@@ -14,6 +15,10 @@ from codomyrmex.logging_monitoring import get_logger
 logger = get_logger(__name__)
 
 
+def _default_key_file() -> Path:
+    return Path.home() / ".codomyrmex" / "secrets.key"
+
+
 class SecretManager:
     """Secure secret management system."""
 
@@ -23,9 +28,7 @@ class SecretManager:
         Args:
             key_file: Path to encryption key file
         """
-        self.key_file = (
-            Path(key_file) if key_file else Path.home() / ".codomyrmex" / "secrets.key"
-        )
+        self.key_file = Path(key_file) if key_file else _default_key_file()
         self.key_file.parent.mkdir(parents=True, exist_ok=True)
 
         # Generate or load encryption key
@@ -241,8 +244,21 @@ class SecretManager:
         }
 
 
+_managers: dict[Path, SecretManager] = {}
+_manager_lock = Lock()
+
+
+def _shared_manager() -> SecretManager:
+    """Share in-memory records between helpers using the same local key file."""
+    key_file = _default_key_file()
+    with _manager_lock:
+        if key_file not in _managers:
+            _managers[key_file] = SecretManager(str(key_file))
+        return _managers[key_file]
+
+
 def manage_secrets(operation: str, **kwargs) -> Any:
-    """Manage secrets based on operation.
+    """Manage secrets in the process-local store shared with encrypt_configuration.
 
     Args:
         operation: Operation to perform ('store', 'get', 'list', 'delete', 'rotate')
@@ -251,7 +267,7 @@ def manage_secrets(operation: str, **kwargs) -> Any:
     Returns:
         Operation result
     """
-    manager = SecretManager()
+    manager = _shared_manager()
 
     if operation == "store":
         return manager.store_secret(
@@ -280,9 +296,9 @@ def encrypt_configuration(
         secret_keys: list of keys that should be encrypted
 
     Returns:
-        Configuration with encrypted values
+        Configuration with references readable through manage_secrets in this process.
     """
-    manager = SecretManager()
+    manager = _shared_manager()
     encrypted_config = config.copy()
 
     for key in secret_keys:

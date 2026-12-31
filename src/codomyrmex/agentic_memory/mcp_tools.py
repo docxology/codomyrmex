@@ -6,23 +6,23 @@ Claude Code and other MCP-compatible agents.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from codomyrmex.logging_monitoring import get_logger
 from codomyrmex.model_context_protocol.decorators import mcp_tool
 
+if TYPE_CHECKING:
+    from codomyrmex.agentic_memory.core.memory import AgentMemory
+
 logger = get_logger(__name__)
 
 
-def _agent_memory() -> type:
-    """Lazy import AgentMemory to avoid circular imports.
-
-    Returns:
-        The AgentMemory class (not an instance).
-    """
+def _agent_memory() -> AgentMemory:
+    """Use the same persistent store across separate tool calls."""
     from codomyrmex.agentic_memory.core.memory import AgentMemory
+    from codomyrmex.agentic_memory.core.sqlite_store import SQLiteStore
 
-    return AgentMemory
+    return AgentMemory(SQLiteStore("memory.db"))
 
 
 def _vector_memory() -> type:
@@ -63,7 +63,7 @@ def memory_put(
             f"importance must be one of {sorted(valid_importance)!r}, got {importance!r}"
         )
 
-    agent = _agent_memory()()
+    agent = _agent_memory()
     mem = agent.remember(
         content,
         memory_type=MemoryType(memory_type),
@@ -80,7 +80,7 @@ def memory_get(memory_id: str) -> dict[str, Any] | None:
     """Fetch a single memory. Returns None if not found."""
     if not memory_id or not memory_id.strip():
         raise ValueError("memory_id must be a non-empty string")
-    agent = _agent_memory()()
+    agent = _agent_memory()
     mem = agent.store.get(memory_id)
     return mem.to_dict() if hasattr(mem, "to_dict") else mem
 

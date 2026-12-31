@@ -1,6 +1,7 @@
 """Tests for OpenFangRunner — zero-mock, uses env var to control binary detection."""
 
 import os
+import sys
 
 import pytest
 
@@ -25,11 +26,11 @@ class TestOpenFangRunnerInit:
         assert "install" in str(exc_info.value).lower()
 
     def test_config_stored(self):
-        cfg = OpenFangConfig(command=_NONEXISTENT_CMD)
-        try:
-            OpenFangRunner(config=cfg)
-        except OpenFangNotInstalledError:
-            pass  # Expected — config check itself is what we test indirectly
+        # Construction only resolves the executable and does not run it.
+        cfg = OpenFangConfig(command=sys.executable, timeout=17)
+        runner = OpenFangRunner(config=cfg)
+        assert runner._config is cfg
+        assert runner._timeout == 17
 
 
 class TestOpenFangRunnerConfig:

@@ -14,7 +14,7 @@ Specification for the `rlhf` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/rlhf/
     __init__.py
     test_rlhf.py
@@ -32,4 +32,4 @@ tests/unit/rlhf/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../rlhf/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/rlhf/)

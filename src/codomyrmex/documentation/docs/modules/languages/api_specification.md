@@ -28,4 +28,4 @@ register_mcp_tools()
 
 ## 4. Navigation
 
-- [README](README.md) | [SPEC](SPEC.md) | [AGENTS](AGENTS.md) | [PAI](PAI.md)
+- [README](README.md) | [SPEC](../../../../../../docs/modules/languages/SPEC.md) | [AGENTS](AGENTS.md) | [PAI](../../../../../../docs/modules/languages/PAI.md)

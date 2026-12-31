@@ -14,7 +14,7 @@ Specification for the `ai_gateway` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/ai_gateway/
     __init__.py
     test_ai_gateway.py
@@ -32,4 +32,4 @@ tests/unit/ai_gateway/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../ai_gateway/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/ai_gateway/)

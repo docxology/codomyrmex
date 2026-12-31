@@ -825,10 +825,34 @@ class TestKeyManager:
         for kid, k in keys.items():
             assert mgr.get_key(kid) == k
 
-    def test_default_key_dir_created(self):
-        """KeyManager with no args creates default directory."""
+    @pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
+    def test_nonprivate_default_directory_is_rejected(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.delenv("CODOMYRMEX_KEY_DIR", raising=False)
+        directory = tmp_path / ".codomyrmex" / "keys"
+        directory.mkdir(parents=True)
+        directory.chmod(0o755)
+        with pytest.raises(PermissionError, match="must be private"):
+            KeyManager()
+        assert not list(directory.iterdir())
+
+    def test_failed_staged_write_preserves_existing_file(self, tmp_path):
+        manager = KeyManager(tmp_path)
+        manager.store_key("fixture", b"original")
+        with pytest.raises(TypeError):
+            manager.store_key("fixture", object())
+        assert manager.get_key("fixture") == b"original"
+        assert list(tmp_path.iterdir()) == [tmp_path / "fixture.key"]
+
+    def test_default_key_dir_created(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        monkeypatch.delenv("CODOMYRMEX_KEY_DIR", raising=False)
         mgr = KeyManager()
-        assert mgr.key_dir.exists()
+        assert mgr.key_dir == tmp_path / ".codomyrmex" / "keys"
+        assert mgr.key_dir.is_dir()
+        if os.name == "posix":
+            assert mgr.key_dir.stat().st_mode & 0o077 == 0
 
 
 # ==============================================================================

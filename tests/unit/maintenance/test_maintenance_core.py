@@ -426,6 +426,7 @@ class TestHealthCheckerRunAll:
             HealthCheck(
                 name="bad",
                 description="Bad",
+                critical=True,
                 check_fn=lambda: (HealthStatus.UNHEALTHY, "Down", {}),
             )
         )
@@ -457,6 +458,7 @@ class TestHealthCheckerRunAll:
             HealthCheck(
                 name="bad",
                 description="Down",
+                critical=True,
                 check_fn=lambda: (HealthStatus.UNHEALTHY, "Down", {}),
             )
         )
@@ -548,7 +550,7 @@ class TestHealthCheckerRunAll:
             )
         )
         report = checker.run_all()
-        assert report.overall_status == HealthStatus.UNHEALTHY
+        assert report.overall_status == HealthStatus.DEGRADED
         assert report.unhealthy_count == 1
 
 
@@ -599,18 +601,24 @@ class TestHealthCheckerSummaryText:
         text = checker.summary_text(report)
         assert "Connected" in text
 
-    def test_summary_includes_unhealthy_indicator(self):
+    @pytest.mark.parametrize(
+        ("critical", "overall"), [(False, "DEGRADED"), (True, "UNHEALTHY")]
+    )
+    def test_summary_includes_unhealthy_indicator(self, critical, overall):
         checker = HealthChecker()
         checker.register(
             HealthCheck(
                 name="bad",
                 description="Bad",
                 check_fn=lambda: (HealthStatus.UNHEALTHY, "Down", {}),
+                critical=critical,
             )
         )
         report = checker.run_all()
-        text = checker.summary_text(report)
-        assert "UNHEALTHY" in text
+        assert report.unhealthy_count == 1
+        heading, detail = checker.summary_text(report).splitlines()
+        assert heading == f"Health: {overall} (0✓ 0~ 1✗)"
+        assert detail.startswith("  ✗ bad: Down (")
 
     def test_summary_is_multiline_with_multiple_checks(self):
         checker = HealthChecker()

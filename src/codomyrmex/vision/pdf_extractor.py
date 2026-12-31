@@ -15,15 +15,28 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .models import PageContent
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from .vlm_client import VLMClient
 
 logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _rendered_page(page: Any) -> Generator[Path, None, None]:
+    """Keep the PNG available while the client reads it, then remove it."""
+    with tempfile.TemporaryDirectory() as directory:
+        image = Path(directory) / "page.png"
+        page.get_pixmap(dpi=150).save(str(image))
+        yield image
 
 
 class PDFExtractor:
@@ -129,8 +142,6 @@ class PDFExtractor:
             msg = "pymupdf required: uv add pymupdf"
             raise ImportError(msg) from exc
 
-        import tempfile
-
         results: list[PageContent] = []
         doc = fitz.open(str(path))
 
@@ -142,11 +153,8 @@ class PDFExtractor:
 
             for i in page_range:
                 page = doc[i]
-                # Render page as PNG
-                pix = page.get_pixmap(dpi=150)
-                with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-                    pix.save(tmp.name)
-                    response = vlm_client.extract_text(tmp.name)
+                with _rendered_page(page) as image:
+                    response = vlm_client.extract_text(str(image))
 
                 results.append(
                     PageContent(

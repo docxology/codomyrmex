@@ -8,6 +8,18 @@ declare and test its own safety contract.
 
 ## Maintained contracts
 
+### Checkout validation
+
+The navigation checks include root-level README and AGENTS files.
+`check_doc_links.py` and `validate_code_examples.py` read the checkout's
+`docs/` directory and return 1 if it is missing, a file cannot be processed,
+or the corresponding validation fails. All four checks report inaccessible
+subtrees, continue with readable siblings and exit 1 on incomplete scans.
+JSON reports distinguish scan completeness from validation results with
+`complete` and a sorted `processing_errors` list of checkout-relative paths.
+Template API extraction lists public synchronous and asynchronous functions
+defined at module scope.
+
 ### `triple_check.py`
 
 - analyzes the selected repository without rewriting editorial source;
@@ -29,6 +41,23 @@ declare and test its own safety contract.
 - owns only configured first-party surfaces;
 - excludes vendor, generated, submodule, and protected module-mirror paths;
 - must not run in apply mode during the hand-pass freeze.
+
+### Scoped Markdown repairs
+
+`fix_markdown_newlines.py` decodes escaped newlines in single-line Markdown.
+`fix_placeholders.py` replaces a complete generated block of bracketed
+prompts in test and documentation specifications. It preserves the
+surrounding text, including existing navigation. The legacy stubs `Core Concept`
+and `Requirement 1` qualify only when one is the entire file. Headings and
+references in populated specifications are preserved.
+`fix_script_specs.py` fills missing or empty specs immediately under `scripts/`
+and recognizes a single bracketed functional-requirements prompt naming the
+directory. Short hand-written specifications remain intact.
+
+All three require exactly one of `--dry-run` and `--apply`. The default root
+is the current directory. Reports use paths relative to `--repo-root`. File
+read and write failures cause a nonzero exit. Only first-party files outside
+generated trees, curated files, symlinks and nested repositories are eligible.
 
 ## Legacy commands
 

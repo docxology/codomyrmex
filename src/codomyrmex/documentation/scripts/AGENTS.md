@@ -28,6 +28,9 @@ Do not infer safety from a script name or from the existence of `--help`.
 - [README.md](README.md) — script classifications and safe commands
 - [SPEC.md](SPEC.md) — maintained CLI contracts
 - `triple_check.py` — read-only composed analysis
+- `check_doc_links.py` and `validate_code_examples.py` — checkout documentation checks with nonzero failure status
+- `validate_links.py` and `audit_agents_filepaths.py` — repository-wide navigation reports
+- `_audit_files.py` — shared discovery that reports inaccessible directories
 - `placeholder_check.py` — fail-closed placeholder repair
 - `bootstrap_agents_readmes.py` — broad generation boundary
 
@@ -47,6 +50,12 @@ uv run --locked python \
 
 Do not document an apply command as routine maintenance while the freeze is
 active.
+
+When maintaining `fix_markdown_newlines.py`, `fix_placeholders.py` or
+`fix_script_specs.py`, preserve the scope checks in `_repair.py` and run
+`tests/unit/documentation/test_documentation_repair_cli.py`. Check both the
+generated template and the populated examples specification in preview and
+apply mode on disposable copies.
 
 ## Change parity
 

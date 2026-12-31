@@ -158,15 +158,20 @@ class TestCacheManagerBackendSelection:
 
     def test_redis_backend_returns_valid_cache(self):
         """Redis backend returns a valid Cache instance (RedisCache or fallback)."""
-        from codomyrmex.cache.cache import Cache
+        from codomyrmex.cache.backends.in_memory import InMemoryCache
+        from codomyrmex.cache.backends.redis_backend import RedisCache
         from codomyrmex.cache.cache_manager import CacheManager
 
-        mgr = CacheManager()
+        mgr = CacheManager(default_ttl=1.5)
         cache = mgr.get_cache("red", backend="redis")
         # If redis package is installed, we get a RedisCache;
         # otherwise CacheManager falls back to InMemoryCache.
-        # Either way it must be a valid Cache.
-        assert isinstance(cache, Cache)
+        # Inspect configuration without connecting to an external service.
+        if isinstance(cache, RedisCache):
+            assert cache.default_ttl == 2
+        else:
+            assert isinstance(cache, InMemoryCache)
+            assert cache.default_ttl == 1.5
 
     def test_same_name_different_backend_creates_two(self):
         from codomyrmex.cache.cache_manager import CacheManager
@@ -437,3 +442,36 @@ def _redis_available() -> bool:
     import importlib.util
 
     return importlib.util.find_spec("redis") is not None
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("backend", ["in_memory", "file_based", "unknown"])
+def test_manager_applies_default_ttl_and_per_entry_override(tmp_path, backend):
+    from codomyrmex.cache.cache_manager import CacheManager
+
+    manager = CacheManager(default_ttl=0.05, file_cache_dir=tmp_path)
+    cache = manager.get_cache("expiry", backend=backend)
+    assert cache.set("brief", "expires")
+    assert cache.set("long", "kept", ttl=60)
+    time.sleep(0.1)
+    assert cache.get("brief") is None
+    assert cache.get("long") == "kept"
+
+
+@pytest.mark.unit
+def test_named_file_caches_are_stable_and_confined_to_separate_directories(tmp_path):
+    from codomyrmex.cache.cache_manager import CacheManager
+
+    manager = CacheManager(default_backend="file_based", file_cache_dir=tmp_path)
+    first = manager.get_cache("../one")
+    second = manager.get_cache("one")
+    assert first.cache_dir.parent == second.cache_dir.parent == tmp_path
+    assert first.cache_dir != second.cache_dir
+    first.set("shared", "A")
+    second.set("shared", "B")
+    reopened = CacheManager(default_backend="file_based", file_cache_dir=tmp_path)
+    assert reopened.get_cache("../one").get("shared") == "A"
+    assert second.get("shared") == "B"
+    assert second.clear()
+    assert first.get("shared") == "A"
+    assert second.get("shared") is None

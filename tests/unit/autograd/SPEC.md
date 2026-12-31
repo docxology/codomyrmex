@@ -14,7 +14,7 @@ Specification for the `autograd` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/autograd/
     __init__.py
     test_autograd.py
@@ -32,4 +32,4 @@ tests/unit/autograd/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../autograd/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/autograd/)

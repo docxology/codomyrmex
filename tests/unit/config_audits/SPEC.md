@@ -14,7 +14,7 @@ Specification for the `config_audits` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/config_audits/
     __init__.py
     test_auditor.py
@@ -32,4 +32,4 @@ tests/unit/config_audits/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../config_audits/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/config_audits/)

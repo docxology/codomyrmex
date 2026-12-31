@@ -1,0 +1,22 @@
+# Send only the wheel inputs and Admin launcher to the builder.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!src/**
+!scripts/
+scripts/*
+!scripts/website/
+scripts/website/*
+!scripts/website/launch_dashboard.py
+**/.git
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache

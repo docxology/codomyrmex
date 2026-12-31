@@ -1,4 +1,5 @@
 import os
+import queue
 import subprocess
 import threading
 import time
@@ -386,6 +387,8 @@ class CLIAgentBase(BaseAgent):
         )
 
         process: subprocess.Popen[str] | None = None
+        reader: threading.Thread | None = None
+        stopped = threading.Event()
         try:
             process = subprocess.Popen(
                 cmd,
@@ -403,11 +406,44 @@ class CLIAgentBase(BaseAgent):
                 process.stdin.write(input_text)
                 process.stdin.close()
 
-            # Stream stdout line by line with wall-clock bound (readline can block forever).
+            # One reader owns stdout until EOF. A bounded queue preserves line
+            # order and backpressure even if a read spans a long pause.
+            if process.stdout is None:
+                raise RuntimeError("CLI stdout unavailable")
+            stdout = process.stdout
+            lines: queue.Queue[str | Exception | None] = queue.Queue(maxsize=64)
+
+            def enqueue(item: str | Exception | None) -> None:
+                while not stopped.is_set():
+                    try:
+                        lines.put(item, timeout=0.1)
+                        return
+                    except queue.Full:
+                        continue
+
+            def read_lines() -> None:
+                try:
+                    with stdout:
+                        for line in stdout:
+                            if stopped.is_set():
+                                return
+                            enqueue(line)
+                except Exception as exc:
+                    enqueue(exc)
+                finally:
+                    enqueue(None)
+
             deadline = time.monotonic() + stream_timeout
+            reader = threading.Thread(target=read_lines, daemon=True)
+            reader.start()
             line_count = 0
             while True:
-                if time.monotonic() >= deadline:
+                remaining = deadline - time.monotonic()
+                try:
+                    if remaining <= 0:
+                        raise queue.Empty
+                    line = lines.get(timeout=remaining)
+                except queue.Empty:
                     self.logger.warning(
                         "CLI stream exceeded timeout; terminating process",
                         extra={"command": " ".join(cmd), "timeout": stream_timeout},
@@ -420,24 +456,9 @@ class CLIAgentBase(BaseAgent):
                     yield "Error: CLI stream exceeded timeout"
                     return
 
-                wait_read = min(1.0, max(0.001, deadline - time.monotonic()))
-                line_buf: list[str | None] = [None]
-
-                def _read_line() -> None:
-                    try:
-                        line_buf[0] = process.stdout.readline()
-                    except Exception:
-                        line_buf[0] = ""
-
-                reader = threading.Thread(target=_read_line, daemon=True)
-                reader.start()
-                reader.join(timeout=wait_read)
-                if reader.is_alive():
-                    continue
-                line = line_buf[0]
+                if isinstance(line, Exception):
+                    raise line
                 if line is None:
-                    continue
-                if not line:
                     break
                 line_count += 1
                 yield line.rstrip()
@@ -488,6 +509,7 @@ class CLIAgentBase(BaseAgent):
             )
             yield f"Error: {e!s}"
         finally:
+            stopped.set()
             if process is not None:
                 if process.poll() is None:
                     process.kill()
@@ -498,7 +520,11 @@ class CLIAgentBase(BaseAgent):
                             "CLI stream process did not exit during cleanup",
                             extra={"command": " ".join(cmd)},
                         )
-                for stream in (process.stdin, process.stdout, process.stderr):
+                if reader is not None and reader.ident is not None:
+                    reader.join(timeout=1.0)
+                elif process.stdout is not None:
+                    process.stdout.close()
+                for stream in (process.stdin, process.stderr):
                     if stream is not None:
                         stream.close()
 

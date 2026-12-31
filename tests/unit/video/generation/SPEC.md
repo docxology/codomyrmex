@@ -14,7 +14,7 @@ Specification for the `video/generation` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/video/generation/
     __init__.py
     test_video_generation.py
@@ -32,4 +32,4 @@ tests/unit/video/generation/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../video/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../src/codomyrmex/video/)

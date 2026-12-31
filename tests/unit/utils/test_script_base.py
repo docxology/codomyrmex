@@ -32,6 +32,15 @@ class SuccessScript(ScriptBase):
         return {"status": "ok", "items": [1, 2, 3]}
 
 
+class SubcommandScript(SuccessScript):
+    """A command whose timeout belongs to the parent parser."""
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        commands = parser.add_subparsers(dest="command", required=True)
+        child = commands.add_parser("child")
+        child.add_argument("--count", type=int, default=5)
+
+
 class FailingScript(ScriptBase):
     """A script whose run() raises a RuntimeError."""
 
@@ -372,8 +381,6 @@ class TestScriptBaseLoadConfig:
         assert config.verbose is True
 
     def test_load_config_from_json_file(self, tmp_path):
-        # CLI defaults (timeout=300) override config file values because they
-        # are never None. Custom keys still come through to config.custom.
         cfg_file = tmp_path / "config.json"
         cfg_file.write_text(json.dumps({"extra_key": "hello"}))
 
@@ -395,8 +402,6 @@ class TestScriptBaseLoadConfig:
         assert config.timeout == 42
 
     def test_load_config_from_yaml_file(self, tmp_path):
-        # CLI defaults override standard fields from YAML, but custom keys
-        # pass through to config.custom.
         cfg_file = tmp_path / "config.yaml"
         cfg_file.write_text(yaml.dump({"custom_key": "world"}))
 
@@ -406,17 +411,93 @@ class TestScriptBaseLoadConfig:
         config = s.load_config(args)
         assert config.custom.get("custom_key") == "world"
 
+    def test_cli_overrides_environment_then_file_even_for_defaults(
+        self, tmp_path, monkeypatch
+    ):
+        cfg = tmp_path / "config.json"
+        cfg.write_text(
+            json.dumps(
+                {
+                    "timeout": 700,
+                    "max_retries": 8,
+                    "save_output": False,
+                    "quiet": True,
+                    "output_format": "yaml",
+                    "log_level": "WARNING",
+                    "log_format": "json",
+                }
+            )
+        )
+        monkeypatch.setenv("PRIORITY_TIMEOUT", "600")
+        monkeypatch.setenv("PRIORITY_DRY_RUN", "yes")
+        script = SuccessScript(name="priority", description="d")
+        parser = script.create_parser()
+        options = ["--config", str(cfg)]
+        config = script.load_config(parser.parse_args(options))
+        assert config.timeout == 600
+        assert config.dry_run and config.quiet and not config.save_output
+        assert config.max_retries == 8
+        assert config.output_format == "yaml"
+        assert config.log_level == "WARNING"
+        assert config.log_format == "json"
+
+        options.extend(["-t", "300", "--output-format", "json", "--log-level", "INFO"])
+        config = script.load_config(parser.parse_args(options))
+        assert config.timeout == 300
+        assert config.output_format == "json"
+        assert config.log_level == "INFO"
+        assert config.max_retries == 8
+        assert not config.save_output
+
+    @pytest.mark.parametrize(
+        ("options", "env_timeout", "expected"),
+        [
+            (["--timeout", "42"], "600", 42),
+            ([], "600", 600),
+            ([], None, 700),
+            (["--timeout", "300"], "600", 300),
+        ],
+    )
+    def test_subcommand_preserves_parent_precedence(
+        self, tmp_path, monkeypatch, options, env_timeout, expected
+    ):
+        cfg = tmp_path / "config.json"
+        cfg.write_text(json.dumps({"timeout": 700, "max_retries": 9}))
+        if env_timeout is None:
+            monkeypatch.delenv("SUBCOMMAND_TIMEOUT", raising=False)
+        else:
+            monkeypatch.setenv("SUBCOMMAND_TIMEOUT", env_timeout)
+        monkeypatch.delenv("SUBCOMMAND_MAX_RETRIES", raising=False)
+        script = SubcommandScript(name="subcommand", description="d")
+        parser = script.create_parser()
+        args = parser.parse_args(["--config", str(cfg), *options, "child"])
+        assert args.command == "child"
+        assert args.count == 5
+        assert args.timeout == (int(options[1]) if options else 300)
+        config = script.load_config(args)
+        assert config.timeout == expected
+        assert config.max_retries == 9
+
+    def test_numeric_environment_limits_are_not_booleans(self, monkeypatch):
+        monkeypatch.setenv("LIMITS_TIMEOUT", "1")
+        monkeypatch.setenv("LIMITS_MAX_RETRIES", "0")
+        script = SuccessScript(name="limits", description="d")
+        config = script.load_config(script.create_parser().parse_args([]))
+        assert config.timeout == 1
+        assert config.max_retries == 0
+        assert not isinstance(config.timeout, bool)
+        assert not isinstance(config.max_retries, bool)
+
     def test_load_config_unknown_format_returns_empty(self, tmp_path):
         cfg_file = tmp_path / "config.toml"
         cfg_file.write_text("key = 'value'")
 
         s = SuccessScript(name="t", description="d")
-        # We need config set for log_warning to not crash on config.quiet access
-        s.config = ScriptConfig()
         parser = s.create_parser()
         args = parser.parse_args(["--config", str(cfg_file)])
         config = s.load_config(args)
-        # The toml file is ignored; defaults apply
+        assert len(s._warnings) == 1
+        assert "Unknown config format" in s._warnings[0]
         assert config.timeout == 300
 
     def test_load_config_nonexistent_file_ignored(self, tmp_path):
@@ -426,16 +507,20 @@ class TestScriptBaseLoadConfig:
         config = s.load_config(args)
         assert config.timeout == 300
 
-    def test_load_config_corrupt_file_ignored(self, tmp_path):
-        cfg_file = tmp_path / "bad.json"
-        cfg_file.write_text("{not valid json!!! }")
+    @pytest.mark.parametrize(
+        ("extension", "content"),
+        [("json", "{not valid json!!! }"), ("yaml", "missing: ["), ("json", "[1, 2]")],
+    )
+    def test_load_config_corrupt_file_ignored(self, tmp_path, extension, content):
+        cfg_file = tmp_path / f"bad.{extension}"
+        cfg_file.write_text(content)
 
         s = SuccessScript(name="t", description="d")
-        s.config = ScriptConfig()
         parser = s.create_parser()
         args = parser.parse_args(["--config", str(cfg_file)])
         config = s.load_config(args)
-        # Gracefully degrades to defaults
+        assert len(s._warnings) == 1
+        assert "Failed to load config file" in s._warnings[0]
         assert config.timeout == 300
 
 

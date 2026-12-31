@@ -1,14 +1,14 @@
 ---
 name: Codomyrmex
-description: Full-spectrum coding workspace skill providing 627 production MCP `@mcp_tool` lines across 130 top-level modules; the complete locked dependency profile currently exposes 612 tools in the merged runtime manifest. USE WHEN user says 'verify codomyrmex', 'codomyrmexVerify', 'audit codomyrmex', 'trust codomyrmex', 'codomyrmexTrust', 'trust tools', 'enable destructive tools', 'check pai status', 'codomyrmex tools', 'codomyrmex analyze', 'codomyrmex search', 'codomyrmex memory', 'codomyrmex docs', 'codomyrmex status', 'codomyrmex git', 'codomyrmex security', 'codomyrmex ai', 'codomyrmex code', 'codomyrmex data', 'codomyrmex deploy', 'codomyrmex test', or uses any 'codomyrmex' automation tools.
+description: Coding workspace with MCP tools for development, testing and analysis. USE WHEN user says 'verify codomyrmex', 'codomyrmexVerify', 'audit codomyrmex', 'trust codomyrmex', 'codomyrmexTrust', 'trust tools', 'enable destructive tools', 'check pai status', 'codomyrmex tools', 'codomyrmex analyze', 'codomyrmex search', 'codomyrmex memory', 'codomyrmex docs', 'codomyrmex status', 'codomyrmex git', 'codomyrmex security', 'codomyrmex ai', 'codomyrmex code', 'codomyrmex data', 'codomyrmex deploy', 'codomyrmex test', or uses any 'codomyrmex' automation tools.
 ---
 # Codomyrmex Skill for PAI
 
-**Package version**: [pyproject.toml](pyproject.toml) (UTC CalVer) | **Type**: Infrastructure Skill | **MCP**: `codomyrmex-mcp-server` | **Skills**: 15 | **Tools**: 627 production `@mcp_tool` lines; 612 merged runtime tools in the complete locked dependency profile ([inventory](docs/reference/inventory.md))
+**Package version**: [pyproject.toml](pyproject.toml) (UTC CalVer) | **Type**: Infrastructure Skill | **MCP**: `codomyrmex-mcp-server` | **Skills**: 15 | [Tool inventory](docs/reference/inventory.md)
 
 ## Description
 
-Full-spectrum coding workspace skill providing 627 production `@mcp_tool` lines across 130 top-level modules for AI-assisted development, code analysis, testing, documentation generation, and workflow automation. In the complete locked dependency profile, the merged runtime manifest currently exposes 612 tools because decorator lines and registered runtime entries are distinct measurements.
+This skill provides tools for development, code analysis, testing, documentation and workflow automation.
 
 ## Installation
 
@@ -68,13 +68,13 @@ The same read-only payloads are exposed as MCP tools:
 | `CodomyrmexDeploy` | Infrastructure | "docker build", "list instances" |
 | `CodomyrmexTest` | Testing | "run tests", "benchmark" |
 
-## Tools Summary (627 source decorators; 612 merged runtime tools)
+## Tools Summary
 
 Most tools are read-only; a small set is destructive (require `/codomyrmexTrust`). Run `/codomyrmexVerify` for the live safe/destructive split.
 
 - **Destructive**: `write_file`, `run_command`, `run_tests`, `call_module_function`
 
-The source inventory contains **627** production decorator lines across **151** `mcp_tools.py` files and **130** top-level modules. Runtime registration is a separate measured surface: the merged manifest exposes **612** tools in the complete locked dependency profile, while the standalone full launcher and readonly HTTP profile expose narrower configured profiles.
+The [inventory](docs/reference/inventory.md) reports source packages and decorator lines separately from tools in the merged runtime manifest. The active tools depend on the installed dependencies and launcher profile.
 
 ## Resources
 
@@ -99,7 +99,7 @@ The source inventory contains **627** production decorator lines across **151** 
 | ------- | -------- | ------------ |
 | `UNTRUSTED` | None | Default state |
 | `VERIFIED` | Read-only tools | `/codomyrmexVerify` |
-| `TRUSTED` | All registered dynamic tools (627 source `@mcp_tool` lines; 612 merged runtime tools in the complete locked dependency profile; see inventory) plus PAI static proxy tools | `/codomyrmexTrust` |
+| `TRUSTED` | All registered dynamic tools plus PAI static proxy tools | `/codomyrmexTrust` |
 
 ## Repository
 

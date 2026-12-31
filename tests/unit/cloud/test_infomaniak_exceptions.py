@@ -1,12 +1,4 @@
-"""
-Unit tests for Infomaniak exceptions.
-
-Zero ``unittest.stub`` — uses ``Stub`` from ``conftest.py``.
-"""
-
-from _stubs import Stub
-
-# =========================================================================
+"""Unit tests for Infomaniak exceptions."""
 
 
 class TestInfomaniakExceptionHierarchy:
@@ -328,7 +320,7 @@ class TestClassifyHttpError:
         from codomyrmex.cloud.infomaniak.exceptions import classify_http_error
 
         err = Exception("weird error")
-        err.response = Stub(spec=[])  # no status_code attr
+        err.response = object()  # Missing HTTP status code
         result = classify_http_error(err)
         assert result is not None
 
@@ -354,8 +346,3 @@ class TestClassifyHttpError:
         assert result.service == "newsletter"
         assert result.operation == "GET campaigns/1"
         assert result.resource_id == "camp-1"
-
-
-# =========================================================================
-# Test Base Classes (OpenStack, S3, REST)
-# =========================================================================

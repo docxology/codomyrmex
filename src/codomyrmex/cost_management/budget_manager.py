@@ -16,6 +16,7 @@ import logging
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,6 +66,7 @@ class BudgetManager:
         daily_limit: Maximum daily spend in USD.
         warning_threshold: Utilization ratio for warning (default: 0.80).
         pause_threshold: Utilization ratio for auto-pause (default: 0.90).
+        clock: Unix time source for spend, alert and UTC day boundaries.
 
     Example::
 
@@ -80,6 +82,8 @@ class BudgetManager:
         daily_limit: float = 100.0,
         warning_threshold: float = 0.80,
         pause_threshold: float = 0.90,
+        *,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self._daily_limit = daily_limit
         self._warning = warning_threshold
@@ -87,8 +91,24 @@ class BudgetManager:
         self._lock = threading.RLock()
         self._records: list[SpendRecord] = []
         self._alerts: list[BudgetAlert] = []
+        self._clock = clock
+        self._day = _start_of_day(clock())
         self._paused = False
+        self._warned = False
         self._webhooks: list[str] = []
+
+    def _refresh_day(self, timestamp: float) -> float:
+        """Rearm daily limits under the lock. Retain historical alerts."""
+        day = _start_of_day(timestamp)
+        if self._day != day:
+            self._day = day
+            self._paused = False
+            self._warned = False
+        return day
+
+    def _daily_spend(self, timestamp: float) -> float:
+        day = self._refresh_day(timestamp)
+        return sum(r.amount for r in self._records if r.timestamp >= day)
 
     def record_spend(
         self,
@@ -106,10 +126,15 @@ class BudgetManager:
         Returns:
             The recorded :class:`SpendRecord`.
         """
-        record = SpendRecord(model=model, amount=amount, metadata=metadata or {})
         with self._lock:
+            record = SpendRecord(
+                model=model,
+                amount=amount,
+                timestamp=self._clock(),
+                metadata=metadata or {},
+            )
             self._records.append(record)
-            self._check_thresholds()
+            self._check_thresholds(record.timestamp)
         return record
 
     def can_spend(self, amount: float = 0.0) -> bool:
@@ -121,10 +146,11 @@ class BudgetManager:
         Returns:
             ``True`` if daily spend + amount is under pause threshold.
         """
-        if self._paused:
-            return False
-        current = self.get_daily_spend()
-        return (current + amount) <= (self._daily_limit * self._pause)
+        with self._lock:
+            current = self._daily_spend(self._clock())
+            return not self._paused and (current + amount) <= (
+                self._daily_limit * self._pause
+            )
 
     def get_daily_spend(self) -> float:
         """Get total spend for today.
@@ -132,9 +158,8 @@ class BudgetManager:
         Returns:
             Total spend in USD for the current day.
         """
-        today_start = _start_of_day()
         with self._lock:
-            return sum(r.amount for r in self._records if r.timestamp >= today_start)
+            return self._daily_spend(self._clock())
 
     def get_utilization(self) -> float:
         """Get current budget utilization ratio.
@@ -146,25 +171,31 @@ class BudgetManager:
             return 0.0
         return self.get_daily_spend() / self._daily_limit
 
-    def _check_thresholds(self) -> None:
-        """Check and emit alerts for threshold breaches."""
-        util = self.get_utilization()
+    def _check_thresholds(self, timestamp: float) -> None:
+        """Emit each threshold once per UTC day or explicit reset."""
+        spend = self._daily_spend(timestamp)
+        if self._paused:
+            return
+        util = spend / self._daily_limit if self._daily_limit > 0 else 0.0
 
-        if util >= self._pause and not self._paused:
+        if util >= self._pause:
             self._paused = True
             alert = BudgetAlert(
                 level="paused",
                 threshold=self._pause,
                 current_utilization=util,
+                timestamp=timestamp,
                 message=f"Budget paused: {util:.0%} of ${self._daily_limit:.2f} daily limit used",
             )
             self._alerts.append(alert)
             logger.warning(alert.message)
-        elif util >= self._warning:
+        elif util >= self._warning and not self._warned:
+            self._warned = True
             alert = BudgetAlert(
                 level="warning",
                 threshold=self._warning,
                 current_utilization=util,
+                timestamp=timestamp,
                 message=f"Budget warning: {util:.0%} of ${self._daily_limit:.2f} daily limit used",
             )
             self._alerts.append(alert)
@@ -176,9 +207,9 @@ class BudgetManager:
         Returns:
             dict mapping model names to total spend.
         """
-        today = _start_of_day()
         breakdown: dict[str, float] = defaultdict(float)
         with self._lock:
+            today = self._refresh_day(self._clock())
             for r in self._records:
                 if r.timestamp >= today:
                     breakdown[r.model] += r.amount
@@ -186,7 +217,8 @@ class BudgetManager:
 
     def get_alerts(self) -> list[BudgetAlert]:
         """Get all budget alerts."""
-        return list(self._alerts)
+        with self._lock:
+            return list(self._alerts)
 
     def get_summary(self) -> dict[str, Any]:
         """Return a budget summary.
@@ -194,21 +226,26 @@ class BudgetManager:
         Returns:
             dict with ``daily_limit``, ``daily_spend``, ``utilization``, etc.
         """
-        return {
-            "daily_limit": self._daily_limit,
-            "daily_spend": round(self.get_daily_spend(), 4),
-            "utilization": round(self.get_utilization(), 4),
-            "paused": self._paused,
-            "alert_count": len(self._alerts),
-            "spend_by_model": self.get_spend_by_model(),
-        }
+        with self._lock:
+            breakdown = self.get_spend_by_model()
+            spend = sum(breakdown.values())
+            utilization = spend / self._daily_limit if self._daily_limit > 0 else 0.0
+            return {
+                "daily_limit": self._daily_limit,
+                "daily_spend": round(spend, 4),
+                "utilization": round(utilization, 4),
+                "paused": self._paused,
+                "alert_count": len(self._alerts),
+                "spend_by_model": breakdown,
+            }
 
     def reset_daily(self) -> None:
         """Reset daily spend tracking."""
         with self._lock:
-            today = _start_of_day()
+            today = self._refresh_day(self._clock())
             self._records = [r for r in self._records if r.timestamp < today]
             self._paused = False
+            self._warned = False
 
     def register_webhook(self, url: str) -> None:
         """Register a webhook URL for budget alerts.
@@ -221,14 +258,16 @@ class BudgetManager:
     @property
     def is_paused(self) -> bool:
         """Whether spending is currently paused."""
-        return self._paused
+        with self._lock:
+            self._refresh_day(self._clock())
+            return self._paused
 
 
-def _start_of_day() -> float:
-    """Get Unix timestamp for the start of today."""
+def _start_of_day(timestamp: float) -> float:
+    """Get the start of the UTC day containing this Unix timestamp."""
     import datetime
 
-    now = datetime.datetime.now(tz=datetime.UTC)
+    now = datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     return start.timestamp()
 

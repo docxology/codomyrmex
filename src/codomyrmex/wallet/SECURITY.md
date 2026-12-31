@@ -27,7 +27,8 @@ We aim to acknowledge receipt within 2-3 business days.
 
 - Private keys are stored via `encryption.KeyManager` on the local filesystem.
 - Key files use restrictive permissions (`0o600` - owner read/write only).
-- Keys are stored in a designated directory, defaulting to a system temp directory.
+- The default store is `~/.codomyrmex/keys`. On POSIX the directory must belong to the current user and grant no access to group or other users. An explicit directory overrides `CODOMYRMEX_KEY_DIR`, which overrides the default.
+- Earlier temporary stores are never imported automatically. Use the original trusted directory explicitly after checking its ownership and permissions.
 - Key material is **never** logged, returned in API responses, or included in backups.
 
 ### Cryptographic Operations
@@ -45,7 +46,8 @@ We aim to acknowledge receipt within 2-3 business days.
 
 ### Key Rotation
 
-- `rotate_keys()` overwrites old key material with new random bytes.
+- `rotate_keys()` retains a private hard link to the previous file until the new public metadata commits. The next manager recovers interrupted updates under the same per-registration lock.
+- Use a trusted local filesystem supporting hard links, atomic replacement and advisory file locks. Keep lock and recovery files in the store. Only cooperating managers participate in the lock. Independent file readers and direct key management calls do not provide cross-file consistency.
 - Rotation audit trail is maintained via `KeyRotation` class.
 - Configurable rotation policies based on key age and signature count.
 
@@ -55,13 +57,13 @@ We aim to acknowledge receipt within 2-3 business days.
 
 1. **Mock Wallet IDs**: Wallet addresses are UUID-based, not derived from public keys.
 2. **HMAC vs Digital Signatures**: Uses HMAC-SHA256 (symmetric) rather than asymmetric signatures (ECDSA/EdDSA). Suitable for single-agent use but not for external verification.
-3. **In-Memory State**: Wallet-to-user mappings are stored in memory. Restart clears state.
+3. New registrations persist the generated address and creation time alongside the key. A legacy key without metadata cannot recover its original random ID. Register its known address for each manager instance that needs it. Existing metadata takes precedence.
 4. **Key Derivation**: No HD wallet key derivation. Each wallet uses an independent random key.
 
 ### Threat Model
 
 | Threat | Mitigation |
-|--------|-----------|
+| --- | --- |
 | Key exfiltration via backups | Backups contain only hashes, never raw keys |
 | Timing attacks on signature verification | `hmac.compare_digest()` constant-time comparison |
 | Brute-force recovery attempts | Attempt counter with configurable lockout threshold |
@@ -71,7 +73,7 @@ We aim to acknowledge receipt within 2-3 business days.
 ## Best Practices for Using This Module
 
 - Always use the latest stable version.
-- Configure a dedicated, access-controlled directory for key storage (do not use default temp directory in production).
+- Keep the storage directory private and writable only by its owner, including when using a directory override.
 - Set appropriate `RotationPolicy` values based on your security requirements.
 - Monitor rotation and recovery audit trails.
 - Back up wallet metadata regularly and verify backup integrity.

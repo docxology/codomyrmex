@@ -1,6 +1,5 @@
 """Unit tests for ai_code_editing module."""
 
-import contextlib
 import os
 import signal
 import sys
@@ -14,26 +13,16 @@ if not hasattr(signal, "SIGALRM") or not hasattr(signal, "alarm"):
     )
 
 # Guard against hanging imports (google.genai init blocks in sandbox)
-_AI_CODE_HELPERS_AVAILABLE = False
 _old_handler = signal.getsignal(signal.SIGALRM)
 try:
-    # set a 5-second alarm to abort if import hangs
     signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError()))
     signal.alarm(5)
     from codomyrmex.agents.ai_code_editing import ai_code_helpers
-
-    _AI_CODE_HELPERS_AVAILABLE = True
+except TimeoutError:
+    pytest.skip("ai_code_helpers import timed out", allow_module_level=True)
+finally:
     signal.alarm(0)
     signal.signal(signal.SIGALRM, _old_handler)
-except Exception:
-    signal.alarm(0)
-    with contextlib.suppress(Exception):
-        signal.signal(signal.SIGALRM, _old_handler)
-
-pytestmark = pytest.mark.skipif(
-    not _AI_CODE_HELPERS_AVAILABLE,
-    reason="ai_code_helpers import hangs (google.genai network init in sandbox)",
-)
 
 _RUN_LIVE_OPENAI = os.environ.get("RUN_LIVE_OPENAI") == "1"
 
@@ -133,31 +122,19 @@ class TestAICodeEditing:
                 "Live OpenAI tests require RUN_LIVE_OPENAI=1 and OPENAI_API_KEY"
             )
 
-        try:
-            client, model = get_llm_client("openai")
-            # Should return a client and model name
-            assert client is not None
-            assert model is not None
-            assert isinstance(model, str)
-        except Exception as e:
-            # May fail if API key is invalid or network unavailable
-            pytest.skip(f"OpenAI client initialization failed: {e}")
+        client, model = get_llm_client("openai")
+        # Should return a client and model name
+        assert client is not None
+        assert model is not None
+        assert isinstance(model, str)
 
-    def test_get_llm_client_openai_missing_key(self, code_dir):
+    def test_get_llm_client_openai_missing_key(self, monkeypatch):
         """Test get_llm_client with missing OpenAI API key."""
-        get_llm_client = ai_code_helpers.get_llm_client
-
-        # Temporarily remove API key if it exists
-        original_key = os.environ.pop("OPENAI_API_KEY", None)
-        try:
-            with pytest.raises(
-                ValueError, match="OPENAI_API_KEY environment variable not set"
-            ):
-                get_llm_client("openai")
-        finally:
-            # Restore original key if it existed
-            if original_key:
-                os.environ["OPENAI_API_KEY"] = original_key
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        with pytest.raises(
+            ValueError, match="OPENAI_API_KEY environment variable not set"
+        ):
+            ai_code_helpers.get_llm_client("openai")
 
     def test_get_llm_client_unsupported_provider(self, code_dir):
         """Test get_llm_client with unsupported provider."""
@@ -190,19 +167,13 @@ class TestAICodeEditing:
                 "Live OpenAI tests require RUN_LIVE_OPENAI=1 and OPENAI_API_KEY"
             )
 
-        try:
-            result = generate_code_snippet(
-                "Print hello world", "python", provider="openai"
-            )
+        result = generate_code_snippet("Print hello world", "python", provider="openai")
 
-            # Should return a result dict
-            assert isinstance(result, dict)
-            assert "generated_code" in result
-            assert result["language"] == "python"
-            assert result["provider"] == "openai"
-        except Exception as e:
-            # May fail if API key is invalid or network unavailable
-            pytest.skip(f"OpenAI code generation failed: {e}")
+        # Should return a result dict
+        assert isinstance(result, dict)
+        assert "generated_code" in result
+        assert result["language"] == "python"
+        assert result["provider"] == "openai"
 
     def test_generate_code_snippet_with_context(self, code_dir):
         """Test code generation with context code using real client."""
@@ -214,47 +185,26 @@ class TestAICodeEditing:
                 "Live OpenAI tests require RUN_LIVE_OPENAI=1 and OPENAI_API_KEY"
             )
 
-        try:
-            result = generate_code_snippet(
-                "Add two numbers",
-                "python",
-                context="def multiply(x, y):\n    return x * y",
-                provider="openai",
-            )
-
-            # Should return a result dict
-            assert isinstance(result, dict)
-            assert "generated_code" in result
-            assert result["language"] == "python"
-            assert result["provider"] == "openai"
-        except Exception as e:
-            # May fail if API key is invalid or network unavailable
-            pytest.skip(f"OpenAI code generation failed: {e}")
-
-    def test_generate_code_snippet_api_error(self, code_dir):
-        """Test code generation error handling with real implementation."""
-        generate_code_snippet = ai_code_helpers.generate_code_snippet
-
-        # Test with invalid API key to trigger error
-        original_key = os.environ.get("OPENAI_API_KEY")
-        os.environ["OPENAI_API_KEY"] = (
-            "invalid-key-for-testing"  # pragma: allowlist secret
+        result = generate_code_snippet(
+            "Add two numbers",
+            "python",
+            context="def multiply(x, y):\n    return x * y",
+            provider="openai",
         )
 
-        try:
-            # Should raise RuntimeError when API call fails
-            with pytest.raises(RuntimeError) as exc_info:
-                generate_code_snippet("test", "python", provider="openai")
-            assert "Code generation failed" in str(exc_info.value)
-        except Exception:
-            # May fail in different ways depending on implementation
-            pass
-        finally:
-            # Restore original key
-            if original_key:
-                os.environ["OPENAI_API_KEY"] = original_key
-            else:
-                os.environ.pop("OPENAI_API_KEY", None)
+        # Should return a result dict
+        assert isinstance(result, dict)
+        assert "generated_code" in result
+        assert result["language"] == "python"
+        assert result["provider"] == "openai"
+
+    def test_generate_code_snippet_api_error(self, monkeypatch):
+        """A missing key must surface as a generation failure without a network call."""
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        with pytest.raises(
+            RuntimeError, match="Code generation failed: .*OPENAI_API_KEY"
+        ):
+            ai_code_helpers.generate_code_snippet("test", "python", provider="openai")
 
     def test_refactor_code_snippet_success(self, code_dir):
         """Test successful code refactoring with real client."""
@@ -266,21 +216,17 @@ class TestAICodeEditing:
                 "Live OpenAI tests require RUN_LIVE_OPENAI=1 and OPENAI_API_KEY"
             )
 
-        try:
-            original_code = "def calculate_sum(numbers):\n    return sum(numbers)"
-            result = refactor_code_snippet(
-                original_code, "Add type hints", "python", provider="openai"
-            )
+        original_code = "def calculate_sum(numbers):\n    return sum(numbers)"
+        result = refactor_code_snippet(
+            original_code, "Add type hints", "python", provider="openai"
+        )
 
-            # Should return a result dict
-            assert isinstance(result, dict)
-            assert "refactored_code" in result
-            assert result["refactoring_type"] == "Add type hints"
-            assert result["language"] == "python"
-            assert result["provider"] == "openai"
-        except Exception as e:
-            # May fail if API key is invalid or network unavailable
-            pytest.skip(f"OpenAI code refactoring failed: {e}")
+        # Should return a result dict
+        assert isinstance(result, dict)
+        assert "refactored_code" in result
+        assert result["refactoring_type"] == "Add type hints"
+        assert result["language"] == "python"
+        assert result["provider"] == "openai"
 
     def test_refactor_code_snippet_no_change(self, code_dir):
         """Test refactoring when no changes are needed with real client."""
@@ -292,21 +238,17 @@ class TestAICodeEditing:
                 "Live OpenAI tests require RUN_LIVE_OPENAI=1 and OPENAI_API_KEY"
             )
 
-        try:
-            original_code = "def hello():\n    print('Hello')"
-            result = refactor_code_snippet(
-                original_code, "Optimize code", "python", provider="openai"
-            )
+        original_code = "def hello():\n    print('Hello')"
+        result = refactor_code_snippet(
+            original_code, "Optimize code", "python", provider="openai"
+        )
 
-            # Should return a result dict
-            assert isinstance(result, dict)
-            assert "refactored_code" in result
-            assert result["refactoring_type"] == "Optimize code"
-            assert result["language"] == "python"
-            assert result["provider"] == "openai"
-        except Exception as e:
-            # May fail if API key is invalid or network unavailable
-            pytest.skip(f"OpenAI code refactoring failed: {e}")
+        # Should return a result dict
+        assert isinstance(result, dict)
+        assert "refactored_code" in result
+        assert result["refactoring_type"] == "Optimize code"
+        assert result["language"] == "python"
+        assert result["provider"] == "openai"
 
     def test_ai_code_helpers_constants(self, code_dir):
         """Test that ai_code_helpers has expected constants."""

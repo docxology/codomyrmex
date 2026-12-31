@@ -38,12 +38,17 @@ class BM25Index:
         self._n: int = 0
 
     def add_document(self, doc_id: str, text: str) -> None:
-        """Add a document to the index."""
+        """Add a document or replace its contribution to corpus statistics."""
         tokens = self._tokenize(text)
+        if doc_id in self._docs:
+            for term in set(self._docs[doc_id]):
+                self._df[term] -= 1
+                if not self._df[term]:
+                    del self._df[term]
         self._docs[doc_id] = tokens
         self._doc_lengths[doc_id] = len(tokens)
         self._df.update(set(tokens))
-        self._n += 1
+        self._n = len(self._docs)
         self._avg_dl = sum(self._doc_lengths.values()) / max(self._n, 1)
 
     def search(self, query: str, top_k: int = 10) -> list[tuple[str, float]]:

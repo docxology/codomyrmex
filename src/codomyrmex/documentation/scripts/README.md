@@ -17,6 +17,18 @@ uv run --locked python \
 The triple-check produces `output/triple_check_report.md`. It analyzes
 documentation completeness and consistency without rewriting source.
 
+The checkout-local checks resolve the repository root from their script paths.
+`check_doc_links.py` exits 1 on broken links or an unavailable `docs/` tree.
+`validate_code_examples.py` parses Python blocks in that tree without executing
+them and writes `@output/code_examples_validation_report.json`. It exits 1 for
+invalid syntax, processing failures or a missing documentation directory.
+`validate_links.py` inspects README and AGENTS files throughout the checkout
+and exits 1 for broken file links. It skips same-page fragments.
+`audit_agents_filepaths.py` saves `output/agents_filepath_audit.json`.
+All four checks exit 1 on incomplete traversal or unreadable inputs. The two
+JSON reports mark incomplete scans with `complete: false` and list the affected
+checkout-relative paths under `processing_errors`.
+
 ## Mutation classes
 
 | Class | Examples | Rule |
@@ -30,6 +42,13 @@ documentation completeness and consistency without rewriting source.
 `placeholder_check.py` requires `--dry-run` or `--apply` and skips configured
 submodules unless explicitly told otherwise. Its replacement logic guarantees
 a single terminal period for the generic source-system placeholder.
+
+The three repairs `fix_markdown_newlines.py`, `fix_placeholders.py` and
+`fix_script_specs.py` also require an explicit mode. Preview them with
+`--repo-root . --dry-run`. They report relative paths and skip curated files,
+symlinks, nested repositories, configured submodules and generated mirrors.
+A heading such as `## Core Concept` is insufficient to trigger repair.
+See the [recognized placeholders](SPEC.md#scoped-markdown-repairs).
 
 ## Safe placeholder preview
 

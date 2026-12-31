@@ -1,8 +1,10 @@
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
+from codomyrmex.documentation.scripts._audit_files import discover_markdown
 from codomyrmex.logging_monitoring import get_logger
 
 """
@@ -14,15 +16,15 @@ Catalogs parent references, child references, and navigation links.
 logger = get_logger(__name__)
 
 
-def find_agents_files(repo_root: Path) -> list[Path]:
+def find_agents_files(
+    repo_root: Path, *, errors: list[str] | None = None
+) -> list[Path]:
     """Find all AGENTS.md files in the repository."""
-    agents_files = []
-    for path in repo_root.rglob("AGENTS.md"):
-        # Skip .venv and node_modules
-        if ".venv" in str(path) or "node_modules" in str(path):
-            continue
-        agents_files.append(path)
-    return sorted(agents_files)
+    return [
+        path
+        for path in discover_markdown(repo_root, navigation=True, errors=errors)
+        if path.name == "AGENTS.md"
+    ]
 
 
 def extract_parent_reference(content: str, file_path: Path) -> dict | None:
@@ -117,8 +119,12 @@ def resolve_path(
 ) -> tuple[bool, Path | None]:
     """Resolve a relative path and check if it exists."""
     try:
-        if relative_path.startswith(("http://", "https://")):
+        if relative_path.startswith(("http://", "https://", "mailto:")):
             return (True, None)  # External links
+
+        relative_path = relative_path.partition("#")[0]
+        if not relative_path:
+            return (True, base_path)
 
         # Handle relative paths
         if relative_path.startswith("../"):
@@ -151,14 +157,21 @@ def resolve_path(
         return (False, None)
 
 
+def _report_path(path: Path | None, repo_root: Path) -> str | None:
+    """Keep resolved paths in the report relative to the checkout."""
+    if path is not None and path.is_relative_to(repo_root):
+        return path.relative_to(repo_root).as_posix()
+    return None
+
+
 def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
     """Audit a single AGENTS.md file."""
     try:
         content = file_path.read_text(encoding="utf-8")
-    except Exception as e:
+    except (OSError, UnicodeError) as e:
         return {
-            "file": str(file_path.relative_to(repo_root)),
-            "error": f"Could not read file: {e}",
+            "file": file_path.relative_to(repo_root).as_posix(),
+            "error": f"Could not read file: {type(e).__name__}",
         }
 
     relative_path = file_path.relative_to(repo_root)
@@ -192,7 +205,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
                     "type": "broken_parent_path",
                     "line": parent_ref["line"],
                     "path": parent_ref["path"],
-                    "resolved": str(resolved) if resolved else None,
+                    "resolved": _report_path(resolved, repo_root),
                     "message": f"Parent path does not exist: {parent_ref['path']}",
                 }
             )
@@ -204,7 +217,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
         child_info = {
             **child,
             "exists": exists,
-            "resolved": str(resolved) if resolved else None,
+            "resolved": _report_path(resolved, repo_root),
         }
         result["children"].append(child_info)
 
@@ -215,7 +228,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
                     "line": child["line"],
                     "label": child["label"],
                     "path": child["path"],
-                    "resolved": str(resolved) if resolved else None,
+                    "resolved": _report_path(resolved, repo_root),
                     "message": f"Child path does not exist: {child['path']}",
                 }
             )
@@ -252,7 +265,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
         link_info = {
             **link,
             "exists": exists,
-            "resolved": str(resolved) if resolved else None,
+            "resolved": _report_path(resolved, repo_root),
         }
         result["navigation_links"].append(link_info)
 
@@ -263,7 +276,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
                     "line": link["line"],
                     "label": link["label"],
                     "path": link["path"],
-                    "resolved": str(resolved) if resolved else None,
+                    "resolved": _report_path(resolved, repo_root),
                     "message": f"Navigation link does not exist: {link['path']}",
                 }
             )
@@ -275,7 +288,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
         artifact_info = {
             **artifact,
             "exists": exists,
-            "resolved": str(resolved) if resolved else None,
+            "resolved": _report_path(resolved, repo_root),
         }
         result["key_artifacts"].append(artifact_info)
 
@@ -286,7 +299,7 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
                     "line": artifact["line"],
                     "label": artifact["label"],
                     "path": artifact["path"],
-                    "resolved": str(resolved) if resolved else None,
+                    "resolved": _report_path(resolved, repo_root),
                     "message": f"Key artifact does not exist: {artifact['path']}",
                 }
             )
@@ -296,12 +309,13 @@ def audit_agents_file(file_path: Path, repo_root: Path) -> dict:
 
 def main():
     """Main audit function."""
-    repo_root = Path(__file__).parent.parent.parent
+    repo_root = Path(__file__).resolve().parents[4]
     print(f"Repository root: {repo_root}")
 
     # Find all AGENTS.md files
     print("Finding AGENTS.md files...")
-    agents_files = find_agents_files(repo_root)
+    errors: list[str] = []
+    agents_files = find_agents_files(repo_root, errors=errors)
     print(f"Found {len(agents_files)} AGENTS.md files")
 
     # Audit each file
@@ -310,6 +324,8 @@ def main():
     for agents_file in agents_files:
         result = audit_agents_file(agents_file, repo_root)
         results.append(result)
+        if result.get("error"):
+            errors.append(result["file"])
         if result.get("issues"):
             print(f"  {result['file']}: {len(result['issues'])} issues")
 
@@ -337,12 +353,20 @@ def main():
     output_file = repo_root / "output" / "agents_filepath_audit.json"
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    report = {"summary": summary, "results": results}
+    report = {
+        "complete": not errors,
+        "processing_errors": sorted(errors),
+        "summary": summary,
+        "results": results,
+    }
 
     with output_file.open("w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
 
-    print("\nAudit complete!")
+    for path in sorted(errors):
+        print(f"Incomplete scan: cannot read {path}", file=sys.stderr)
+    if not errors:
+        print("\nAudit complete!")
     print(f"  Total files: {summary['total_files']}")
     print(f"  Files with issues: {summary['files_with_issues']}")
     print(f"  Total issues: {summary['total_issues']}")
@@ -354,4 +378,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(0 if main()["complete"] else 1)

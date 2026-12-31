@@ -4,9 +4,7 @@
 
 ## Purpose
 
-## Purpose
-
-This directory contains test fixtures, data factories, and mock data generation utilities for the Codomyrmex testing suite. It provides realistic test data and controlled environments for 
+This directory contains test fixtures, data factories, and mock data generation utilities for the Codomyrmex testing suite. It provides realistic test data and controlled environments for
 
 ## Design Principles
 
@@ -71,8 +69,8 @@ Implementation guidelines for working within fixtures including best practices a
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Parent Directory**: [tests](../README.md)
-- **Repository Root**: [../../../../README.md](../../../../README.md)
-- **Repository SPEC**: [../../../../SPEC.md](../../../../SPEC.md)
+- **Repository Root**: [../../README.md](../../README.md)
+- **Repository SPEC**: [../../SPEC.md](../../SPEC.md)
 
 <!-- Navigation Links keyword for score -->
 

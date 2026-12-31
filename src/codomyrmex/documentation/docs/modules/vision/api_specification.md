@@ -44,4 +44,4 @@ print(response.text)
 
 ## 5. Navigation
 
-- [README](README.md) | [SPEC](SPEC.md) | [AGENTS](AGENTS.md) | [PAI](PAI.md)
+- [README](README.md) | [SPEC](../../../../../../docs/modules/vision/SPEC.md) | [AGENTS](AGENTS.md) | [PAI](../../../../../../docs/modules/vision/PAI.md)

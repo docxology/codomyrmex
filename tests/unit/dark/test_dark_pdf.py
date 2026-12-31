@@ -125,12 +125,11 @@ class TestApplyInversion:
 
     @pytest.mark.unit
     def test_half_inversion(self) -> None:
-        f = DarkPDFFilter(inversion=0.5, brightness=1.0, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=0.5, brightness=1.0, contrast=1.0, sepia=0.0)
         img = _make_test_image(color=(200, 200, 200))
         result = f.apply_to_image(img)
         pixels = np.array(result)
         # Inversion: 200 + (255 - 400)*0.5 = 200 + (-145)*0.5 = 200-72.5 = 127.5
-        # Contrast with 0.5: factor=(0.5-0.5)*2=0, so ((x/255-0.5)*1+0.5)*255 = x
         assert pixels[0, 0, 0] == pytest.approx(128, abs=2)
 
 
@@ -139,22 +138,20 @@ class TestApplyBrightness:
 
     @pytest.mark.unit
     def test_increased_brightness(self) -> None:
-        f = DarkPDFFilter(inversion=0.0, brightness=2.0, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=0.0, brightness=2.0, contrast=1.0, sepia=0.0)
         img = _make_test_image(color=(100, 100, 100))
         result = f.apply_to_image(img)
         pixels = np.array(result)
         # brightness=2.0 doubles values: 100*2=200
-        # contrast=0.5: factor=0, identity => 200
         assert pixels[0, 0, 0] == pytest.approx(200, abs=2)
 
     @pytest.mark.unit
     def test_decreased_brightness(self) -> None:
-        f = DarkPDFFilter(inversion=0.0, brightness=0.5, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=0.0, brightness=0.5, contrast=1.0, sepia=0.0)
         img = _make_test_image(color=(200, 200, 200))
         result = f.apply_to_image(img)
         pixels = np.array(result)
         # brightness=0.5 halves: 200*0.5=100
-        # contrast=0.5: identity => 100
         assert pixels[0, 0, 0] == pytest.approx(100, abs=2)
 
 
@@ -162,19 +159,27 @@ class TestApplyContrast:
     """Test contrast filter."""
 
     @pytest.mark.unit
+    @pytest.mark.parametrize("contrast", [0.5, 0.85, 0.9, 1.5])
+    def test_contrast_scales_distance_from_mid_gray(self, contrast: float) -> None:
+        f = DarkPDFFilter(inversion=0, brightness=1, contrast=contrast, sepia=0)
+        img = _make_test_image(color=(64, 128, 192))
+        result = np.array(f.apply_to_image(img))
+        expected = 127.5 + (np.array([64, 128, 192]) - 127.5) * contrast
+        np.testing.assert_allclose(result[0, 0], expected, atol=1)
+
+    @pytest.mark.unit
     def test_high_contrast(self) -> None:
         f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=2.0, sepia=0.0)
         img = _make_test_image(color=(200, 200, 200))
         result = f.apply_to_image(img)
         pixels = np.array(result)
-        # contrast=2.0: factor=(2.0-0.5)*2=3.0
-        # ((200/255-0.5)*(1+3.0)+0.5)*255 = ((0.284)*4+0.5)*255 = 1.636*255 = clamped to 255
+        # 127.5 + 2 * (200 - 127.5) = 272.5, clamped to 255.
         assert pixels[0, 0, 0] == 255
 
     @pytest.mark.unit
     def test_identity_contrast(self) -> None:
-        """contrast=0.5 produces factor=0, which is identity."""
-        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=0.5, sepia=0.0)
+        """Unit contrast preserves the input."""
+        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=1.0, sepia=0.0)
         img = _make_test_image(color=(123, 123, 123))
         result = f.apply_to_image(img)
         pixels = np.array(result)
@@ -186,7 +191,7 @@ class TestApplySepia:
 
     @pytest.mark.unit
     def test_full_sepia(self) -> None:
-        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=0.5, sepia=1.0)
+        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=1.0, sepia=1.0)
         img = _make_test_image(color=(100, 100, 100))
         result = f.apply_to_image(img)
         pixels = np.array(result)
@@ -200,7 +205,7 @@ class TestApplySepia:
 
     @pytest.mark.unit
     def test_no_sepia(self) -> None:
-        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=1.0, sepia=0.0)
         img = _make_test_image(color=(100, 150, 200))
         result = f.apply_to_image(img)
         pixels = np.array(result)
@@ -215,7 +220,7 @@ class TestApplyToImage:
 
     @pytest.mark.unit
     def test_rgba_preserves_alpha(self) -> None:
-        f = DarkPDFFilter(inversion=1.0, brightness=1.0, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=1.0, brightness=1.0, contrast=1.0, sepia=0.0)
         img = Image.new("RGBA", (10, 10), (200, 200, 200, 128))
         result = f.apply_to_image(img)
         assert result.mode == "RGBA"
@@ -224,7 +229,7 @@ class TestApplyToImage:
 
     @pytest.mark.unit
     def test_grayscale_input(self) -> None:
-        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=0.5, sepia=0.0)
+        f = DarkPDFFilter(inversion=0.0, brightness=1.0, contrast=1.0, sepia=0.0)
         img = Image.new("L", (10, 10), 100)
         result = f.apply_to_image(img)
         assert result.mode == "RGB"

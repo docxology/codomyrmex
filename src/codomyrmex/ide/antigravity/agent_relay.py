@@ -32,6 +32,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from ._paths import local_child, valid_component
+
 try:
     from codomyrmex.logging_monitoring import get_logger
 
@@ -161,8 +163,7 @@ class AgentRelay:
         """
         root = Path(relay_dir) if relay_dir else DEFAULT_RELAY_DIR
         self.channel_id = channel_id
-        self.channel_dir = root / channel_id
-        self.messages_path = self.channel_dir / "messages.jsonl"
+        self.channel_dir = local_child(root, channel_id)
 
         # Ensure channel directory exists
         self.channel_dir.mkdir(parents=True, exist_ok=True)
@@ -174,6 +175,16 @@ class AgentRelay:
         logger.info("AgentRelay initialized: %s", self.channel_dir)
 
     # ── Writing ───────────────────────────────────────────────────
+
+    @property
+    def messages_path(self) -> Path:
+        """Validate the channel and message file again on each access."""
+        if self.channel_dir.is_symlink():
+            raise ValueError("Relay channel cannot be a symlink")
+        path = local_child(self.channel_dir, "messages.jsonl")
+        if path.exists() and not path.is_file():
+            raise ValueError("Expected a regular relay message file")
+        return path
 
     def _append(self, msg: RelayMessage) -> int:
         """Append a message to the JSONL file.
@@ -492,7 +503,11 @@ class AgentRelay:
         return sorted(
             d.name
             for d in root.iterdir()
-            if d.is_dir() and (d / "messages.jsonl").exists()
+            if valid_component(d.name)
+            and not d.is_symlink()
+            and d.is_dir()
+            and not (d / "messages.jsonl").is_symlink()
+            and (d / "messages.jsonl").is_file()
         )
 
     # ── Internals ─────────────────────────────────────────────────

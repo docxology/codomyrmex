@@ -1,86 +1,42 @@
-"""
-Shared pytest fixtures for cloud tests.
-
-The ``Stub`` class and factory helpers live in ``_stubs.py`` so they
-can be imported explicitly by test modules.  This file re-exports
-fixtures that inject them.
-"""
-
-import os
-import sys
-from pathlib import Path
+"""Fresh in-memory cloud accounts and isolated credential inputs."""
 
 import pytest
-
-# Ensure _stubs.py is importable from test modules
-sys.path.insert(0, str(Path(__file__).parent))
-
-from _stubs import (
-    Stub,
-)
-
-# =========================================================================
-# Connection Fixtures
-# =========================================================================
+from tests._fakes.cloud_openstack import FakeOpenStack
+from tests._fakes.cloud_storage import FakeS3
 
 
 @pytest.fixture
-def stub_openstack_connection():
-    """Create a fully-stubbed OpenStack connection with all service subsystems."""
-    conn = Stub()
-    conn.current_user_id = "user-test-123"
-    conn.current_project_id = "proj-test-456"
-    return conn
+def account():
+    """Isolate resources and go offline at teardown."""
+    connection = FakeOpenStack()
+    try:
+        yield connection
+    finally:
+        connection.close()
 
 
 @pytest.fixture
-def stub_s3_client():
-    """Create a stub boto3 S3 client."""
-    return Stub()
-
-
-# =========================================================================
-# Environment Variable Fixtures
-# =========================================================================
+def bucket_store():
+    """Each test owns its S3 namespace."""
+    return FakeS3()
 
 
 @pytest.fixture
-def infomaniak_openstack_env():
-    """set standard env vars for OpenStack connections."""
-    keys = [
-        "INFOMANIAK_APP_CREDENTIAL_ID",
-        "INFOMANIAK_APP_CREDENTIAL_SECRET",
-        "INFOMANIAK_AUTH_URL",
-        "INFOMANIAK_REGION",
-    ]
-    originals = {k: os.environ.get(k) for k in keys}
-    os.environ["INFOMANIAK_APP_CREDENTIAL_ID"] = "test-cred-id"
-    os.environ["INFOMANIAK_APP_CREDENTIAL_SECRET"] = "test-cred-secret"
-    os.environ["INFOMANIAK_AUTH_URL"] = "https://api.pub1.infomaniak.cloud/identity/v3/"
-    os.environ["INFOMANIAK_REGION"] = "dc3-a"
-    yield
-    for k, v in originals.items():
-        if v is None:
-            os.environ.pop(k, None)
-        else:
-            os.environ[k] = v
+def infomaniak_openstack_env(monkeypatch):
+    """Standard inputs for OpenStack credential parsing."""
+    monkeypatch.setenv("INFOMANIAK_APP_CREDENTIAL_ID", "test-cred-id")
+    monkeypatch.setenv("INFOMANIAK_APP_CREDENTIAL_SECRET", "test-cred-secret")
+    monkeypatch.setenv(
+        "INFOMANIAK_AUTH_URL", "https://api.pub1.infomaniak.cloud/identity/v3/"
+    )
+    monkeypatch.setenv("INFOMANIAK_REGION", "dc3-a")
+    monkeypatch.delenv("INFOMANIAK_PROJECT_ID", raising=False)
 
 
 @pytest.fixture
-def infomaniak_s3_env():
-    """set standard env vars for S3 connections."""
-    keys = [
-        "INFOMANIAK_S3_ACCESS_KEY",
-        "INFOMANIAK_S3_SECRET_KEY",
-        "INFOMANIAK_S3_ENDPOINT",
-    ]
-    originals = {k: os.environ.get(k) for k in keys}
-    os.environ["INFOMANIAK_S3_ACCESS_KEY"] = "test-s3-access"
-    os.environ["INFOMANIAK_S3_SECRET_KEY"] = "test-s3-secret"
-    os.environ["INFOMANIAK_S3_ENDPOINT"] = "https://s3.pub1.infomaniak.cloud/"
-    yield
-    for k, v in originals.items():
-        if v is None:
-            os.environ.pop(k, None)
-        else:
-            os.environ[k] = v
+def infomaniak_s3_env(monkeypatch):
+    """Standard inputs for S3 credential parsing."""
+    monkeypatch.setenv("INFOMANIAK_S3_ACCESS_KEY", "test-s3-access")
+    monkeypatch.setenv("INFOMANIAK_S3_SECRET_KEY", "test-s3-secret")
+    monkeypatch.setenv("INFOMANIAK_S3_ENDPOINT", "https://s3.pub1.infomaniak.cloud/")
+    monkeypatch.delenv("INFOMANIAK_S3_REGION", raising=False)

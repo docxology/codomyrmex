@@ -4,6 +4,9 @@ Tests cover FeatureManager, evaluation strategies, storage backends,
 rollout management, targeting rules, and the experiment system.
 """
 
+from dataclasses import dataclass
+from threading import Lock
+
 import pytest
 
 from codomyrmex.feature_flags import FeatureManager
@@ -75,6 +78,49 @@ class TestFeatureManager:
         assert manager.get_value("theme") == "dark"
         assert manager.get_value("max") == 10
         assert manager.get_value("missing", default="blue") == "blue"
+
+    def test_in_memory_values_retain_their_types_and_identity(self):
+        @dataclass
+        class Theme:
+            name: str
+
+        manager = FeatureManager()
+        value = Theme("dark")
+        manager.create_flag("theme", metadata={"value": value})
+        assert manager.get_value("theme") is value
+
+        # A non-copyable value is also valid for the in-memory store.
+        guard = Lock()
+        manager.create_flag("guard", metadata={"value": guard})
+        assert manager.get_value("guard") is guard
+
+    @pytest.mark.parametrize(
+        ("options", "context", "other"),
+        [
+            ({"allowlist": ["alice"]}, {"user_id": "alice"}, {"user_id": "bob"}),
+            ({"denylist": ["bob"]}, {"user_id": "alice"}, {"user_id": "bob"}),
+            (
+                {"targeting_rules": [TargetingRule("plan", "eq", "pro")]},
+                {"plan": "pro"},
+                {"plan": "free"},
+            ),
+        ],
+    )
+    def test_targeting_survives_storage_and_export(
+        self, tmp_path, options, context, other
+    ):
+        storage = str(tmp_path / "store.json")
+        export = str(tmp_path / "export.json")
+        manager = FeatureManager(storage=FileFlagStore(storage))
+        created = manager.create_flag("beta", **options)
+        reopened = FeatureManager(storage=FileFlagStore(storage))
+        assert reopened.get_flag("beta") == created
+        reopened.save_to_file(export)
+        restored = FeatureManager()
+        assert restored.load_from_file(export) == 1
+        assert restored.get_flag("beta") == created
+        assert restored.is_enabled("beta", **context)
+        assert not restored.is_enabled("beta", **other)
 
     def test_flag_persistence_save_load(self, tmp_path):
         """Test saving and loading flags from file."""

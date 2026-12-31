@@ -186,7 +186,11 @@ class SyntheticDataGenerator:
         templates: list[str] | None = None,
         seed: int | None = None,
     ) -> list[dict]:
-        """Generate preference pairs for RLHF/DPO training."""
+        """Generate pairs, formatting both answers with the same template.
+
+        Each template must include ``{answer}`` and can also use ``{question}``.
+        The prompt is the original question. Identical completions are invalid.
+        """
         if seed is not None:
             random.seed(seed)
 
@@ -197,6 +201,15 @@ class SyntheticDataGenerator:
                 "{answer}",
             ]
 
+        if not templates:
+            raise ValueError("templates must contain at least one template")
+        formatter = string.Formatter()
+        for template in templates:
+            if not any(
+                field == "answer" for _, field, _, _ in formatter.parse(template)
+            ):
+                raise ValueError("Each template must include an {answer} field")
+
         questions = [
             f"What is {random.choice(self.ADJECTIVES)} about {random.choice(self.NOUNS)}?"
             for _ in range(n_pairs)
@@ -204,13 +217,18 @@ class SyntheticDataGenerator:
 
         pairs = []
         for q in questions:
+            template = random.choice(templates)
             winner = random.choice(self.NOUNS) + " " + random.choice(self.VERBS)
             loser = random.choice(self.ADJECTIVES)
+            chosen = template.format(question=q, answer=winner)
+            rejected = template.format(question=q, answer=loser)
+            if chosen == rejected:
+                raise ValueError("Template must render distinct answers")
             pairs.append(
                 {
                     "prompt": q,
-                    "chosen": winner,
-                    "rejected": loser,
+                    "chosen": chosen,
+                    "rejected": rejected,
                     "quality_score_chosen": random.uniform(0.7, 1.0),
                     "quality_score_rejected": random.uniform(0.0, 0.4),
                 }

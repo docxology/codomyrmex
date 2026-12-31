@@ -1,4 +1,5 @@
 import contextlib
+import importlib
 import os
 import shutil
 import subprocess
@@ -6,9 +7,16 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Self
 
-import docker
-from docker import errors as docker_errors
 from loguru import logger
+
+docker: Any | None = None
+_DOCKER_NOT_FOUND: tuple[type[Exception], ...] = ()
+try:
+    docker = importlib.import_module("docker")
+    docker_errors = importlib.import_module("docker.errors")
+    _DOCKER_NOT_FOUND = (docker_errors.NotFound,)
+except ImportError:
+    docker = None
 
 
 def _docker_daemon_available() -> bool:
@@ -56,11 +64,14 @@ class ResourceTuner:
     Analyzes container resource usage and suggests optimal limits.
     """
 
-    def __init__(self, client: docker.DockerClient | None = None):
+    def __init__(self, client: Any | None = None):
         """Initialize the resource tuner."""
         self.client = client
         self._owns_client = False
         if client is not None:
+            return
+        if docker is None:
+            logger.debug("Docker SDK unavailable; resource tuning is disabled")
             return
         if not _docker_daemon_available():
             logger.debug("Docker daemon unavailable; resource tuning is disabled")
@@ -146,7 +157,7 @@ class ResourceTuner:
                 memory_limit_bytes=mem_limit,
                 memory_percent=mem_percent,
             )
-        except docker_errors.NotFound as exc:
+        except _DOCKER_NOT_FOUND as exc:
             raise ValueError(f"Container '{container_id}' not found") from exc
         except Exception as e:
             logger.error("Failed to analyze container {}: {}", container_id, e)

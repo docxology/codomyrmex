@@ -88,11 +88,15 @@ jobs:
           fetch-depth: 0
 
       - name: Validate commit messages
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           echo "📝 Validating commit messages..."
 
-          # Get commits in this PR
-          commits=$(git log --format="%H %s" origin/main..HEAD)
+          # Exclude the synthetic merge commit from the pull request checkout.
+          commits=$(git log --format="%H %s" "$BASE_SHA..$HEAD_SHA")
 
           if [ -z "$commits" ]; then
             echo "No commits to validate"
@@ -106,11 +110,11 @@ jobs:
 
           invalid_commits=()
 
-          echo "$commits" | while IFS= read -r line; do
-            commit_hash=$(echo "$line" | cut -d' ' -f1)
-            commit_msg=$(echo "$line" | cut -d' ' -f2-)
+          while IFS= read -r line; do
+            commit_hash=${line%% *}
+            commit_msg=${line#* }
 
-            if ! echo "$commit_msg" | grep -qE "$pattern"; then
+            if ! [[ "$commit_msg" =~ $pattern ]]; then
               echo "❌ Invalid commit message: $commit_msg"
               echo "   Commit: $commit_hash"
               echo "   Expected format: type(scope): description"
@@ -119,7 +123,7 @@ jobs:
             else
               echo "✅ Valid commit message: $commit_msg"
             fi
-          done
+          done <<< "$commits"
 
           if [ ${#invalid_commits[@]} -gt 0 ]; then
             echo ""

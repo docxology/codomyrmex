@@ -4,22 +4,25 @@ Data compression and decompression utilities.
 
 Usage:
     python compress_utils.py <command> <file> [options]
+    python compress_utils.py compress notes.txt --format bz2
+    python compress_utils.py compress notes.txt --format bz2 --overwrite
 """
 
-import sys
-from pathlib import Path
-from typing import Any
-
-try:
-    import codomyrmex
-except ImportError:
-    project_root = Path(__file__).resolve().parent.parent.parent
-    sys.path.insert(0, str(project_root / "src"))
-
 import argparse
+import bz2
 import gzip
+import os
+import shutil
+import stat
+import sys
 import tarfile
+import tempfile
 import zipfile
+import zlib
+from collections.abc import Generator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, BinaryIO, cast
 
 
 def format_size(size: float) -> str:
@@ -30,15 +33,83 @@ def format_size(size: float) -> str:
     return f"{size:.1f} TB"
 
 
-def compress_gzip(input_path: Path, output_path: Path | None = None) -> dict[str, Any]:
-    """Compress file with gzip."""
-    output = output_path or input_path.with_suffix(input_path.suffix + ".gz")
+def _check_destination(
+    input_path: Path, output: Path, *, overwrite: bool
+) -> os.stat_result | None:
+    """Allow replacement only of a distinct regular file with one link."""
+    try:
+        existing = output.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(existing.st_mode):
+        raise ValueError("Destination must not be a symbolic link")
+    if not stat.S_ISREG(existing.st_mode):
+        raise ValueError("Destination must be a regular file")
+    if os.path.samestat(existing, input_path.stat()):
+        raise ValueError("Input and output files must differ")
+    if existing.st_nlink != 1:
+        raise ValueError("Destination must not have other hard links")
+    if not overwrite:
+        raise FileExistsError(
+            f"{output} already exists. Use --overwrite to replace it."
+        )
+    return existing
 
-    with open(input_path, "rb") as f_in, gzip.open(output, "wb") as f_out:
-        f_out.write(f_in.read())
 
-    original = input_path.stat().st_size
-    compressed = output.stat().st_size
+@contextmanager
+def _staged_output(
+    input_path: Path, output: Path, *, overwrite: bool
+) -> Generator[BinaryIO, None, None]:
+    """Publish only after the caller has closed the input and codec successfully."""
+    previous = _check_destination(input_path, output, overwrite=overwrite)
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as target:
+            staged = Path(target.name)
+            yield cast("BinaryIO", target.file)
+
+        if previous is None:
+            # A late arrival must survive even if --overwrite was requested.
+            output.hardlink_to(staged)
+        else:
+            current = _check_destination(input_path, output, overwrite=overwrite)
+            if current is None or not os.path.samestat(previous, current):
+                raise FileExistsError(
+                    f"Destination changed during processing: {output}"
+                )
+            staged.replace(output)
+            staged = None
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
+def compress_gzip(
+    input_path: Path, output_path: Path | None = None, *, overwrite: bool = False
+) -> dict[str, Any]:
+    """Compress a file with gzip, replacing existing output only on request."""
+    return compress_file(input_path, output_path, "gzip", overwrite=overwrite)
+
+
+def compress_file(
+    input_path: Path, output_path: Path | None, fmt: str, *, overwrite: bool = False
+) -> dict[str, Any]:
+    """Compress a file and publish the complete archive in the requested format."""
+    suffix = {"gzip": ".gz", "bz2": ".bz2"}[fmt]
+    output = output_path or input_path.with_suffix(input_path.suffix + suffix)
+    with (
+        _staged_output(input_path, output, overwrite=overwrite) as staged,
+        input_path.open("rb") as source,
+    ):
+        original = os.fstat(source.fileno()).st_size
+        # Keep the private staging name out of the gzip header.
+        with (
+            gzip.GzipFile(filename=output.name, mode="wb", fileobj=staged)
+            if fmt == "gzip"
+            else bz2.open(staged, "wb")
+        ) as target:
+            shutil.copyfileobj(source, target)
+        compressed = staged.tell()
 
     return {
         "output": str(output),
@@ -49,19 +120,30 @@ def compress_gzip(input_path: Path, output_path: Path | None = None) -> dict[str
 
 
 def decompress_gzip(
-    input_path: Path, output_path: Path | None = None
+    input_path: Path, output_path: Path | None = None, *, overwrite: bool = False
 ) -> dict[str, Any]:
-    """Decompress gzip file."""
-    output = output_path or input_path.with_suffix("").with_suffix(
-        input_path.stem.split(".")[-1] if "." in input_path.stem else ""
-    )
-    if str(output) == str(input_path):
+    """Decode a complete gzip or bzip2 stream before publishing the output."""
+    output = output_path or input_path.with_suffix("")
+    if output_path is None and output == input_path:
         output = input_path.with_suffix(".decompressed")
+    with (
+        _staged_output(input_path, output, overwrite=overwrite) as target,
+        input_path.open("rb") as stream,
+    ):
+        header = stream.read(3)
+        if header == b"BZh":
+            opener = bz2.open
+        elif header.startswith(b"\x1f\x8b"):
+            opener = gzip.open
+        else:
+            raise ValueError("Expected a gzip or bzip2 archive")
+        stream.seek(0)
 
-    with gzip.open(input_path, "rb") as f_in, open(output, "wb") as f_out:
-        f_out.write(f_in.read())
+        with opener(stream, "rb") as source:
+            shutil.copyfileobj(source, target)
+        size = target.tell()
 
-    return {"output": str(output), "size": output.stat().st_size}
+    return {"output": str(output), "size": size}
 
 
 def analyze_archive(path: Path) -> dict[str, Any]:
@@ -91,8 +173,6 @@ def analyze_archive(path: Path) -> dict[str, Any]:
 
 def main():
     # Auto-injected: Load configuration
-    from pathlib import Path
-
     import yaml
 
     config_path = (
@@ -119,6 +199,12 @@ def main():
     decomp = subparsers.add_parser("decompress", help="Decompress a file")
     decomp.add_argument("file", help="File to decompress")
     decomp.add_argument("--output", "-o", help="Output file")
+    for command in (comp, decomp):
+        command.add_argument(
+            "--overwrite",
+            action="store_true",
+            help="Replace an existing regular file only after successful processing",
+        )
 
     # Analyze command
     analyze = subparsers.add_parser("analyze", help="Analyze archive")
@@ -141,7 +227,11 @@ def main():
             return 1
 
         output = Path(args.output) if args.output else None
-        result = compress_gzip(path, output)
+        try:
+            result = compress_file(path, output, args.format, overwrite=args.overwrite)
+        except (OSError, ValueError, zlib.error) as exc:
+            print(f"Compression failed: {exc}", file=sys.stderr)
+            return 1
 
         print(f"🗜️  Compressed: {path.name}\n")
         print(f"   Output: {result['output']}")
@@ -156,7 +246,11 @@ def main():
             return 1
 
         output = Path(args.output) if args.output else None
-        result = decompress_gzip(path, output)
+        try:
+            result = decompress_gzip(path, output, overwrite=args.overwrite)
+        except (EOFError, OSError, ValueError, zlib.error) as exc:
+            print(f"Decompression failed: {exc}", file=sys.stderr)
+            return 1
 
         print(f"📦 Decompressed: {path.name}\n")
         print(f"   Output: {result['output']}")

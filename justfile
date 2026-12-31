@@ -197,7 +197,7 @@ docker-build:
 
 # Run in Docker
 docker-run:
-    docker run -p 8000:8000 codomyrmex:latest
+    docker run --rm -p 127.0.0.1:8000:8787 -e CODOMYRMEX_CORS_ORIGINS=http://127.0.0.1:8000,http://localhost:8000 --entrypoint python codomyrmex:latest scripts/website/launch_dashboard.py --host 0.0.0.0 --port 8787
 
 # ─── Development Workflows ──────────────────────────────────────
 # Quick pre-commit: format + lint + type-check + fast tests

@@ -28,6 +28,6 @@ All tools catch runtime failures and return `{"status": "error", "message": str(
 
 ## Navigation
 
-- **Python API**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
-- **Module SPEC**: [SPEC.md](SPEC.md)
+- **Python API**: [API_SPECIFICATION.md](api_specification.md)
+- **Module SPEC**: [SPEC.md](../../../../../../src/codomyrmex/config_audits/SPEC.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)

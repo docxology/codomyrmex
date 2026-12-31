@@ -38,7 +38,7 @@ The Feature Flags module provides a flexible system for managing feature toggles
 
 #### `create_flag(name: str, enabled: bool = True, percentage: float = 100.0, targeting_rules: list[TargetingRule] | None = None, metadata: dict[str, Any] | None = None, description: str = "", **kwargs: Any) -> FlagDefinition`
 
-- **Description**: Create or update a flag definition.
+- **Description**: Create or update a flag definition. File storage and JSON export serialize targeting rules as objects with `attribute`, `operator` and `value` fields. Reads restore `TargetingRule` instances, including allowlist and denylist rules. In-memory flags retain arbitrary metadata values by reference. File storage and export require JSON-compatible values.
 
 #### `set_override(name: str, enabled: bool) -> None`
 

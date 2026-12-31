@@ -11,6 +11,21 @@ from .models import SynthesisResult, TTSConfig, VoiceInfo
 from .providers import TTSProvider, get_provider
 
 
+def _synthesis_config(
+    defaults: TTSConfig, voice: str | None, rate: float, pitch: float, volume: float
+) -> TTSConfig:
+    """Build the same provider request for synchronous and asynchronous calls."""
+    return TTSConfig(
+        voice=voice or defaults.voice,
+        language=defaults.language,
+        rate=rate,
+        pitch=pitch,
+        volume=volume,
+        format=defaults.format,
+        sample_rate=defaults.sample_rate,
+    )
+
+
 class Synthesizer:
     """High-level interface for text-to-speech synthesis.
 
@@ -92,15 +107,7 @@ class Synthesizer:
             VoiceNotFoundError: If requested voice is not available
 
         """
-        config = TTSConfig(
-            voice=voice or self._default_config.voice,
-            language=self._default_config.language,
-            rate=rate,
-            pitch=pitch,
-            volume=volume,
-            format=self._default_config.format,
-            sample_rate=self._default_config.sample_rate,
-        )
+        config = _synthesis_config(self._default_config, voice, rate, pitch, volume)
 
         return self._provider.synthesize(text, config)
 
@@ -127,13 +134,7 @@ class Synthesizer:
             SynthesisResult with audio data
 
         """
-        config = TTSConfig(
-            voice=voice or self._default_config.voice,
-            language=self._default_config.language,
-            rate=rate,
-            pitch=pitch,
-            volume=volume,
-        )
+        config = _synthesis_config(self._default_config, voice, rate, pitch, volume)
 
         return await self._provider.synthesize_async(text, config)
 

@@ -47,7 +47,8 @@ composition emits both human-readable Markdown and machine-readable JSON.
 | `mkdocs_hooks.py` | Repository-file and directory-link rewriting for MkDocs | Build-time transformation |
 | `enrich_module_docs.py` | Source-derived `docs/modules/<name>/` mirrors | Explicit `--apply`; curated files protected |
 | `bootstrap_agents_readmes.py` | Wrapper for broad leaf-doc bootstrap | Preview first; frozen during hand pass |
-| `fix_docusaurus_module_links.py` | Legacy Docusaurus mirror link repair | Supports `--dry-run`; review before apply |
+| `fix_docusaurus_module_links.py` | Legacy Docusaurus mirror link repair | Use `--check` for a read-only drift report |
+| `doc_generator.py` | Python module summaries | JSON goes to stdout unless `--output` selects a directory |
 
 Other scripts in this directory are maintenance utilities, not implied release
 gates. Inspect their `--help`, source, Git impact, and proposed path set before
@@ -59,6 +60,25 @@ parameters. The API checker imports documented packages, requiring their
 optional dependencies where applicable. Unresolved signatures and undocumented
 tools remain visible in JSON receipts; a passing check does not establish
 complete API documentation, runtime tool availability, or scientific validity.
+
+## JSON module summaries
+
+Preview a module on stdout or write one JSON file per module in a dedicated
+directory. A directory input preserves its relative package paths, so
+`first/config.py` and `second/config.py` produce separate documents.
+
+```bash
+uv run --locked python scripts/documentation/doc_generator.py scripts/doc_inventory.py --format json
+uv run --locked python scripts/documentation/doc_generator.py scripts/documentation --format json --output output/modules
+```
+
+Existing files block the write. To refresh documents after reviewing the
+selected tree, repeat the second command with `--overwrite`. This applies to
+all matching module documents in that invocation. Other content, input
+aliases, linked parents and linked files are refused. Use an unlinked path
+without `..` on a filesystem that supports hard links. Each document is
+published separately, so a later write failure can leave earlier documents
+complete. See the [output contract](SPEC.md#json-module-summaries).
 
 ## Safe module-doc workflow
 
@@ -98,6 +118,11 @@ uv run --locked python \
 `--apply` is intentionally omitted here while the freeze is active. The
 producer now consumes optional terminal punctuation so a future approved repair
 does not generate doubled periods.
+
+The [package script guide](../../src/codomyrmex/documentation/scripts/README.md)
+describes the preview modes for newline and specification repairs. Preview
+boilerplate enrichment with `uv run --locked python scripts/maintenance/enrich_boilerplate_docs.py --repo-root . --dry-run`.
+Keep these commands in preview mode during the hand-pass freeze.
 
 ## Navigation
 

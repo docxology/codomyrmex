@@ -87,7 +87,7 @@ def main():
     if config_path.exists():
         with open(config_path) as f:
             yaml.safe_load(f) or {}
-            print("Loaded config from config/utils/config.yaml")
+            print("Loaded config from config/utils/config.yaml", file=sys.stderr)
 
     parser = argparse.ArgumentParser(description="General utilities")
     subparsers = parser.add_subparsers(dest="command")
@@ -107,7 +107,12 @@ def main():
 
     # Time command
     time_cmd = subparsers.add_parser("time", help="Format timestamp")
-    time_cmd.add_argument("--format", "-f", default="iso")
+    time_cmd.add_argument(
+        "--format",
+        "-f",
+        default="iso",
+        help="iso, date, time, human, file or strftime format",
+    )
 
     # Count command
     count_cmd = subparsers.add_parser("count", help="Count words")
@@ -139,10 +144,7 @@ def main():
         print(f"🔗 Slug: {result}")
 
     elif args.command == "time":
-        formats = ["iso", "date", "time", "human", "file"]
-        print("🕐 Timestamps:\n")
-        for fmt in formats:
-            print(f"   {fmt:<8}: {format_timestamp(fmt=fmt)}")
+        print(format_timestamp(fmt=args.format))
 
     elif args.command == "count":
         path = Path(args.file)

@@ -1,11 +1,10 @@
 # agents/openfang — Specification
 
-
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: May 2026
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │  MCP layer (mcp_tools.py)                        │
 │  7 @mcp_tool functions with import guards        │
@@ -16,8 +15,8 @@
 │  Config layer (config.py)                        │
 │  OpenFangConfig: all values from os.getenv()     │
 ├─────────────────────────────────────────────────┤
-│  Vendor layer (vendor/openfang/)                 │
-│  git submodule → github.com/RightNow-AI/openfang │
+│  Vendor reference docs (vendor/openfang/)        │
+│  upstream source: github.com/RightNow-AI/openfang │
 └─────────────────────────────────────────────────┘
 ```
 
@@ -29,13 +28,15 @@ openfang is a rapidly-evolving Rust codebase. Using the CLI binary via subproces
 future-proofs against internal API churn — only the CLI contract matters, not
 Rust internals. This matches the aider and soul integration patterns.
 
-### Git submodule for upstream tracking
+### Upstream source tracking
 
-`vendor/openfang/` is a git submodule pointing to the upstream repository.
-This allows:
-- `git submodule update --remote` to fetch the latest commits
-- `cargo build --release` to compile from pinned source
-- Explicit version pinning via submodule SHA
+`vendor/openfang/` is a tracked documentation directory (`AGENTS.md`,
+`README.md`, `SPEC.md`), not a git submodule. Obtain the upstream source by
+installing the released binary or cloning
+`https://github.com/RightNow-AI/openfang` into a separate checkout and passing
+that path as `vendor_dir` to `update_submodule()`, `build_from_source()`, or
+`build_and_install()`. A local upstream checkout can then be pinned to a commit
+and built with `cargo build --release`.
 
 ### Feature flag at import time
 
@@ -46,7 +47,7 @@ error dicts rather than raising exceptions at the tool boundary.
 ## Configuration Schema
 
 | Field | Type | Env var | Default |
-|-------|------|---------|---------|
+| --- | --- | --- | --- |
 | `command` | str | `OPENFANG_COMMAND` | `"openfang"` |
 | `timeout` | int | `OPENFANG_TIMEOUT` | `120` |
 | `gateway_url` | str | `OPENFANG_GATEWAY_URL` | `"ws://localhost:3000"` |
@@ -56,7 +57,7 @@ error dicts rather than raising exceptions at the tool boundary.
 ## CLI Command Coverage
 
 | OpenFangRunner method | CLI command |
-|----------------------|-------------|
+| --- | --- |
 | `execute(prompt)` | `openfang agent --message <prompt>` |
 | `stream(prompt)` | `openfang agent --message <prompt> --stream` |
 | `hands_list()` | `openfang hands list` |
@@ -83,9 +84,9 @@ All public `OpenFangRunner` methods and MCP tools return `dict[str, str | Any]`:
 
 ## Build Pipeline
 
-```
-update_submodule()    → git submodule update --remote --merge
-build_from_source()   → cargo build --release in vendor/openfang/
+```text
+update_submodule()    → git -C <vendor_dir> pull --ff-only (local upstream checkout)
+build_from_source()   → cargo build --release in <vendor_dir>
 install_binary()      → shutil.copy2(target/release/openfang → install_dir)
 build_and_install()   → build_from_source() + install_binary()
 ```
@@ -99,6 +100,7 @@ build_and_install()   → build_from_source() + install_binary()
 ## Test Coverage
 
 6 test files, ~145 tests:
+
 - `test_openfang_exceptions.py` — hierarchy, messages, raise/catch
 - `test_openfang_config.py` — defaults, env overrides, properties
 - `test_openfang_core.py` — runner init, binary detection, version

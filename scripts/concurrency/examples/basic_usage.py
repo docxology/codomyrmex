@@ -69,11 +69,6 @@ class ConcurrencyScript(ScriptBase):
             default=10,
             help="Number of test iterations per primitive (default: 10)",
         )
-        group.add_argument(
-            "--skip-redis",
-            action="store_true",
-            help="Skip Redis lock tests (if Redis unavailable)",
-        )
 
     def run(self, args, config: ScriptConfig) -> dict[str, Any]:
         """Execute concurrency demonstrations and tests."""

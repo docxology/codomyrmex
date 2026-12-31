@@ -2,6 +2,7 @@
 
 import json
 import os
+import stat
 
 import pytest
 
@@ -192,12 +193,152 @@ class TestPersistentVectorStore:
         store = PersistentVectorStore(path=path)
         assert store.count() == 0
 
-    def test_load_corrupt_file(self, tmp_path):
-        path = str(tmp_path / "corrupt.json")
-        with open(path, "w") as f:
-            f.write("not valid json {{{")
-        store = PersistentVectorStore(path=path)
-        assert store.count() == 0  # Should gracefully handle
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "not valid json {{{",
+            "{}",
+            '{"vectors": {}}',
+            '{"vectors": [{"id":"v","embedding":null}]}',
+            '{"vectors": [{"id":"v","embedding":["bad"]}]}',
+            '{"vectors": [{"id":"v","embedding":[NaN]}]}',
+            '{"vectors": [{"id":"v","embedding":[1],"metadata":[]}]}',
+            '{"vectors": [{"id":"ok","embedding":[1]}, {"id":"incomplete"}]}',
+            '{"vectors": [{"id":"v","embedding":[1]}, {"id":"v","embedding":[2]}]}',
+            '{"vectors":[{"id":"kept","embedding":[1]}],"vectors":[]}',
+            '{"vectors":[{"id":"kept","id":"other","embedding":[1]}]}',
+            '{"vectors":[{"id":"v","embedding":[1],"metadata":{"a":1,"a":2}}]}',
+        ],
+    )
+    def test_load_corrupt_file(self, tmp_path, content):
+        path = tmp_path / "corrupt.json"
+        path.write_text(content, encoding="utf-8")
+        with pytest.raises(ValueError, match="vector store"):
+            PersistentVectorStore(path=str(path))
+        assert path.read_bytes() == content.encode()
+
+    @pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+    def test_nonfinite_nested_metadata_is_rejected_before_rewrite(
+        self, tmp_path, number
+    ):
+        path = tmp_path / "vectors.json"
+        original = (
+            '{"vectors":[{"id":"v","embedding":[1],"metadata":{"nested":['
+            + number
+            + "]}}]}"
+        ).encode()
+        path.write_bytes(original)
+        with pytest.raises(ValueError, match="vector store"):
+            PersistentVectorStore(str(path))
+        assert path.read_bytes() == original
+
+    @pytest.mark.skipif(
+        not hasattr(os, "chflags") or not hasattr(stat, "UF_IMMUTABLE"),
+        reason="requires filesystem support for user immutable files",
+    )
+    def test_failed_replace_removes_serialized_temp_and_permits_retry(self, tmp_path):
+        path = tmp_path / "vectors.json"
+        store = PersistentVectorStore(str(path), save_interval=1)
+        store.add("kept", [1.0])
+        original = path.read_bytes()
+        flags = path.stat().st_flags
+        # The directory stays writable, so staging succeeds and replace fails.
+        try:
+            os.chflags(path, flags | stat.UF_IMMUTABLE)
+        except OSError as exc:
+            pytest.skip(f"Immutable flag unavailable on this filesystem: {exc}")
+        try:
+            with pytest.raises(PermissionError):
+                store.add("next", [2.0])
+            assert store.get("next") is None
+            assert path.read_bytes() == original
+            assert list(tmp_path.iterdir()) == [path]
+        finally:
+            os.chflags(path, flags)
+        store.add("next", [2.0])
+        assert PersistentVectorStore(str(path)).count() == 2
+
+    def test_failed_save_preserves_previous_snapshot(self, tmp_path):
+        path = tmp_path / "vectors.json"
+        store = PersistentVectorStore(path=str(path), save_interval=1)
+        store.add("good", [1.0], {"revision": 1})
+        path.chmod(0o640)
+        mode = stat.S_IMODE(path.stat().st_mode)
+        original = path.read_bytes()
+        with pytest.raises(TypeError):
+            store.add("bad", [2.0], {"unsupported": object()})
+        assert path.read_bytes() == original
+        assert list(tmp_path.iterdir()) == [path]
+        restored = PersistentVectorStore(path=str(path))
+        assert restored.count() == 1
+        assert restored.get("good") is not None
+        assert store.get("bad") is None
+        original_entry = store.get("good")
+        with pytest.raises(TypeError):
+            store.add("good", [2.0], {"unsupported": object()})
+        assert store.get("good") is original_entry
+        store.add("next", [3.0])
+        assert stat.S_IMODE(path.stat().st_mode) == mode
+        reopened = PersistentVectorStore(path=str(path))
+        assert reopened.count() == 2
+        assert reopened.get("next") is not None
+        kept = reopened.get("good")
+        assert kept is not None
+        assert kept.metadata == {"revision": 1}
+        assert kept.embedding == [1.0]
+
+    def test_buffered_autosave_recovers_before_and_at_the_interval(self, tmp_path):
+        path = tmp_path / "vectors.json"
+        store = PersistentVectorStore(str(path), save_interval=2)
+        with pytest.raises(TypeError):
+            store.add("bad", [0.0], {"value": object()})
+        store.add("first", [1.0])
+        assert not path.exists()
+        with pytest.raises(TypeError):
+            store.add("second", [2.0], {"value": object()})
+        assert not path.exists()
+        assert store.count() == 1
+        store.add("second", [2.0])
+        assert PersistentVectorStore(str(path)).count() == 2
+
+    def test_flush_revalidates_mutable_entries_before_replacing_snapshot(
+        self, tmp_path
+    ):
+        path = tmp_path / "vectors.json"
+        store = PersistentVectorStore(str(path), auto_save=False)
+        store.add("first", [1.0])
+        store.flush()
+        previous = path.read_bytes()
+        entry = store.get("first")
+        assert entry is not None
+        entry.embedding[0] = float("inf")
+        with pytest.raises(ValueError):
+            store.flush()
+        assert path.read_bytes() == previous
+        entry.embedding[0] = 2.0
+        store.flush()
+        assert path.read_bytes() != previous
+
+    def test_snapshot_link_is_neither_followed_nor_replaced(self, tmp_path):
+        target = tmp_path / "target.json"
+        target.write_bytes(b'{"vectors":[]}')
+        path = tmp_path / "vectors.json"
+        store = PersistentVectorStore(str(path), save_interval=1)
+        store.add("kept", [1.0])
+        path.unlink()
+        path.symlink_to(target)
+        with pytest.raises(ValueError, match="symlink"):
+            PersistentVectorStore(str(path))
+        with pytest.raises(ValueError, match="symlink"):
+            store.delete("kept")
+        with pytest.raises(ValueError, match="symlink"):
+            store.clear()
+        assert store.get("kept") is not None
+        assert path.is_symlink()
+        assert target.read_bytes() == b'{"vectors":[]}'
+        path.unlink()
+        store.flush()
+        assert PersistentVectorStore(str(path)).get("kept") is not None
 
 
 # ---------------------------------------------------------------------------

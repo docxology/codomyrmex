@@ -14,7 +14,7 @@ Specification for the `synthetic_data` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/synthetic_data/
     __init__.py
     test_synthetic_data.py
@@ -32,4 +32,4 @@ tests/unit/synthetic_data/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../synthetic_data/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/synthetic_data/)

@@ -23,13 +23,13 @@ The Markov blanket (Pearl, 1988) formalizes the boundary between agent and envir
 ## Architectural Mapping
 
 | FEP Construct | Module | Source Path | Direct Correspondence |
-|--------------|--------|-------------|----------------------|
+| --- | --- | --- | --- |
 | Belief state | cerebrum/inference | [`active_inference.py:BeliefState`](../../src/codomyrmex/cerebrum/inference/active_inference.py) | `states: dict[str, float]` with `normalize()` and `entropy()` |
 | Variational free energy | cerebrum/inference | [`active_inference.py:VariationalFreeEnergy.compute()`](../../src/codomyrmex/cerebrum/inference/active_inference.py) | F = accuracy + complexity/precision |
 | Expected free energy | cerebrum/inference | [`active_inference.py:VariationalFreeEnergy.compute_expected_free_energy()`](../../src/codomyrmex/cerebrum/inference/active_inference.py) | EFE = expected_complexity + expected_ambiguity |
 | Policy selection | cerebrum/inference | [`active_inference.py:PolicySelector.select_policy()`](../../src/codomyrmex/cerebrum/inference/active_inference.py) | Softmax over -EFE with temperature parameter |
 | Active inference agent | cerebrum/inference | [`active_inference.py:ActiveInferenceAgent`](../../src/codomyrmex/cerebrum/inference/active_inference.py) | Full perception-action loop: `predict()`, `select_action()`, `update_beliefs()` |
-| Generative model | cerebrum/inference | [`bayesian.py:BayesianNetwork`](../../src/codomyrmex/cerebrum/inference/) | Transition model P(s'|s,a) and observation model P(o|s) |
+| Generative model | cerebrum/inference | [`bayesian.py:BayesianNetwork`](../../src/codomyrmex/cerebrum/inference/) | Transition model P(s'\|s,a) and observation model P(o\|s) |
 | Markov blanket | model_context_protocol | [`server.py`](../../src/codomyrmex/model_context_protocol/) | MCP tool schemas as formal blanket; internal state conditionally independent given API |
 | Amortized inference | skills/discovery | [`skill_registry.py`](../../src/codomyrmex/skills/) | Fast skill lookup as learned recognition model bypassing iterative search |
 
@@ -68,7 +68,7 @@ The Markov blanket (Pearl, 1988) formalizes the boundary between agent and envir
 - [The Free Energy Principle](../bio/free_energy.md) -- The biological perspective on FEP as brain theory
 - [Memory and Forgetting](../bio/memory_and_forgetting.md) -- Belief updating as memory formation and revision
 
-*Docxology references*: [active-inference-sim-lab](https://github.com/docxology/active-inference-sim-lab) (FEP toolkit with C++ core), [FEP_RL_VAE](https://github.com/docxology/FEP_RL_VAE) (variational autoencoder integrating FEP with RL), [RxInferExamples.jl](https://github.com/docxology/RxInferExamples.jl) (reactive message passing for probabilistic inference), [enactive_inference_model](https://github.com/docxology/enactive_inference_model) (hierarchical enactive inference model of mental action), [Active_Inference_for_Fun](https://github.com/docxology/Active_Inference_for_Fun) (educational sandbox with PyMDP)
+*Docxology references*: active-inference-sim-lab (FEP toolkit with C++ core), FEP_RL_VAE (variational autoencoder integrating FEP with RL), RxInferExamples.jl (reactive message passing for probabilistic inference), [enactive_inference_model](https://github.com/docxology/enactive_inference_model) (hierarchical enactive inference model of mental action), Active_Inference_for_Fun (educational sandbox with PyMDP)
 
 ---
 

@@ -186,7 +186,7 @@ class NASSearcher:
             n_layers=n_layers,
             d_model=d_model,
             n_heads=n_heads,
-            d_ff=d_model * 4,
+            d_ff=round(config.d_ff * d_model / config.d_model),
             dropout=dropout,
             activation=activation,
         )

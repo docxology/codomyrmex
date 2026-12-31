@@ -10,8 +10,8 @@ Requirements:
     GEMINI_API_KEY environment variable (for live generation)
 
 Usage:
-    # Dry run (no API key needed)
-    uv run python scripts/video/orchestrate.py
+    # Preview the destination without an API key or writes
+    uv run python scripts/video/orchestrate.py --dry-run --output-dir ./generated
 
     # Live generation
     GEMINI_API_KEY=<key> uv run python scripts/video/orchestrate.py
@@ -45,7 +45,6 @@ from codomyrmex.utils.cli_helpers import (
     print_warning,
     setup_logging,
 )
-from codomyrmex.video.generation.video_generator import VideoGenerator
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _CONFIG_PATH = _PROJECT_ROOT / "config" / "video" / "config.yaml"
@@ -62,19 +61,14 @@ def run_video_generation(
     model_override: str | None = None,
     aspect_ratio_override: str | None = None,
     duration_override: int | None = None,
+    output_dir_override: str | None = None,
+    dry_run: bool = False,
 ) -> bool:
     """Generate videos using parameters from config.
 
     Returns True on success, False on error or missing API key.
     """
     gen_cfg = config.get("generation", {}).get("video", {})
-
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        print_error("GEMINI_API_KEY not set — cannot run live generation.")
-        print_info("  Export GEMINI_API_KEY=<your-key> to enable generation.")
-        print_info(f"  Config: {_CONFIG_PATH.relative_to(_PROJECT_ROOT)}")
-        return False
 
     model = model_override or gen_cfg.get("model", "veo-2.0-generate-001")
     prompts = gen_cfg.get(
@@ -85,17 +79,32 @@ def run_video_generation(
     number_of_videos = gen_cfg.get("number_of_videos", 1)
     aspect_ratio = aspect_ratio_override or gen_cfg.get("aspect_ratio", "16:9")
     duration_seconds = duration_override or gen_cfg.get("duration_seconds", 5)
-    output_dir_str = config.get("output_dir_override") or gen_cfg.get(
-        "output_dir", "output"
-    )
-    output_dir = _PROJECT_ROOT / output_dir_str
+    if output_dir_override is not None:
+        output_dir = Path(output_dir_override).expanduser().resolve()
+    else:
+        output_dir = _PROJECT_ROOT / (
+            config.get("output_dir_override") or gen_cfg.get("output_dir", "output")
+        )
 
     print_info(f"  Model:            {model}")
     print_info(f"  Prompts to run:   {len(prompts)}")
     print_info(f"  Videos per pop:   {number_of_videos}")
     print_info(f"  Aspect ratio:     {aspect_ratio}")
     print_info(f"  Duration:         {duration_seconds}s")
-    print_info(f"  Output dir:       {output_dir_str}")
+    print_info(f"  Output dir:       {output_dir}")
+
+    if dry_run:
+        print_info("  Dry run complete. No provider was contacted or files generated.")
+        return True
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        print_error("GEMINI_API_KEY not set — cannot run live generation.")
+        print_info("  Export GEMINI_API_KEY=<your-key> to enable generation.")
+        print_info(f"  Config: {_CONFIG_PATH.relative_to(_PROJECT_ROOT)}")
+        return False
+
+    from codomyrmex.video.generation.video_generator import VideoGenerator
 
     generator = VideoGenerator()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -115,7 +124,7 @@ def run_video_generation(
                     total_idx = saved + 1
                     out_path = output_dir / f"video_{total_idx}.mp4"
                     out_path.write_bytes(video_bytes)
-                    print_success(f"    Saved → {out_path.relative_to(_PROJECT_ROOT)}")
+                    print_success(f"    Saved → {out_path}")
                     saved += 1
                 else:
                     uri = vid.get("uri") or vid.get("url")
@@ -173,7 +182,7 @@ def run_video_generation(
                         writer.close()
 
                         print_success(
-                            f"    [Fallback] Saved GenAI MP4 Video → {out_path.relative_to(_PROJECT_ROOT)}"
+                            f"    [Fallback] Saved GenAI MP4 Video → {out_path}"
                         )
                         saved += 1
                     else:
@@ -186,7 +195,7 @@ def run_video_generation(
                 print_error(f"  Generation failed for prompt {p_idx + 1}: {e}")
 
     if saved:
-        print_success(f"  {saved} total file(s) written to {output_dir_str}")
+        print_success(f"  {saved} total file(s) written to {output_dir}")
 
     return saved > 0
 
@@ -203,7 +212,15 @@ def parse_args() -> argparse.Namespace:
         "--aspect-ratio", choices=["16:9", "9:16"], help="Override aspect ratio"
     )
     parser.add_argument("--duration", type=int, help="Override duration in seconds")
-    parser.add_argument("--output-dir", help="Override output directory")
+    parser.add_argument(
+        "--output-dir",
+        help="Output directory, relative to the current directory or absolute",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview settings without contacting providers or writing media",
+    )
     return parser.parse_args()
 
 
@@ -221,6 +238,8 @@ def main() -> int:
         model_override=args.model,
         aspect_ratio_override=args.aspect_ratio,
         duration_override=args.duration,
+        output_dir_override=args.output_dir,
+        dry_run=args.dry_run,
     )
 
     if ok:

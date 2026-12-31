@@ -498,6 +498,39 @@ class TestJinja2LikeEngine:
         tpl = "{% if item in items %}found{% endif %}"
         assert engine.render(tpl, {"item": "b", "items": ["a", "b", "c"]}) == "found"
 
+    @pytest.mark.parametrize(
+        ("condition", "expected"),
+        [
+            ("x == 1 and y == 2", "yes"),
+            ("x == 1 and y != 2", "no"),
+            ("x == 1 or y == 8 and false", "yes"),
+            ("(x == 1 or y == 8) and false", "no"),
+            ("not x == 1 or y < 1", "no"),
+            ("x not in choices and y in choices", "yes"),
+            ("y not in choices", "no"),
+            ("name == 'red and blue' and x==1", "yes"),
+            ("name != 'red or blue' and choices | length == 1", "yes"),
+            ("x == 1 or missing > 0", "yes"),
+            ("x != 1 and missing > 0", "no"),
+            ("record.class == 'active'", "yes"),
+            ("choices.0 == 2", "yes"),
+            ("record.class != 'active' or choices.0 in choices", "yes"),
+            ("record.class == 'active' and choices.0 != 2", "no"),
+            ("record.and == 3 and choices.0 == 2", "yes"),
+            ("missing | default('red and blue') == name and choices.0 == 2", "yes"),
+        ],
+    )
+    def test_compound_condition_precedence(self, condition, expected):
+        template = "{% if " + condition + " %}yes{% else %}no{% endif %}"
+        context = {
+            "x": 1,
+            "y": 2,
+            "name": "red and blue",
+            "choices": [2],
+            "record": {"class": "active", "and": 3},
+        }
+        assert Jinja2LikeEngine().render(template, context) == expected
+
     def test_condition_not(self):
         engine = Jinja2LikeEngine(autoescape=False)
         tpl = "{% if not hidden %}visible{% endif %}"
@@ -563,17 +596,12 @@ class TestMustacheEngine:
         assert "&lt;b&gt;" in result
         assert "<b>" not in result
 
-    def test_triple_mustache_regex_limitation(self):
-        """Triple mustache {{{val}}} is not properly parsed by the current regex.
-
-        The _process_variables pattern r'\\{\\{([^#^/].+?)\\}\\}' captures '{val'
-        from '{{{val}}}', which does not pass the startswith('{') AND endswith('}')
-        check. This documents the current behavior rather than ideal Mustache spec.
-        """
-        engine = MustacheEngine()
-        result = engine.render("{{{val}}}", {"val": "<b>bold</b>"})
-        # Current implementation yields '}' due to regex mismatch
-        assert result == "}"
+    def test_triple_mustache_unescaped(self):
+        context = {"x": "<b>&</b>", "user": {"value": "<u>"}}
+        template = "{{{x}}}|{{x}}|{{{ user.value }}}|{{& x}}"
+        assert MustacheEngine().render(template, context) == (
+            "<b>&</b>|&lt;b&gt;&amp;&lt;/b&gt;|<u>|<b>&</b>"
+        )
 
     def test_ampersand_unescaped(self):
         engine = MustacheEngine()
@@ -610,19 +638,12 @@ class TestMustacheEngine:
         result = engine.render(tpl, ctx)
         assert result == "A B C "
 
-    def test_list_section_with_dot_limitation(self):
-        """Dot variable {{.}} is not matched by the variable regex.
-
-        The pattern r'\\{\\{([^#^/].+?)\\}\\}' requires at least 2 characters
-        after the [^#^/] character class, but '.' is only 1 character total.
-        This documents actual behavior.
-        """
+    def test_list_section_with_dot(self):
         engine = MustacheEngine()
         tpl = "{{#items}}{{.}} {{/items}}"
-        ctx = {"items": ["x", "y", "z"]}
-        result = engine.render(tpl, ctx)
-        # Dot variable is not substituted due to regex limitation
-        assert "{{.}}" in result
+        assert engine.render(tpl, {"items": ["x", "y", "z"]}) == "x y z "
+        tpl = "{{#items}}{{.}}|{{{.}}}{{/items}}"
+        assert engine.render(tpl, {"items": ["<b>&"]}) == "&lt;b&gt;&amp;|<b>&"
 
     def test_dict_section(self):
         engine = MustacheEngine()
@@ -680,12 +701,8 @@ class TestMustacheEngine:
         assert engine.render(tpl, {"val": "notempty"}) == "yes"
         assert engine.render(tpl, {"val": 0}) == ""
 
-    def test_triple_mustache_missing_limitation(self):
-        """Triple mustache with missing var also hits regex limitation."""
-        engine = MustacheEngine()
-        result = engine.render("{{{missing}}}", {})
-        # Same regex limitation as test_triple_mustache_regex_limitation
-        assert result == "}"
+    def test_triple_mustache_missing_is_empty(self):
+        assert MustacheEngine().render("pre{{{missing}}}post", {}) == "prepost"
 
     def test_ampersand_missing(self):
         engine = MustacheEngine()

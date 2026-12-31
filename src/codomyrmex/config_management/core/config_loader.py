@@ -8,8 +8,11 @@ import copy
 import json
 import os
 import re
+import stat
+import tempfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import jsonschema
@@ -257,6 +260,9 @@ class ConfigurationManager(ConfigValidationMixin):
         """
         self.config_dir = config_dir or os.path.join(os.getcwd(), "config")
         self.configurations: dict[str, Configuration] = {}
+        self._load_inputs: dict[
+            str, tuple[list[str] | None, str | None, dict[str, Any] | None]
+        ] = {}
         self.schemas: dict[str, ConfigSchema] = {}
         self.environment = os.getenv("ENVIRONMENT", "development")
 
@@ -265,8 +271,6 @@ class ConfigurationManager(ConfigValidationMixin):
             os.makedirs(self.config_dir, exist_ok=True)
         except (OSError, PermissionError):
             # If we can't create the directory, use a temporary location
-            import tempfile
-
             self.config_dir = tempfile.mkdtemp(prefix="codomyrmex_config_")
             logger.warning(
                 "Could not create config directory %s, using temporary location: %s",
@@ -293,14 +297,45 @@ class ConfigurationManager(ConfigValidationMixin):
         Returns:
             Configuration: Loaded and merged configuration
         """
+        # The display label omits absent files and includes non-file layers.
+        inputs = (
+            list(sources) if sources is not None else None,
+            schema_path,
+            copy.deepcopy(defaults),
+        )
+        config = self._read_configuration(name, *inputs, strict=False)
+        self._load_inputs[name] = inputs
+        self.configurations[name] = config
+        logger.info("Configuration loaded: %s from %s", name, config.source)
+        return config
+
+    def _read_configuration(
+        self,
+        name: str,
+        sources: list[str] | None,
+        schema_path: str | None,
+        defaults: dict[str, Any] | None,
+        *,
+        strict: bool,
+    ) -> Configuration:
+        """Build the next configuration without changing the live one."""
         logger.info("Loading configuration: %s", name)
 
         # Load schema if provided
         schema = None
-        if schema_path and os.path.exists(schema_path):
+        if schema_path and (strict or os.path.exists(schema_path)):
             schema = self._load_schema(schema_path)
+            if strict:
+                if schema is None:
+                    raise ValueError(
+                        f"Could not read configuration schema: {schema_path}"
+                    )
+                # Invalid schema documents are read failures. Validation of
+                # configuration values against a valid schema still only warns.
+                jsonschema.validators.validator_for(schema.schema).check_schema(
+                    schema.schema
+                )
 
-        # Default sources
         if sources is None:
             sources = [
                 f"{name}.yaml",
@@ -317,7 +352,7 @@ class ConfigurationManager(ConfigValidationMixin):
 
         # Load and merge configurations from sources
         for source in sources:
-            config_data = self._load_source(source)
+            config_data = self._load_source(source, strict=strict)
             if config_data:
                 deep_merge(merged_config, config_data)
                 source_list.append(source)
@@ -356,12 +391,11 @@ class ConfigurationManager(ConfigValidationMixin):
                 "Configuration validation errors for %s: %s", name, validation_errors
             )
 
-        self.configurations[name] = config
-        logger.info("Configuration loaded: %s from %s", name, config.source)
-
         return config
 
-    def _load_source(self, source: str) -> dict[str, Any] | None:
+    def _load_source(
+        self, source: str, *, strict: bool = False
+    ) -> dict[str, Any] | None:
         """Load configuration from a specific source."""
         # Handle different source types
         if source.startswith("env://"):
@@ -373,28 +407,37 @@ class ConfigurationManager(ConfigValidationMixin):
         if source.startswith("file://"):
             # File path
             file_path = source[7:]  # Remove "file://" prefix
-            return self._load_file(file_path)
+            return self._load_file(file_path, strict=strict)
 
         if source.startswith(("http://", "https://")):
             # HTTP/HTTPS URL
-            return self._load_from_url(source)
+            data = self._load_from_url(source)
+            if strict and not isinstance(data, dict):
+                raise ValueError("Could not read remote configuration mapping")
+            return data
 
         # Local file
         file_path = os.path.join(self.config_dir, source)
-        return self._load_file(file_path)
+        return self._load_file(file_path, strict=strict)
 
-    def _load_file(self, file_path: str) -> dict[str, Any] | None:
-        """Load configuration from file."""
-        if not os.path.exists(file_path):
-            return None
-
+    def _load_file(
+        self, file_path: str, *, strict: bool = False
+    ) -> dict[str, Any] | None:
+        """Read an optional file. On reload, only absence allows fallback."""
         try:
-            with open(file_path) as f:
+            with open(file_path, encoding="utf-8") as f:
                 if file_path.endswith((".yaml", ".yml")):
-                    return yaml.safe_load(f)
-                return json.load(f)
-
+                    data = yaml.safe_load(f)
+                else:
+                    data = json.load(f)
+            if strict and not isinstance(data, dict):
+                raise ValueError(f"Expected a configuration mapping: {file_path}")
+            return data
+        except FileNotFoundError:
+            return None
         except Exception as e:
+            if strict:
+                raise
             logger.error("Failed to load config file %s: %s", file_path, e)
             return None
 
@@ -479,17 +522,31 @@ class ConfigurationManager(ConfigValidationMixin):
             return False
 
         config = self.configurations[name]
-
+        pending: Path | None = None
         try:
-            parent = os.path.dirname(output_path)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
+            destination = Path(output_path)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                existing = destination.lstat()
+            except FileNotFoundError:
+                existing = None
+            if existing and not stat.S_ISREG(existing.st_mode):
+                raise ValueError("Configuration destination must be a regular file")
 
-            with open(output_path, "w") as f:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=destination.parent, delete=False
+            ) as f:
+                pending = Path(f.name)
                 if format.lower() == "yaml":
-                    yaml.dump(config.data, f, default_flow_style=False)
+                    yaml.safe_dump(config.data, f, default_flow_style=False)
                 else:
                     json.dump(config.data, f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            if existing:
+                pending.chmod(stat.S_IMODE(existing.st_mode))
+            pending.replace(destination)
+            pending = None
 
             logger.info("Configuration saved: %s to %s", name, output_path)
             return True
@@ -497,6 +554,12 @@ class ConfigurationManager(ConfigValidationMixin):
         except Exception as e:
             logger.error("Failed to save configuration %s: %s", name, e)
             return False
+        finally:
+            if pending is not None:
+                try:
+                    pending.unlink(missing_ok=True)
+                except OSError as exc:
+                    logger.warning("Could not remove temporary configuration: %s", exc)
 
     def validate_all_configurations(self) -> dict[str, list[str]]:
         """
@@ -528,13 +591,14 @@ class ConfigurationManager(ConfigValidationMixin):
             logger.error("Configuration not found: %s", name)
             return False
 
-        # Get original sources
-        original_config = self.configurations[name]
-        sources = original_config.source.split(", ")
-
-        # Reload configuration
+        if name not in self._load_inputs:
+            logger.error("No original load inputs for configuration: %s", name)
+            return False
         try:
-            self.load_configuration(name, sources)
+            config = self._read_configuration(
+                name, *self._load_inputs[name], strict=True
+            )
+            self.configurations[name] = config
             logger.info("Configuration reloaded: %s", name)
             return True
 

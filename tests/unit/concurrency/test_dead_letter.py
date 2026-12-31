@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,25 @@ def test_replay_in_progress_marker():
     saved = json.loads(lines[0])
     assert saved["replayed"] is True
     assert "replay_in_progress" not in saved
-    assert "replayed_at" in saved
+    for field in ("timestamp", "replayed_at"):
+        assert datetime.fromisoformat(saved[field]).tzinfo == UTC
+
+
+def test_replay_preserves_an_unrelated_historical_timestamp(tmp_path):
+    path = tmp_path / "events.jsonl"
+    original = {
+        "id": "prior",
+        "timestamp": "2025-01-01T00:00:00+00:00Z",
+        "operation": "previous",
+        "replayed": False,
+    }
+    path.write_text(json.dumps(original) + "\n", encoding="utf-8")
+    queue = DeadLetterQueue(path=str(path))
+    entry = queue.add(operation="current", args={}, error="failed")
+    assert queue.replay(entry, _dummy_callback)["success"]
+    previous, current = [json.loads(line) for line in path.read_text().splitlines()]
+    assert previous == original
+    assert datetime.fromisoformat(current["replayed_at"]).tzinfo == UTC
 
 
 def test_replay_crash_leaves_in_progress():

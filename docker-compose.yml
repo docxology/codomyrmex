@@ -9,8 +9,10 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: codomyrmex-app
+    entrypoint: ["python", "scripts/website/launch_dashboard.py"]
+    command: ["--host", "0.0.0.0", "--port", "8787"]
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     environment:
       - PYTHONUNBUFFERED=1
       - REDIS_URL=redis://redis:6379/0
@@ -21,11 +23,6 @@ services:
         condition: service_healthy
     volumes:
       - app-data:/app/data
-    healthcheck:
-      test: ["CMD", "python", "-c", "print('ok')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
     restart: unless-stopped
 
   # ── Redis Cache ──────────────────────────────────────────────────
@@ -71,15 +68,32 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: pm
     container_name: codomyrmex-dashboard
+    command: ["bun", "server.ts"]
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     environment:
       - PYTHONUNBUFFERED=1
       - REDIS_URL=redis://redis:6379/0
       - OLLAMA_BASE_URL=http://ollama:11434
       - CODOMYRMEX_ENV=docker
-      - DASHBOARD_PORT=8888
+      - PAI_PM_HOST=0.0.0.0
+      - PAI_PM_PORT=8888
+      - PAI_DIR=/home/bun/.claude
+    volumes:
+      - pm-state:/home/bun/.claude/MEMORY/STATE
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "if (!(await fetch('http://127.0.0.1:8888/api/health')).ok) process.exit(1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
     depends_on:
       redis:
         condition: service_healthy
@@ -87,5 +101,6 @@ services:
 
 volumes:
   app-data:
+  pm-state:
   redis-data:
   ollama-models:

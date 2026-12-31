@@ -39,7 +39,9 @@ Provides analytical intelligence about git repositories — not operational git 
    This enables zero-install usage (npx downloads on first run).
 
 3. **Vendor fallback**: If npx unavailable, tries `node vendor/gitnexus/dist/index.js`.
-   Build the vendor dist with `cd vendor/gitnexus && npm install && npm run build`.
+   `vendor/gitnexus` is an optional local checkout, not a submodule. Clone
+   `https://github.com/abhigyanpatwari/GitNexus` there and build with
+   `cd vendor/gitnexus && npm install && npm run build`.
 
 4. **Command caching**: `_resolve_cmd()` caches the resolved command list. Second call
    returns the same list object without re-checking PATH.
@@ -64,22 +66,20 @@ Provides analytical intelligence about git repositories — not operational git 
     is unavailable, a local stub decorator attaches `._mcp_tool_meta` to the function.
     This ensures auto-discovery works even when MCP is partially initialized.
 
-## Submodule: vendor/gitnexus
+## Optional checkout: vendor/gitnexus
 
-The GitNexus Node.js tool is vendored as a git submodule:
+The GitNexus Node.js tool is not a git submodule in this repository. Only its
+reference documentation is tracked under `src/codomyrmex/git_analysis/vendor/`;
+the source checkout is obtained separately when vendor-mode operation is wanted:
 
+```bash
+git clone https://github.com/abhigyanpatwari/GitNexus src/codomyrmex/git_analysis/vendor/gitnexus
+cd src/codomyrmex/git_analysis/vendor/gitnexus && npm install && npm run build
 ```
-.gitmodules entry:
-[submodule "src/codomyrmex/git_analysis/vendor/gitnexus"]
-    path = src/codomyrmex/git_analysis/vendor/gitnexus
-    url = https://github.com/abhigyanpatwari/GitNexus
-```
 
-The submodule is initialized with `git submodule update --init` or
-`git submodule add https://github.com/abhigyanpatwari/GitNexus src/codomyrmex/git_analysis/vendor/gitnexus`.
-
-The vendor source is not built by default. Users who want vendor-mode operation
-(without npx) must run `npm install && npm run build` in the vendor directory.
+The vendor source is not built by default, and CI does not populate it. Users who
+want vendor-mode operation (without npx) must clone and build it locally as shown
+above.
 
 ## Zero-Mock Policy Compliance
 
@@ -102,7 +102,7 @@ Installation options:
 
 1. `npm install -g gitnexus` — global install
 2. `npx gitnexus` — automatic download on first use (zero-install)
-3. Vendor build — `npm install && npm run build` in `vendor/gitnexus/`
+3. Vendor checkout — clone `https://github.com/abhigyanpatwari/GitNexus` into `vendor/gitnexus/` and run `npm install && npm run build`
 
 ## Navigation
 

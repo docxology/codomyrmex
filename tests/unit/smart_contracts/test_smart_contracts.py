@@ -315,7 +315,7 @@ class TestContractFunctionEncode:
                 {"name": "amount", "type": "uint256"},
             ],
         )
-        result = func.encode_call("0xrecipient", 1000)
+        result = func.encode_call(VALID_ETH_ADDRESS, 1000)
         assert isinstance(result, str)
         assert result.startswith("0x")
 
@@ -327,7 +327,7 @@ class TestContractFunctionEncode:
                 {"name": "amount", "type": "uint256"},
             ],
         )
-        result = func.encode_call("0xspender", 500)
+        result = func.encode_call(VALID_ETH_ADDRESS, 500)
         # After 0x prefix, all chars should be valid hex
         hex_part = result[2:]
         assert all(c in "0123456789abcdef" for c in hex_part)
@@ -335,8 +335,49 @@ class TestContractFunctionEncode:
     def test_encode_call_no_inputs(self):
         func = ContractFunction(name="totalSupply", inputs=[])
         result = func.encode_call()
-        assert result.startswith("0x")
-        assert len(result) > 2
+        assert result == "0x18160ddd"
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            (),
+            (VALID_ETH_ADDRESS,),
+            (VALID_ETH_ADDRESS, 1, 2),
+            (SHORT_ETH_ADDRESS, 1),
+            ("0x" + "g" * 40, 1),
+            (VALID_ETH_ADDRESS, -1),
+            (VALID_ETH_ADDRESS, 2**256),
+            (VALID_ETH_ADDRESS, True),
+        ],
+    )
+    def test_invalid_transfer_arguments_rejected(self, args):
+        function = ContractFunction("transfer", SAMPLE_ABI[0]["inputs"])
+        with pytest.raises(ValueError):
+            function.encode_call(*args)
+
+    @pytest.mark.parametrize(
+        ("amount", "word"), [(0, "0" * 64), (2**256 - 1, "f" * 64)]
+    )
+    def test_mixed_case_address_and_integer_bounds(self, amount, word):
+        function = ContractFunction("transfer", SAMPLE_ABI[0]["inputs"])
+        actual = function.encode_call("0x" + "Ab" * 20, amount)
+        assert actual == "0xa9059cbb" + "0" * 24 + "ab" * 20 + word
+
+    def test_bool_words_and_address_objects(self):
+        flag = ContractFunction("setFlag", [{"type": "bool"}])
+        assert flag.encode_call(True)[10:] == "0" * 63 + "1"
+        assert flag.encode_call(False)[10:] == "0" * 64
+        with pytest.raises(ValueError):
+            flag.encode_call("false")
+        owner = ContractFunction("balanceOf", [{"type": "address"}])
+        assert owner.encode_call(Address(VALID_ETH_ADDRESS)) == (
+            "0x70a08231" + "0" * 24 + "a" * 40
+        )
+
+    def test_unsupported_inputs_are_not_discarded(self):
+        function = ContractFunction("write", [{"type": "string"}])
+        with pytest.raises(ValueError, match="Unsupported ABI"):
+            function.encode_call("test")
 
     def test_different_functions_produce_different_selectors(self):
         func_a = ContractFunction(
@@ -345,7 +386,9 @@ class TestContractFunctionEncode:
         func_b = ContractFunction(
             name="approve", inputs=[{"name": "to", "type": "address"}]
         )
-        assert func_a.encode_call("0x1") != func_b.encode_call("0x1")
+        assert func_a.encode_call(VALID_ETH_ADDRESS) != func_b.encode_call(
+            VALID_ETH_ADDRESS
+        )
 
 
 @pytest.mark.unit
@@ -423,9 +466,8 @@ class TestContractCallFluent:
 
     def test_encode_calls_function(self, contract_with_abi):
         call = ContractCall(contract_with_abi, "transfer")
-        call.with_args("0xrecipient", 100)
-        encoded = call.encode()
-        assert encoded.startswith("0x")
+        call.with_args(VALID_ETH_ADDRESS, 100)
+        assert call.encode() == "0xa9059cbb" + "0" * 24 + "a" * 40 + "0" * 62 + "64"
 
     def test_encode_with_missing_function_raises_value_error(self, contract_with_abi):
         call = ContractCall(contract_with_abi, "nonexistent_function")
@@ -437,7 +479,7 @@ class TestContractCallFluent:
     ):
         call = (
             ContractCall(contract_with_abi, "transfer")
-            .with_args("0xrecipient", 100)
+            .with_args(VALID_ETH_ADDRESS, 100)
             .with_value(5000)
             .with_gas_limit(80000)
         )
@@ -450,7 +492,7 @@ class TestContractCallFluent:
         assert tx.value == 5000
         assert tx.gas_limit == 80000
         assert tx.nonce == 7
-        assert tx.data.startswith("0x")
+        assert tx.data == "0xa9059cbb" + "0" * 24 + "a" * 40 + "0" * 62 + "64"
 
 
 @pytest.mark.unit

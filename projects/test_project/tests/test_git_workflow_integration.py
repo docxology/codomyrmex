@@ -119,13 +119,24 @@ class TestGitWorkflowModule:
         assert result["is_git_repo"] is True
         assert result["current_branch"] is not None
 
-    def test_analyze_history_returns_dict(self):
-        """analyze_history() returns a dict with expected keys."""
+    def test_analyze_history_returns_dict(self, tmp_path, monkeypatch):
+        """Read a bounded slice of actual history without changing repository refs."""
+        from git import Repo
         from src.git_workflow import GitWorkflow
 
         wf = GitWorkflow()
+        if not wf.git_available or not (Path(REPO_ROOT) / ".git").exists():
+            pytest.skip("Requires a Git checkout with local commit history")
+        head = Repo(REPO_ROOT).head.commit
+        boundary = tmp_path / "shallow"
+        boundary.write_text(head.hexsha + "\n")
+        monkeypatch.setenv("GIT_SHALLOW_FILE", str(boundary))
         result = wf.analyze_history(REPO_ROOT)
-        assert isinstance(result, dict)
-        assert "commit_count" in result
+        assert result["analyzer_available"]
+        assert result["commit_count"] == 1
         assert "contributors" in result
-        assert "analyzer_available" in result
+        assert 0 < len(result["churn_files"]) <= 10
+        assert all(
+            entry["file"] and entry["change_count"] == 1
+            for entry in result["churn_files"]
+        )

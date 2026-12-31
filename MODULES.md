@@ -1,11 +1,11 @@
 # Codomyrmex Module Index
 
-130 top-level modules grouped by domain. Install extras with `uv sync --extra <group>`. Counts are measured in [docs/reference/inventory.md](docs/reference/inventory.md) and should be refreshed after structural changes.
+Top-level modules grouped by domain. Install extras with `uv sync --extra <group>`. Counts are measured in [docs/reference/inventory.md](docs/reference/inventory.md) and should be refreshed after structural changes.
 
 ## AI / ML Core
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `llm` | LLM provider abstraction (Ollama, OpenAI, Anthropic, Gemini) |
 | `model_ops` | Model evaluation, benchmarking, registry, fine-tuning |
 | `agents` | AI agent framework integrations and orchestration |
@@ -34,7 +34,7 @@
 ## Agents & Automation
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `aider` | AI pair programmer (aider-chat subprocess wrapper) — install via `uv tool install aider-chat` |
 | `soul` | Markdown-based persistent LLM memory (soul-agent wrapper) |
 | `orchestrator` | Workflow execution, scheduling, retry policies |
@@ -49,7 +49,7 @@
 ## Data & Storage
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `data_visualization` | Chart and dashboard generation, HTML export |
 | `database_management` | DB migrations and query utilities |
 | `documents` | Document models, formats, transformation, merging |
@@ -65,7 +65,7 @@
 ## Security & Privacy
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `security` | Vulnerability scanning, secret detection, code security audit |
 | `encryption` | Symmetric/asymmetric encryption utilities |
 | `crypto` | Key generation, hashing, hash verification |
@@ -77,7 +77,7 @@
 ## Infrastructure & Cloud
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `ci_cd_automation` | Pipeline generation, build orchestration, deployment |
 | `containerization` | Docker build/scan/run, Kubernetes orchestration |
 | `cloud` | Cloud instance management, S3, Infomaniak, Coda |
@@ -92,7 +92,7 @@
 ## Code & Development Tools
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `coding` | Code execution sandbox, review, debugging, static analysis |
 | `static_analysis` | Linting and security scanning wrappers |
 | `git_operations` | Version control automation (35+ MCP tools) |
@@ -114,7 +114,7 @@
 ## API & Web
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `api` | REST API framework, circuit breaker, pagination, mocking |
 | `model_context_protocol` | MCP server transport, decorators, discovery |
 | `scrape` | HTML content extraction, text similarity (Firecrawl) |
@@ -128,7 +128,7 @@
 ## Knowledge & Intelligence
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `skills` | Skill discovery, listing, invocation |
 | `plugin_system` | Plugin discovery and dependency resolution |
 | `validation` | Schema validation, config validation, summaries |
@@ -140,7 +140,7 @@
 ## Media & Sensors
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `audio` | Speech-to-text (Whisper), text-to-speech (pyttsx3, edge-tts) |
 | `video` | Video analysis, frame extraction, processing |
 | `image` | Image processing utilities |
@@ -152,7 +152,7 @@
 ## Observability & Platform
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `logging_monitoring` | Centralized structured logging and monitoring |
 | `telemetry` | Metrics, spans, SLO tracking, alerting |
 | `performance` | Benchmark comparison, regression detection |
@@ -172,7 +172,7 @@
 ## Research & Experimental
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `quantum` | Quantum computing interfaces |
 | `bio_simulation` | Biological simulation models |
 | `interpretability` | Model interpretability tools |
@@ -187,7 +187,7 @@
 ## Colony Kernel
 
 | Module | Description |
-|--------|-------------|
+| --- | --- |
 | `colony_kernel` | Artificial ecology control plane — pheromone pressure gradients, resource ledger, actuation gate (+1/0/-1), consequence memory, role adapter, pruning daemon, falsification worker, and MCP tool bridge. Closes the pressure→proposal→gate→action→consequence→memory→role→pressure loop. |
 
 ---

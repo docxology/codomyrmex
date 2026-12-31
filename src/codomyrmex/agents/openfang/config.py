@@ -38,12 +38,12 @@ class OpenFangConfig:
 
     @property
     def is_submodule_initialized(self) -> bool:
-        """True if vendor/openfang git submodule has been initialized."""
+        """True if vendor_dir contains an upstream openfang source checkout (name kept for API compatibility)."""
         return (self.vendor_path / "Cargo.toml").exists()
 
     @property
     def cargo_binary(self) -> Path:
-        """Path to compiled release binary inside vendor submodule."""
+        """Path to compiled release binary inside the vendor source checkout."""
         return self.vendor_path / "target" / "release" / "openfang"
 
 

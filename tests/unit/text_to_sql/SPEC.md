@@ -14,7 +14,7 @@ Specification for the `text_to_sql` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/text_to_sql/
     __init__.py
     test_text_to_sql.py
@@ -32,4 +32,4 @@ tests/unit/text_to_sql/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../text_to_sql/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/text_to_sql/)

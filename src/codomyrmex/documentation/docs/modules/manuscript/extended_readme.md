@@ -69,5 +69,5 @@ uv run ty check --output-format concise src/codomyrmex/manuscript
 ## Navigation
 
 - **Agent Guidance**: [AGENTS.md](AGENTS.md)
-- **Specification**: [SPEC.md](SPEC.md)
-- **API Specification**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
+- **Specification**: [SPEC.md](../../../../../../docs/modules/manuscript/SPEC.md)
+- **API Specification**: [API_SPECIFICATION.md](api_specification.md)

@@ -14,7 +14,7 @@ Specification for the `distillation` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/distillation/
     __init__.py
     test_distillation.py
@@ -32,4 +32,4 @@ tests/unit/distillation/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../distillation/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/distillation/)

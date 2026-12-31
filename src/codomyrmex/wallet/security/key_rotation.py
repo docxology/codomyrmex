@@ -127,6 +127,12 @@ class KeyRotation:
         Returns:
             The rotation record.
         """
+        for hook in tuple(self._pre_rotate_hooks):
+            try:
+                hook(user_id, old_wallet_id)
+            except Exception as exc:
+                logger.warning("Pre-rotate hook failed: %s", exc)
+
         record = RotationRecord(
             user_id=user_id,
             old_wallet_id=old_wallet_id,
@@ -172,7 +178,7 @@ class KeyRotation:
         return list(self._history[user_id])
 
     def add_pre_rotate_hook(self, hook: Callable) -> None:
-        """Register a callback to run before key rotation.
+        """Register a callback to run before recording a rotation.
 
         Args:
             hook: Callable that receives (user_id, old_wallet_id).

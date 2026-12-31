@@ -170,6 +170,25 @@ class TestKnowledgeSearchModule:
         results = ks.full_text_search("Python", docs)
         assert isinstance(results, list)
 
+    def test_full_text_search_keeps_ids_metadata_and_limits(self):
+        from src.knowledge_search import KnowledgeSearch
+
+        ks = KnowledgeSearch()
+        docs = [
+            {"id": "one", "content": "blue", "metadata": {"size": 1}},
+            {"id": "two", "content": "blue blue", "metadata": {"size": 2}},
+        ]
+        results = ks.full_text_search("blue", documents=docs)
+        assert {hit.document.id: hit.document.metadata for hit in results} == {
+            "one": {"size": 1},
+            "two": {"size": 2},
+        }
+        ks.build_index(docs)
+        (hit,) = ks.full_text_search("blue", top_k=1)
+        assert hit.document.id in {"one", "two"}
+        assert ks.full_text_search("blue", documents=[]) == []
+        assert ks.index.count() == 0
+
     def test_fuzzy_match_returns_list(self):
         """fuzzy_match() returns a list of strings."""
         from src.knowledge_search import KnowledgeSearch

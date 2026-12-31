@@ -147,6 +147,31 @@ class ScriptConfig:
         return asdict(self)
 
 
+class _ScriptParser(argparse.ArgumentParser):
+    """Keep parser defaults visible without treating them as CLI overrides."""
+
+    def add_subparsers(self, **kwargs):
+        # argparse merges a child's namespace into the parent. Only the root
+        # should supply script defaults for options the child never registered.
+        kwargs.setdefault("parser_class", argparse.ArgumentParser)
+        return super().add_subparsers(**kwargs)
+
+    def parse_known_args(self, args=None, namespace=None):
+        parsed, remaining = super().parse_known_args(args, namespace)
+        parsed._implicit_options = []
+        for name in (
+            "timeout",
+            "max_retries",
+            "output_format",
+            "log_level",
+            "log_format",
+        ):
+            if getattr(parsed, name, None) is None:
+                parsed._implicit_options.append(name)
+                setattr(parsed, name, getattr(ScriptConfig, name))
+        return parsed, remaining
+
+
 @dataclass
 class ScriptResult:
     """Standardized script execution result."""
@@ -216,7 +241,7 @@ class ScriptBase(ABC):
 
     def create_parser(self) -> argparse.ArgumentParser:
         """Create argument parser with standard arguments."""
-        parser = argparse.ArgumentParser(
+        parser = _ScriptParser(
             prog=self.name,
             description=self.description,
             formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -240,13 +265,11 @@ class ScriptBase(ABC):
             "--timeout",
             "-t",
             type=int,
-            default=300,
             help="Execution timeout in seconds (default: 300)",
         )
         exec_group.add_argument(
             "--max-retries",
             type=int,
-            default=3,
             help="Maximum retry attempts on failure (default: 3)",
         )
 
@@ -261,7 +284,6 @@ class ScriptBase(ABC):
         output_group.add_argument(
             "--output-format",
             choices=["json", "yaml", "text"],
-            default="json",
             help="Output format (default: json)",
         )
         output_group.add_argument(
@@ -274,7 +296,6 @@ class ScriptBase(ABC):
             "--log-level",
             "-l",
             choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
-            default="INFO",
             help="Logging level (default: INFO)",
         )
         log_group.add_argument(
@@ -285,7 +306,6 @@ class ScriptBase(ABC):
         log_group.add_argument(
             "--log-format",
             choices=["text", "json"],
-            default="text",
             help="Log format (default: text)",
         )
         log_group.add_argument(
@@ -364,25 +384,28 @@ Environment Variables:
         env_prefix = getattr(args, "env_prefix", self.name.upper().replace("-", "_"))
         config_data.update(self._load_env_config(env_prefix))
 
-        # Apply CLI arguments (highest priority)
-        cli_config = {
-            "dry_run": args.dry_run,
-            "verbose": args.verbose,
-            "quiet": args.quiet,
-            "output_dir": args.output_dir,
-            "output_format": args.output_format,
-            "save_output": not args.no_save,
-            "log_level": "DEBUG" if args.verbose else args.log_level,
-            "log_file": args.log_file,
-            "log_format": args.log_format,
-            "timeout": args.timeout,
-            "max_retries": args.max_retries,
-        }
-
-        # Only override if explicitly set
-        for key, value in cli_config.items():
-            if value is not None:
+        # Bare store_true flags and implicit parser defaults must not mask
+        # values supplied by the environment or configuration file.
+        implicit = getattr(args, "_implicit_options", ())
+        for key in (
+            "timeout",
+            "max_retries",
+            "output_dir",
+            "output_format",
+            "log_level",
+            "log_file",
+            "log_format",
+        ):
+            value = getattr(args, key, None)
+            if key not in implicit and value is not None:
                 config_data[key] = value
+        for key in ("dry_run", "quiet", "verbose"):
+            if getattr(args, key, False):
+                config_data[key] = True
+        if args.no_save:
+            config_data["save_output"] = False
+        if args.verbose:
+            config_data["log_level"] = "DEBUG"
 
         return ScriptConfig.from_dict(config_data)
 
@@ -391,11 +414,17 @@ Environment Variables:
         try:
             with open(path) as f:
                 if path.suffix in (".yaml", ".yml"):
-                    return yaml.safe_load(f) or {}
-                if path.suffix == ".json":
-                    return json.load(f)
-                self.log_warning(f"Unknown config format: {path.suffix}")
-                return {}
+                    data = yaml.safe_load(f)
+                elif path.suffix == ".json":
+                    data = json.load(f)
+                else:
+                    self.log_warning(f"Unknown config format: {path.suffix}")
+                    return {}
+                if data is None:
+                    return {}
+                if not isinstance(data, dict):
+                    raise ValueError("Expected a configuration mapping")
+                return data
         except Exception as e:
             logger.warning("Failed to load config file %s: %s", path, e)
             self.log_warning(f"Failed to load config file: {e}")
@@ -409,8 +438,13 @@ Environment Variables:
         for key, value in os.environ.items():
             if key.startswith(prefix):
                 config_key = key[len(prefix) :].lower()
-                # Parse boolean values
-                if value.lower() in ("true", "1", "yes"):
+                # Preserve numeric 0 and 1 for runtime settings.
+                if (
+                    config_key in ("timeout", "max_retries", "retry_delay")
+                    and value.isdigit()
+                ):
+                    config[config_key] = int(value)
+                elif value.lower() in ("true", "1", "yes"):
                     config[config_key] = True
                 elif value.lower() in ("false", "0", "no"):
                     config[config_key] = False
@@ -466,9 +500,9 @@ Environment Variables:
 
     def log_info(self, message: str) -> None:
         """Log info message."""
-        if self.logger and not self.config.quiet:
-            self.logger.info(message)
-        if not self.config.quiet:
+        if self.config is None or not self.config.quiet:
+            if self.logger:
+                self.logger.info(message)
             print(f"ℹ️  {message}")
 
     def log_success(self, message: str) -> None:
@@ -482,7 +516,7 @@ Environment Variables:
         self._warnings.append(message)
         if self.logger:
             self.logger.warning(message)
-        if not self.config.quiet:
+        if self.config is None or not self.config.quiet:
             print(f"⚠️  {message}")
 
     def log_error(self, message: str) -> None:
@@ -496,7 +530,7 @@ Environment Variables:
         """Log debug message."""
         if self.logger:
             self.logger.debug(message)
-        if self.config.verbose:
+        if self.config and self.config.verbose:
             print(f"🔍 {message}")
 
     def add_metric(self, name: str, value: Any) -> None:

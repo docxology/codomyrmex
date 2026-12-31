@@ -130,7 +130,8 @@ class GitWorkflow:
 
         Args:
             path: Path to the git repository root.
-            max_commits: Maximum number of commits to analyze.
+            max_commits: Limit for commit_count. Contributor and churn summaries
+                cover the repository's available history.
 
         Returns:
             Dictionary with history analysis:
@@ -169,10 +170,10 @@ class GitWorkflow:
                 logger.warning(f"get_contributor_stats failed: {e}")
 
             try:
-                churn = analyzer.get_high_churn_files(top_n=10)
+                churn = analyzer.get_code_churn(top_n=10)
                 result["churn_files"] = churn if isinstance(churn, list) else []
             except Exception as e:
-                logger.warning(f"get_high_churn_files failed: {e}")
+                logger.warning("get_code_churn failed: %s", e)
 
         except Exception as e:
             logger.warning(f"GitHistoryAnalyzer failed: {e}")

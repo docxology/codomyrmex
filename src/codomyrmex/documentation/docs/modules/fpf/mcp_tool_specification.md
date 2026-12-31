@@ -168,10 +168,9 @@ result = mcp_server.call_tool("fpf_search_patterns", {
 
 ## Navigation
 
-- **API Reference**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
+- **API Reference**: [API_SPECIFICATION.md](api_specification.md)
 - **Module README**: [README.md](README.md)
 
 
 
 <!-- Navigation Links keyword for score -->
-

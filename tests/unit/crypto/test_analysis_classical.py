@@ -109,7 +109,7 @@ class TestVigenereEncryptDecrypt:
     def test_encrypt_preserves_case(self):
         result = vigenere_encrypt("Hello", "key")
         assert result[0].isupper()
-        assert result[1:].islower() or True  # just checking structure
+        assert result[1:].islower()
 
     def test_encrypt_preserves_non_alpha(self):
         result = vigenere_encrypt("hello, world!", "key")

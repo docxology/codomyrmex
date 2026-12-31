@@ -1,6 +1,5 @@
 # Health - Technical Specification
 
-
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: May 2026
 
 ## Overview
@@ -12,7 +11,7 @@ Two-part framework: `HealthChecker` for on-demand system health probes with aggr
 ### `HealthChecker` (health_check.py)
 
 | Method | Parameters | Returns |
-|--------|-----------|---------|
+| --- | --- | --- |
 | `register` | `check: HealthCheck` | `None` |
 | `unregister` | `name: str` | `bool` |
 | `run` | `name: str` | `HealthCheckResult` |
@@ -25,12 +24,12 @@ Property: `check_count -> int`.
 
 `AggregateHealthReport` fields: `overall_status`, `checks` (list), `total_duration_ms`, `healthy_count`, `degraded_count`, `unhealthy_count`.
 
-Overall status logic: UNHEALTHY if any unhealthy, else DEGRADED if any degraded, else HEALTHY if any healthy, else UNKNOWN.
+A failed or timed-out check is counted as unhealthy. A critical failure makes the overall report unhealthy. Otherwise, failures and degraded checks make the report degraded. Healthy results take precedence over unknown results.
 
 ### `MaintenanceScheduler` (scheduler.py)
 
 | Method | Parameters | Returns |
-|--------|-----------|---------|
+| --- | --- | --- |
 | `register` | `task: MaintenanceTask` | `None` |
 | `unregister` | `name: str` | `bool` |
 | `get_task` | `name: str` | `MaintenanceTask \ None` |
@@ -42,11 +41,13 @@ Overall status logic: UNHEALTHY if any unhealthy, else DEGRADED if any degraded,
 
 Property: `task_count -> int`.
 
-`execute()` retry loop: tries action up to `max_retries + 1` times. On success, returns COMPLETED. On exhausted retries, returns FAILED with last error message. Updates `last_run`, `last_result`, and `run_count` on the task.
+On an action exception, `execute()` waits `retry_delay_seconds` before each retry, up to `max_retries` retries. It records the final result, completion time, and run count.
+
+Checks and actions run in daemon threads with a maximum wait of `timeout_ms` and `timeout_seconds` respectively. A deadline failure returns immediately without retrying. Python cannot cancel a running callback safely. The runner rejects overlapping calls for the same name until that callback exits. Callbacks should also bound their own I/O.
 
 ## Dependencies
 
-- **Internal**: None (standalone module using only stdlib)
+- The private `_deadline` runner uses standard-library threads, futures, and context variables.
 - **External**: `time`, `collections.abc`, `dataclasses`, `enum`
 
 ## Constraints
@@ -58,7 +59,7 @@ Property: `task_count -> int`.
 ## Error Handling
 
 | Error | Trigger |
-|-------|---------|
+| --- | --- |
 | `KeyError` | `run()` or `execute()` called with unregistered name |
 | Exception capture | Health check exceptions caught and returned as UNHEALTHY result |
 

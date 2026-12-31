@@ -47,7 +47,7 @@ class TaskQueue:
 
     def __init__(self):
         self._heap: list[PriorityTask] = []
-        self._tasks: dict[str, Task] = {}
+        self._tasks: dict[str, PriorityTask] = {}
         self._counter = 0
 
     def push(self, task: Task) -> None:
@@ -57,13 +57,13 @@ class TaskQueue:
         self._counter += 1
         item = PriorityTask(priority, self._counter, task)
         heapq.heappush(self._heap, item)
-        self._tasks[task.id] = task
+        self._tasks[task.id] = item
 
     def pop(self) -> Task | None:
         """Remove and return the highest priority task."""
         while self._heap:
             item = heapq.heappop(self._heap)
-            if item.task.id in self._tasks:
+            if self._tasks.get(item.task.id) is item:
                 del self._tasks[item.task.id]
                 return item.task
         return None
@@ -71,8 +71,9 @@ class TaskQueue:
     def peek(self) -> Task | None:
         """Return the highest priority task without removing it."""
         while self._heap:
-            if self._heap[0].task.id in self._tasks:
-                return self._heap[0].task
+            item = self._heap[0]
+            if self._tasks.get(item.task.id) is item:
+                return item.task
             heapq.heappop(self._heap)
         return None
 
@@ -85,7 +86,8 @@ class TaskQueue:
 
     def get(self, task_id: str) -> Task | None:
         """Get a task by ID without removing it."""
-        return self._tasks.get(task_id)
+        item = self._tasks.get(task_id)
+        return item.task if item else None
 
     def __len__(self) -> int:
         """Return the number of items."""
@@ -109,6 +111,10 @@ class DependencyGraph:
         self._dependents: dict[
             str, set[str]
         ] = {}  # task_id -> set of tasks depending on it
+
+    def __contains__(self, task_id: str) -> bool:
+        """Include queued jobs temporarily set aside during dispatch."""
+        return task_id in self._dependencies
 
     def add_task(self, task: Task) -> None:
         """Add a task and its dependencies to the graph."""
@@ -201,19 +207,37 @@ class TaskManager:
         self._running: dict[str, Task] = {}  # task_id -> Task
         self._completed: dict[str, TaskResult] = {}
         self._failed: dict[str, TaskResult] = {}
+        self._cancelled: set[str] = set()
         self._agent_tasks: dict[str, set[str]] = {}  # agent_id -> task_ids
         self._callbacks: list[Callable[[Task, TaskResult], None]] = []
+        self._workflow_waiters: set[asyncio.Future[None]] = set()
+
+    def _notify_workflows(self) -> None:
+        """Wake each dispatch pass, including one still examining the queue."""
+        for waiter in self._workflow_waiters:
+            if not waiter.done():
+                waiter.set_result(None)
 
     def submit(self, task: Task) -> str:
-        """Submit a task for execution.
+        """Submit a task for execution, replacing any prior terminal result.
+
+        Raises:
+            ValueError: If the task ID is already queued or running.
 
         Returns:
             The task ID.
 
         """
+        if task.id in self._graph:
+            raise ValueError(f"Task already queued or running: {task.id}")
+        self._completed.pop(task.id, None)
+        self._failed.pop(task.id, None)
+        self._cancelled.discard(task.id)
+        task.assigned_agent_id = None
         task.status = TaskStatus.QUEUED
         self._queue.push(task)
         self._graph.add_task(task)
+        self._notify_workflows()
         logger.info("Task submitted: %s (%s)", task.name, task.id)
         return task.id
 
@@ -235,6 +259,8 @@ class TaskManager:
             self._queue.remove(task_id)
             self._graph.remove_task(task_id)
             task.status = TaskStatus.CANCELLED
+            self._cancelled.add(task_id)
+            self._notify_workflows()
             logger.info("Task cancelled: %s", task_id)
             return True
         return False
@@ -251,35 +277,51 @@ class TaskManager:
         if agent_task_count >= self._max_concurrent:
             return None
 
-        completed_ids = set(self._completed.keys())
-
-        for _ in range(len(self._queue)):
-            task = self._queue.pop()
-            if task is None:
-                break
-
-            if not task.is_ready(list(completed_ids)):
-                self._queue.push(task)  # Re-queue
-                continue
-
-            if task.required_capabilities:
-                agent_caps = set(agent.get_capabilities())
-                if not set(task.required_capabilities).issubset(agent_caps):
-                    self._queue.push(task)
+        # Keep blocked high-priority tasks out of the heap until we have
+        # examined lower-priority prerequisites and other eligible work.
+        completed = list(self._completed)
+        deferred = []
+        try:
+            for _ in range(len(self._queue)):
+                task = self._queue.pop()
+                if task is None:
+                    break
+                blocked = [
+                    dep
+                    for dep in task.dependencies
+                    if dep in self._failed or dep in self._cancelled
+                ]
+                if blocked:
+                    self._fail_pending(
+                        task, f"Failed or cancelled dependencies: {', '.join(blocked)}"
+                    )
+                    # A callback may have resubmitted a completed prerequisite.
+                    completed = list(self._completed)
+                    continue
+                if not task.is_ready(completed) or (
+                    task.required_capabilities
+                    and not set(task.required_capabilities).issubset(
+                        agent.get_capabilities()
+                    )
+                ):
+                    deferred.append(task)
                     continue
 
-            task.status = TaskStatus.RUNNING
-            task.assigned_agent_id = agent.agent_id
-            self._running[task.id] = task
-
-            if agent.agent_id not in self._agent_tasks:
-                self._agent_tasks[agent.agent_id] = set()
-            self._agent_tasks[agent.agent_id].add(task.id)
-
-            logger.info("Task %s assigned to %s", task.name, agent.name)
-            return task
-
+                task.status = TaskStatus.RUNNING
+                task.assigned_agent_id = agent.agent_id
+                self._running[task.id] = task
+                self._agent_tasks.setdefault(agent.agent_id, set()).add(task.id)
+                logger.info("Task %s assigned to %s", task.name, agent.name)
+                return task
+        finally:
+            for waiting in deferred:
+                self._queue.push(waiting)
         return None
+
+    def _fail_pending(self, task: Task, reason: str) -> None:
+        self._record_result(
+            task, TaskResult(task_id=task.id, success=False, error=reason)
+        )
 
     def complete_task(self, result: TaskResult) -> None:
         """Mark a task as completed."""
@@ -293,6 +335,11 @@ class TaskManager:
         if task.assigned_agent_id and task.assigned_agent_id in self._agent_tasks:
             self._agent_tasks[task.assigned_agent_id].discard(task_id)
 
+        self._record_result(task, result)
+
+    def _record_result(self, task: Task, result: TaskResult) -> None:
+        """Record an executed or blocked task exactly once and notify observers."""
+        task_id = task.id
         if result.success:
             task.status = TaskStatus.COMPLETED
             self._completed[task_id] = result
@@ -303,6 +350,7 @@ class TaskManager:
             logger.warning("Task failed: %s - %s", task.name, result.error)
 
         self._graph.remove_task(task_id)
+        self._notify_workflows()
 
         for callback in self._callbacks:
             try:
@@ -312,6 +360,8 @@ class TaskManager:
 
     def get_task_status(self, task_id: str) -> TaskStatus | None:
         """Get the status of a task."""
+        if task_id in self._cancelled:
+            return TaskStatus.CANCELLED
         if task_id in self._completed:
             return TaskStatus.COMPLETED
         if task_id in self._failed:
@@ -359,6 +409,7 @@ class TaskManager:
         """Run all queued tasks as a workflow.
 
         Automatically assigns tasks to agents and waits for completion.
+        Blocked tasks receive failed results when no agent can make progress.
 
         Args:
             agents: list of agents to use.
@@ -371,16 +422,44 @@ class TaskManager:
         if on_progress:
             self.add_callback(on_progress)
 
+        workers: dict[asyncio.Task[None], Task] = {}
+        loop = asyncio.get_running_loop()
         try:
             while self._queue or self._running:
-                for agent in agents:
-                    if agent.state == AgentState.IDLE:
-                        task = self.get_next_task(agent)
-                        if task:
-                            # Execute task in background
-                            asyncio.create_task(self._execute_and_complete(agent, task))
+                # Register before dispatch. A synchronous failure callback can
+                # submit work or change an agent's capabilities during the scan.
+                changed = loop.create_future()
+                self._workflow_waiters.add(changed)
+                try:
+                    for agent in agents:
+                        if agent.state == AgentState.IDLE:
+                            task = self.get_next_task(agent)
+                            if task:
+                                worker = asyncio.create_task(
+                                    self._execute_and_complete(agent, task)
+                                )
+                                workers[worker] = task
 
-                await asyncio.sleep(0.1)  # Small delay to prevent busy-waiting
+                    if workers or self._running:
+                        # Agents can gain capabilities or finish unrelated work
+                        # without notifying this manager. Recheck eligibility
+                        # only while there is another job to dispatch.
+                        await asyncio.wait(
+                            [changed, *workers],
+                            timeout=0.1 if self._queue else None,
+                            return_when=asyncio.FIRST_COMPLETED,
+                        )
+                        for worker in list(workers):
+                            if worker.done():
+                                worker.result()
+                                del workers[worker]
+                    elif self._queue and not changed.done():
+                        # Only this pass's queue is known to be stalled. Let
+                        # observers react to one result before deciding again.
+                        self._fail_stalled_task()
+                finally:
+                    self._workflow_waiters.discard(changed)
+                    changed.cancel()
 
             results = {}
             results.update(self._completed)
@@ -388,8 +467,37 @@ class TaskManager:
             return results
 
         finally:
+            if workers:
+                for worker in workers:
+                    worker.cancel()
+                await asyncio.gather(*workers, return_exceptions=True)
+                # A worker cancelled before its first turn never enters
+                # _execute_and_complete. Only release this workflow's assignments.
+                for assigned in workers.values():
+                    if self._running.get(assigned.id) is assigned:
+                        self.complete_task(
+                            TaskResult(
+                                task_id=assigned.id,
+                                success=False,
+                                error="Task cancelled",
+                                agent_id=assigned.assigned_agent_id or "",
+                            )
+                        )
             if on_progress:
                 self.remove_callback(on_progress)
+
+    def _fail_stalled_task(self) -> None:
+        """Report one missing prerequisite, cycle, or capability mismatch."""
+        pending = self._queue.pop()
+        if pending is None:
+            return
+        missing = [dep for dep in pending.dependencies if dep not in self._completed]
+        reason = (
+            f"Unresolved dependencies: {', '.join(missing)}"
+            if missing
+            else "No eligible agent"
+        )
+        self._fail_pending(pending, reason)
 
     async def _execute_and_complete(
         self,
@@ -399,7 +507,13 @@ class TaskManager:
         """Execute a task and mark it complete."""
         try:
             result = await agent.process_task(task)
-            self.complete_task(result)
+        except asyncio.CancelledError:
+            result = TaskResult(
+                task_id=task.id,
+                success=False,
+                error="Task cancelled",
+                agent_id=agent.agent_id,
+            )
         except Exception as e:
             result = TaskResult(
                 task_id=task.id,
@@ -407,7 +521,7 @@ class TaskManager:
                 error=str(e),
                 agent_id=agent.agent_id,
             )
-            self.complete_task(result)
+        self.complete_task(result)
 
 
 __all__ = [

@@ -37,22 +37,30 @@ jobs:
 
       - name: Discover modules
         id: modules
+        shell: bash
+        env:
+          REQUESTED_MODULES: ${{ inputs.modules }}
         run: |
-          if [ "${{ inputs.modules }}" = "all" ]; then
+          if [ "$REQUESTED_MODULES" = "all" ]; then
             modules=$(find src/codomyrmex -maxdepth 1 -type d -not -name '__pycache__' -not -name 'output' -not -name 'template' -not -name 'codomyrmex' | xargs -I{} basename {} | sort | paste -sd, -)
           else
-            modules="${{ inputs.modules }}"
+            modules="$REQUESTED_MODULES"
           fi
-          echo "list=$modules" >> $GITHUB_OUTPUT
+          if ! [[ "$modules" =~ ^[a-zA-Z0-9_,[:blank:]-]+$ ]]; then
+            echo "Expected comma-separated module names" >&2
+            exit 1
+          fi
+          printf 'list=%s\n' "$modules" >> "$GITHUB_OUTPUT"
           echo "🎯 Target modules: $modules"
 
       - name: Generate task prompts
         id: prompts
+        shell: bash
+        env:
+          TASK_TEMPLATE: ${{ inputs.task_template }}
+          CUSTOM_PROMPT: ${{ inputs.custom_prompt }}
         run: |
-          template="${{ inputs.task_template }}"
-          custom="${{ inputs.custom_prompt }}"
-
-          case "$template" in
+          case "$TASK_TEMPLATE" in
             "docstrings-mcp-tests")
               prompt_tpl="For the {MODULE} module in the codomyrmex repository:
           1. Add comprehensive Google-style docstrings to all public functions and classes
@@ -71,24 +79,32 @@ jobs:
               prompt_tpl="Update documentation for the {MODULE} module: improve README.md, add USAGE_EXAMPLES.md, update API_SPECIFICATION.md, and ensure CHANGELOG.md is current."
               ;;
             "custom")
-              prompt_tpl="$custom"
+              prompt_tpl="$CUSTOM_PROMPT"
               ;;
           esac
 
-          echo "template=$prompt_tpl" >> $GITHUB_OUTPUT
+          delimiter=$(python3 -c 'import uuid; print(uuid.uuid4())')
+          {
+            printf 'template<<%s\n' "$delimiter"
+            printf '%s\n' "$prompt_tpl"
+            printf '%s\n' "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create issues for each module
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODULE_LIST: ${{ steps.modules.outputs.list }}
+          TEMPLATE: ${{ steps.prompts.outputs.template }}
+          TASK_TEMPLATE: ${{ inputs.task_template }}
         run: |
-          IFS=',' read -ra MODULES <<< "${{ steps.modules.outputs.list }}"
-          template="${{ steps.prompts.outputs.template }}"
+          IFS=',' read -ra MODULES <<< "$MODULE_LIST"
           created=0
 
           for mod in "${MODULES[@]}"; do
             mod=$(echo "$mod" | xargs)  # trim whitespace
-            prompt=$(echo "$template" | sed "s/{MODULE}/$mod/g")
-            title="[Jules] ${{ inputs.task_template }}: $mod"
+            prompt="${TEMPLATE//\{MODULE\}/$mod}"
+            title="[Jules] $TASK_TEMPLATE: $mod"
 
             echo "📤 Creating issue for $mod..."
             gh issue create \
@@ -101,6 +117,6 @@ jobs:
           echo ""
           echo "🏁 Created $created issues for ${#MODULES[@]} modules"
           echo "## Jules Batch Dispatch Summary" >> $GITHUB_STEP_SUMMARY
-          echo "- **Template**: ${{ inputs.task_template }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Template**: $TASK_TEMPLATE" >> $GITHUB_STEP_SUMMARY
           echo "- **Modules**: ${#MODULES[@]}" >> $GITHUB_STEP_SUMMARY
           echo "- **Issues created**: $created" >> $GITHUB_STEP_SUMMARY

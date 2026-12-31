@@ -86,12 +86,10 @@ def test_e2e_full_pipeline():
 
     # Search
     results = client.search("system")
-    assert len(results) >= 0
-
-    # Get pattern
-    if results:
-        pattern = client.get_pattern(results[0].id)
-        assert pattern is not None
+    assert results, "The bundled specification contains patterns about systems"
+    pattern = client.get_pattern(results[0].id)
+    assert pattern is not None
+    assert pattern.id == results[0].id
 
     # Export
     with TemporaryDirectory() as tmpdir:

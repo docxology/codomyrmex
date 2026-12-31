@@ -1,7 +1,7 @@
 """Shamir's Secret Sharing over a prime field.
 
 Implements (k, n) threshold secret sharing where any k shares can
-reconstruct the original secret, but k-1 shares reveal no information.
+reconstruct the original secret. Each share records the public byte length.
 Uses Lagrange interpolation over GF(p) for reconstruction.
 """
 
@@ -28,10 +28,12 @@ class Share:
     Attributes:
         index: The x-coordinate (evaluation point), a positive integer.
         value: The y-coordinate (polynomial evaluation), an integer mod PRIME.
+        secret_length: Original byte length, or None for legacy shares.
     """
 
     index: int
     value: int
+    secret_length: int | None = None
 
 
 def _int_from_bytes(data: bytes) -> int:
@@ -70,8 +72,8 @@ def _evaluate_polynomial(coefficients: list[int], x: int, prime: int) -> int:
 def split_secret(secret: bytes, n: int, k: int) -> list[Share]:
     """Split a secret into n shares with a threshold of k.
 
-    Any k shares can reconstruct the secret; fewer than k shares
-    reveal no information about the secret (information-theoretic security).
+    Any k shares can reconstruct the secret. The original byte length is
+    public metadata and must be retained when serializing shares.
 
     Args:
         secret: The secret bytes to split. Must be non-empty and
@@ -106,7 +108,7 @@ def split_secret(secret: bytes, n: int, k: int) -> list[Share]:
     shares = []
     for i in range(1, n + 1):
         y = _evaluate_polynomial(coefficients, i, PRIME)
-        shares.append(Share(index=i, value=y))
+        shares.append(Share(index=i, value=y, secret_length=len(secret)))
 
     logger.info("Secret split into %d shares (threshold=%d)", n, k)
     return shares
@@ -130,6 +132,12 @@ def reconstruct_secret(shares: list[Share]) -> bytes:
     """
     if len(shares) < 2:
         raise ProtocolError("Need at least 2 shares for reconstruction")
+
+    length = shares[0].secret_length
+    if length is not None and (not isinstance(length, int) or length < 1):
+        raise ProtocolError("Invalid secret length")
+    if any(s.secret_length != length for s in shares):
+        raise ProtocolError("Shares must agree on the original secret length")
 
     indices = [s.index for s in shares]
     if len(set(indices)) != len(indices):
@@ -158,14 +166,16 @@ def reconstruct_secret(shares: list[Share]) -> bytes:
         secret_int = (secret_int + y_i * lagrange_coeff) % PRIME
 
     result = _int_to_bytes(secret_int)
+    if length is not None:
+        result = result.rjust(length, b"\x00")
     logger.info("Secret reconstructed successfully (%d bytes)", len(result))
     return result
 
 
 def generate_share_commitment(share: Share) -> bytes:
-    """Generate a commitment for a share (simplified Feldman-style).
+    """Generate a SHA-256 commitment for a share.
 
-    This creates a SHA-256 hash binding the share index to its value,
+    This creates a SHA-256 hash binding the share index, value and byte length,
     which can later be used to verify the share has not been tampered with.
 
     Args:
@@ -176,6 +186,9 @@ def generate_share_commitment(share: Share) -> bytes:
     """
     logger.debug("Generating commitment for share index=%d", share.index)
     h = hashlib.sha256()
+    if share.secret_length is not None:
+        h.update(b"codomyrmex.share.v2")
+        h.update(share.secret_length.to_bytes(8, byteorder="big"))
     h.update(share.index.to_bytes(4, byteorder="big"))
     h.update(_int_to_bytes(share.value))
     return h.digest()

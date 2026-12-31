@@ -33,6 +33,10 @@ uv run python scripts/agents/hermes/run_hermes.py --prompt "Continue task" --nam
 uv run python scripts/agents/hermes/run_hermes.py --prompt "What is 2+2?" --quiet
 ```
 
+When Hermes selects Ollama, `--model` overrides the model for this invocation.
+The Hermes CLI backend rejects that option because it has no per-run model
+setting. The command leaves the installed CLI configuration unchanged.
+
 ### 3. Session Interpretability
 
 Interrogates recent conversational states from the local SQLite store:

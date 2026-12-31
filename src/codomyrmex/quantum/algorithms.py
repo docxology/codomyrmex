@@ -49,11 +49,16 @@ def w_state(n: int) -> QuantumCircuit:
     circuit = QuantumCircuit(n)
     # Put qubit 0 in |1⟩
     circuit.x(0)
-    # Distribute with controlled rotations
+    # Leave 1/sqrt(n) at i and pass the remaining amplitude to i + 1.
     for i in range(n - 1):
-        theta = math.acos(math.sqrt(1.0 / (n - i)))
-        circuit.ry(i, theta)
+        half_angle = math.acos(1 / math.sqrt(n - i))
+        # A controlled RY(2 * half_angle) decomposed into supported gates.
+        circuit.ry(i + 1, half_angle)
         circuit.cnot(i, i + 1)
+        circuit.ry(i + 1, -half_angle)
+        circuit.cnot(i, i + 1)
+        # Clear i exactly when the excitation moved forward.
+        circuit.cnot(i + 1, i)
     return circuit
 
 

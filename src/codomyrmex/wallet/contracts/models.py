@@ -1,9 +1,16 @@
 """Smart contract models and data types."""
 
-import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+
+from .utils import (
+    compute_selector,
+    encode_address,
+    encode_function_call,
+    encode_uint256,
+    is_valid_address,
+)
 
 
 class Network(Enum):
@@ -82,8 +89,37 @@ class ContractFunction:
     view: bool = False
 
     def encode_call(self, *args) -> str:
-        """Encode function call data (simplified)."""
-        selector = hashlib.sha3_256(
-            f"{self.name}({','.join(i['type'] for i in self.inputs)})".encode()
-        ).hexdigest()[:8]
-        return f"0x{selector}"
+        """Encode supported static ABI types, rejecting incomplete calls."""
+        if len(args) != len(self.inputs):
+            raise ValueError(f"Expected {len(self.inputs)} arguments, got {len(args)}")
+
+        types = [item["type"] for item in self.inputs]
+        words = []
+        for kind, value in zip(types, args, strict=True):
+            if kind == "address":
+                address = str(value) if isinstance(value, Address) else value
+                if (
+                    not isinstance(address, str)
+                    or len(address) != 42
+                    or not is_valid_address(address)
+                ):
+                    raise ValueError(
+                        "Expected an address with 40 hex digits and 0x prefix"
+                    )
+                words.append(encode_address(address))
+            elif kind == "uint256":
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, int)
+                    or not 0 <= value < 2**256
+                ):
+                    raise ValueError("Expected a uint256 integer")
+                words.append(encode_uint256(value))
+            elif kind == "bool":
+                if not isinstance(value, bool):
+                    raise ValueError("Expected a boolean")
+                words.append(encode_uint256(int(value)))
+            else:
+                raise ValueError(f"Unsupported ABI type: {kind}")
+        selector = compute_selector(f"{self.name}({','.join(types)})")
+        return encode_function_call(selector, *words)

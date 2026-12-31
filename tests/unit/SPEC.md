@@ -11,12 +11,12 @@
 
 ## Coverage Requirements
 
-| Metric          | Baseline                                                                                                                                     | Target       | Gate                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------- |
-| Line coverage   | varies per run                                                                                                                               | 60%+ stretch | CI fails below **60%** floor (`pyproject.toml`) |
-| Tests collected | 36,028 (August 2026; complete locked dependency profile; `uv run --locked --all-groups --all-extras python scripts/doc_inventory.py --pytest`) | growing      | `uv run pytest tests --collect-only -q`         |
-| Skipped         | varies                                                                                                                                       | minimize     | —                                               |
-| Failures        | 0                                                                                                                                            | 0            | Blocks merge                                    |
+| Metric | Baseline | Target | Gate |
+| --- | --- | --- | --- |
+| Line coverage | varies per run | 60%+ stretch | CI fails below **60%** floor (`pyproject.toml`) |
+| Tests collected | 36,028 (August 2026; complete locked dependency profile; `uv run --locked --all-groups --all-extras python scripts/doc_inventory.py --pytest`) | growing | `uv run pytest tests --collect-only -q` |
+| Skipped | varies | minimize | — |
+| Failures | 0 | 0 | Blocks merge |
 
 ## Naming Conventions
 
@@ -52,6 +52,13 @@ Tests MUST use:
 - `tmp_path` for isolated filesystem operations
 - `@pytest.mark.skipif` for tests that require unavailable services
 - `pytest.importorskip()` for optional SDK dependencies
+
+For unavailable external services, the [testing strategy](../../docs/development/testing-strategy.md#zero-mock-policy-clarified)
+permits named `Fake*` implementations in `tests/_fakes/` or `tests/_doubles/`.
+They must document the preserved boundary and derive results from input or
+state. Exercise real client behavior and verify outcomes. Arbitrary return
+values, implicit method creation and call-recording stand-ins remain prohibited.
+See the [cloud fixtures](../_fakes/README.md) for examples.
 
 ## Test Marker Requirements
 
@@ -131,4 +138,4 @@ The latest host-capable coverage-gated sweep recorded **34,304 passed, 1,096 ski
 - **Parent**: [../README.md](../README.md)
 - **Readme**: [README.md](README.md)
 - **Agents**: [AGENTS.md](AGENTS.md)
-- **Repository Root**: [README.md](../../../../README.md)
+- **Repository Root**: [README.md](../../README.md)

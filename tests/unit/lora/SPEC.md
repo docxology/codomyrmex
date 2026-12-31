@@ -14,7 +14,7 @@ Specification for the `lora` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/lora/
     __init__.py
     test_lora.py
@@ -32,4 +32,4 @@ tests/unit/lora/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../lora/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/lora/)

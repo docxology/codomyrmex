@@ -11,7 +11,7 @@ class MustacheEngine(TemplateEngine):
     """Mustache-style logic-less templates."""
 
     _SECTION_PATTERN = re.compile(r"\{\{([#^])(.+?)\}\}(.*?)\{\{/\2\}\}", re.DOTALL)
-    _VAR_PATTERN = re.compile(r"\{\{([^#^/].+?)\}\}")
+    _VAR_PATTERN = re.compile(r"\{\{\{([^{}]+)\}\}\}|\{\{(?![#^/])([^{}]+)\}\}")
 
     def __init__(self):
         pass
@@ -86,20 +86,15 @@ class MustacheEngine(TemplateEngine):
         """Process {{variable}} expressions with optional triple-mustache or & unescaped."""
 
         def replace(match):
-            name = match.group(1).strip()
-
-            if name.startswith("{") and name.endswith("}"):
-                value = self._resolve_path(name[1:-1], context)
-                return str(value) if value is not None else ""
-
-            if name.startswith("&"):
-                value = self._resolve_path(name[1:].strip(), context)
-                return str(value) if value is not None else ""
-
+            triple, regular = match.groups()
+            name = (triple or regular).strip()
+            raw = triple is not None or name.startswith("&")
+            if triple is None and raw:
+                name = name[1:].strip()
             value = self._resolve_path(name, context)
             if value is None:
                 return ""
-            return html.escape(str(value))
+            return str(value) if raw else html.escape(str(value))
 
         return self._VAR_PATTERN.sub(replace, template)
 

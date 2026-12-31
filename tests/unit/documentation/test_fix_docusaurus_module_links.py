@@ -94,3 +94,19 @@ def test_prefix_for_depth_matches_parent_under_root(fixer_mod, tmp_path: Path) -
     parent.mkdir(parents=True)
     pre = fixer_mod.prefix_for(parent, root)
     assert pre == "../../../"
+
+
+@pytest.mark.unit
+def test_rewrite_missing_python_sources(fixer_mod, tmp_path):
+    mirror = fixer_mod.modules_root(tmp_path) / "sample"
+    mirror.mkdir(parents=True)
+    source = tmp_path / "src" / "codomyrmex" / "sample"
+    source.mkdir()
+    (source / "kernel.py").touch()
+    (mirror / "models.py").touch()
+
+    content = "[kernel](kernel.py#entry) [models](models.py)"
+    updated = fixer_mod.transform_content(content, "sample", mirror, tmp_path)
+    assert "src/codomyrmex/sample/kernel.py#entry" in updated
+    assert "[models](models.py)" in updated
+    assert fixer_mod.transform_content(updated, "sample", mirror, tmp_path) == updated
