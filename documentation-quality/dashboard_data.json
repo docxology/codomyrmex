@@ -1,11 +1,21 @@
 {
-  "generated": "2026-12-31T05:57:24.112457",
+  "generated": "2026-12-31T06:01:01.041260",
   "links": {
     "total": 16533,
     "broken": 0,
     "valid": 15993,
     "external": 540
   },
-  "quality": {},
-  "agents": {}
+  "quality": {
+    "files": 5490,
+    "avg_score": 99.17213114754098,
+    "min_score": 75,
+    "max_score": 100,
+    "placeholder_total": 1
+  },
+  "agents": {
+    "total": 1379,
+    "valid": 1379,
+    "avg_score": 100.0
+  }
 }
