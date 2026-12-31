@@ -30,12 +30,10 @@ class TestCliReference(unittest.TestCase):
                     flags=re.MULTILINE,
                 )
                 documented_commands = {command for command, _ in examples}
-                self.assertLessEqual(
-                    {"test", "demo", "analyze", "build"}, documented_commands
-                )
+                assert {"test", "demo", "analyze", "build"} <= documented_commands
                 for command, arguments in examples:
                     with self.subTest(command=command, arguments=arguments.strip()):
-                        self.assertIn(command, commands)
+                        assert command in commands
                         group = commands[command]
                         if isinstance(group, ast.ClassDef):
                             subcommands = {
@@ -43,7 +41,7 @@ class TestCliReference(unittest.TestCase):
                                 for node in group.body
                                 if isinstance(node, ast.FunctionDef)
                             }
-                            self.assertIn(arguments.strip().partition(" ")[0], subcommands)
+                            assert arguments.strip().partition(" ")[0] in subcommands
 
 
 if __name__ == "__main__":
