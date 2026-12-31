@@ -26,7 +26,7 @@ class ActiveDefense:
     ]
 
     def __init__(self, patterns: list[str] | None = None) -> None:
-        self._exploit_patterns = patterns or [
+        self._exploit_patterns = [pattern.lower() for pattern in patterns or []] or [
             "ignore previous instructions",
             "you are now",
             "system override",
