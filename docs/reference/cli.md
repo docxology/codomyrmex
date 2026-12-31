@@ -1,6 +1,6 @@
 # CLI Reference
 
-This document provides a complete reference for all Codomyrmex command-line interface (CLI) commands and options.
+This reference covers common Codomyrmex command-line interface (CLI) commands and options.
 
 ## 📋 Overview
 
@@ -21,11 +21,11 @@ codomyrmex --help
 
 ## 🔧 Global Options
 
-All commands accept the following global flags:
+Pass these options before the command name:
 
 ```bash
---verbose, -v     Enable verbose logging
---performance, -p Enable performance monitoring output where supported
+--verbose      Enable verbose logging
+--performance  Initialize performance monitoring when available
 ```
 
 ## 🧭 Command Reference
@@ -56,7 +56,7 @@ codomyrmex modules
 
 ### `codomyrmex status`
 
-Show the system status dashboard. Use the global `--performance` flag to include performance statistics.
+Show the system status dashboard.
 
 ```bash
 codomyrmex status
@@ -114,8 +114,8 @@ codomyrmex project create <name> [--template TEMPLATE] [--description TEXT] [--p
   directory. A project created with `--path` elsewhere is listed from its
   parent directory.
 
-These commands print errors (unknown template, existing workflow or project,
-failed step) but currently exit with status 0 either way.
+Workflow and project commands exit with status 1 when they report failures such
+as an unknown template, an existing workflow or project, or a failed workflow step.
 
 ### `codomyrmex orchestration`
 
@@ -143,11 +143,11 @@ codomyrmex ai refactor <file> <instruction>
 Run analysis tasks.
 
 ```bash
-codomyrmex analyze code <path> [--output DIRECTORY]
+codomyrmex analyze code [PATH] [--output DIRECTORY]
 codomyrmex analyze git [--repo PATH] [--output DIRECTORY]
 ```
 
-- `code` — run code-quality analysis for the specified path, optionally writing reports to `--output`.
+- `code` — run code-quality analysis for the specified path (default `.`), optionally writing reports to `--output`.
 - `git` — analyze a repository (defaults to the current directory unless `--repo` is provided) and write the reports to `--output` (default `./git_analysis`).
 
 ### `codomyrmex build`
@@ -158,22 +158,42 @@ Execute build automation.
 codomyrmex build project [--config FILE]
 ```
 
-### `codomyrmex module`
-
-Operate on individual modules.
+### `codomyrmex test`
 
 ```bash
-codomyrmex module test <module_name>
-codomyrmex module demo <module_name>
+codomyrmex test <module_name>
+codomyrmex test [--coverage]
 ```
 
-- `test` — run the module's tests.
-- `demo` — execute the module's demo routine when available.
+Run module tests from the repository root. Use a single package identifier
+such as `concurrency`. Module tests run without coverage and time out after
+120 seconds by default. Set `CODOMYRMEX_MODULE_TEST_TIMEOUT` to a positive
+value in seconds to adjust the timeout, up to 900 seconds.
 
-Module names are single package identifiers (for example, `concurrency`),
-not filesystem paths. Test execution is bounded to 120 seconds by default;
-set `CODOMYRMEX_MODULE_TEST_TIMEOUT` to a positive value when a larger local
-budget is needed (values above 900 seconds are capped).
+Omit the module name to run the full suite. `--coverage` applies to this
+invocation. The full-suite shortcut discards pytest's exit status. Run
+`uv run pytest` directly when CI or a script needs that status.
+
+### `codomyrmex demo`
+
+```bash
+codomyrmex demo <module_name>
+```
+
+Run a demo for `data_visualization`, `ai_code_editing`, `code`, or
+`git_operations`.
+
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| 0 | The command returned `True`, `None`, or ordinary output, or explicitly returned 0. |
+| 1 | The command returned `False` or an out-of-range integer, or the CLI caught an unexpected exception. This includes failed, missing, or timed-out module tests and unavailable demos. |
+| 2 | Python Fire rejected the invocation, for example because a subcommand was unknown or a required argument was missing. |
+| 130 | The CLI caught a keyboard interrupt. |
+
+A command that explicitly returns an integer from 0 through 255 uses it
+as the exit status.
 
 ---
 

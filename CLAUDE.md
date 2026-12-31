@@ -61,11 +61,13 @@ codomyrmex status                # System status dashboard
 codomyrmex shell                 # Interactive shell
 codomyrmex workflow list         # List workflows
 codomyrmex project list          # List projects
-codomyrmex ai generate           # AI code generation
-codomyrmex analyze <path>        # Code analysis
-codomyrmex build <path>          # Project build
+codomyrmex ai generate <prompt>  # AI code generation
+codomyrmex analyze code <path>   # Code analysis
+codomyrmex analyze git           # Git history analysis
+codomyrmex build project         # Project build (optional --config FILE)
 codomyrmex test <module>         # Run module tests
-codomyrmex fpf fetch <url>       # FPF fetch/parse/export
+codomyrmex demo code             # Run the code execution demo
+codomyrmex fpf fetch             # Fetch the default FPF repository
 codomyrmex skills list           # Skill management
 ```
 
