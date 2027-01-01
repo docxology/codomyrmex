@@ -7,7 +7,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1328,
+      "word_count": 1375,
       "link_count": 1
     }
   },
@@ -43,7 +43,7 @@
       "heading_count": 27,
       "placeholder_count": 0,
       "code_block_count": 7,
-      "word_count": 1515,
+      "word_count": 1486,
       "link_count": 25
     }
   },
@@ -67,7 +67,7 @@
       "heading_count": 39,
       "placeholder_count": 0,
       "code_block_count": 10,
-      "word_count": 5407,
+      "word_count": 5504,
       "link_count": 561
     }
   },
@@ -103,8 +103,8 @@
       "heading_count": 24,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 1379,
-      "link_count": 7
+      "word_count": 1386,
+      "link_count": 8
     }
   },
   {
@@ -127,8 +127,8 @@
       "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 681,
-      "link_count": 46
+      "word_count": 594,
+      "link_count": 43
     }
   },
   {
@@ -136,10 +136,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 179,
+      "heading_count": 181,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 12446,
+      "word_count": 13255,
       "link_count": 7
     }
   },
@@ -187,7 +187,7 @@
       "heading_count": 34,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 2460,
+      "word_count": 2470,
       "link_count": 7
     }
   },
@@ -199,8 +199,8 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 730,
-      "link_count": 2
+      "word_count": 619,
+      "link_count": 3
     }
   },
   {
@@ -852,15 +852,13 @@
   },
   {
     "file": ".github/workflows/README.md",
-    "score": 90,
-    "issues": [
-      "Document appears too short"
-    ],
+    "score": 100,
+    "issues": [],
     "metrics": {
-      "heading_count": 2,
+      "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 14,
+      "word_count": 233,
       "link_count": 0
     }
   },
@@ -869,10 +867,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 9,
+      "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 443,
+      "word_count": 517,
       "link_count": 1
     }
   },
@@ -3774,7 +3772,7 @@
       "heading_count": 5,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 69,
+      "word_count": 104,
       "link_count": 2
     }
   },
@@ -5181,11 +5179,11 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 5,
+      "heading_count": 6,
       "placeholder_count": 0,
-      "code_block_count": 1,
-      "word_count": 372,
-      "link_count": 4
+      "code_block_count": 2,
+      "word_count": 467,
+      "link_count": 6
     }
   },
   {
@@ -5475,11 +5473,11 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 7,
+      "heading_count": 8,
       "placeholder_count": 0,
-      "code_block_count": 4,
-      "word_count": 560,
-      "link_count": 5
+      "code_block_count": 5,
+      "word_count": 741,
+      "link_count": 7
     }
   },
   {
@@ -5487,10 +5485,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 9,
+      "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 400,
+      "word_count": 590,
       "link_count": 3
     }
   },
@@ -8646,7 +8644,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 6,
-      "word_count": 614,
+      "word_count": 647,
       "link_count": 5
     }
   },
@@ -10232,7 +10230,7 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 101,
+      "word_count": 126,
       "link_count": 2
     }
   },
@@ -12261,8 +12259,8 @@
     "metrics": {
       "heading_count": 20,
       "placeholder_count": 0,
-      "code_block_count": 2,
-      "word_count": 882,
+      "code_block_count": 3,
+      "word_count": 948,
       "link_count": 8
     }
   },
@@ -15308,8 +15306,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 104,
-      "link_count": 4
+      "word_count": 297,
+      "link_count": 5
     }
   },
   {
@@ -16924,7 +16922,7 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 139,
+      "word_count": 177,
       "link_count": 0
     }
   },
@@ -17424,7 +17422,7 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 2,
-      "word_count": 499,
+      "word_count": 545,
       "link_count": 9
     }
   },
@@ -17642,8 +17640,8 @@
       "heading_count": 5,
       "placeholder_count": 0,
       "code_block_count": 2,
-      "word_count": 231,
-      "link_count": 6
+      "word_count": 381,
+      "link_count": 7
     }
   },
   {
@@ -17651,10 +17649,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 10,
+      "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 247,
+      "word_count": 457,
       "link_count": 4
     }
   },
@@ -17666,7 +17664,7 @@
       "heading_count": 7,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 258,
+      "word_count": 320,
       "link_count": 7
     }
   },
@@ -18010,7 +18008,7 @@
       "heading_count": 16,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 742,
+      "word_count": 694,
       "link_count": 5
     }
   },
@@ -18108,7 +18106,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 412,
+      "word_count": 450,
       "link_count": 4
     }
   },
@@ -18462,7 +18460,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 195,
+      "word_count": 208,
       "link_count": 0
     }
   },
@@ -18584,7 +18582,7 @@
       "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 493,
+      "word_count": 626,
       "link_count": 4
     }
   },
@@ -18634,7 +18632,7 @@
       "heading_count": 9,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 370,
+      "word_count": 446,
       "link_count": 4
     }
   },
@@ -19035,10 +19033,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 8,
+      "heading_count": 9,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 221,
+      "word_count": 285,
       "link_count": 4
     }
   },
@@ -19184,7 +19182,7 @@
       "heading_count": 22,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 430,
+      "word_count": 471,
       "link_count": 4
     }
   },
@@ -20588,7 +20586,7 @@
       "heading_count": 32,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1273,
+      "word_count": 1297,
       "link_count": 5
     }
   },
@@ -20901,10 +20899,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 14,
+      "heading_count": 13,
       "placeholder_count": 0,
-      "code_block_count": 3,
-      "word_count": 224,
+      "code_block_count": 2,
+      "word_count": 314,
       "link_count": 4
     }
   },
@@ -21456,7 +21454,7 @@
       "heading_count": 23,
       "placeholder_count": 0,
       "code_block_count": 9,
-      "word_count": 1005,
+      "word_count": 1256,
       "link_count": 4
     }
   },
@@ -21802,7 +21800,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 374,
+      "word_count": 431,
       "link_count": 4
     }
   },
@@ -22380,7 +22378,7 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 220,
+      "word_count": 240,
       "link_count": 0
     }
   },
@@ -22796,7 +22794,7 @@
       "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 192,
+      "word_count": 258,
       "link_count": 0
     }
   },
@@ -23261,10 +23259,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 26,
+      "heading_count": 25,
       "placeholder_count": 0,
-      "code_block_count": 14,
-      "word_count": 604,
+      "code_block_count": 13,
+      "word_count": 677,
       "link_count": 7
     }
   },
@@ -23600,7 +23598,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 503,
+      "word_count": 535,
       "link_count": 4
     }
   },
@@ -23674,7 +23672,7 @@
       "heading_count": 4,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 37,
+      "word_count": 45,
       "link_count": 1
     }
   },
@@ -23700,7 +23698,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 159,
+      "word_count": 165,
       "link_count": 1
     }
   },
@@ -26862,7 +26860,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 216,
+      "word_count": 236,
       "link_count": 4
     }
   },
@@ -27091,10 +27089,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 47,
+      "heading_count": 48,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 923,
+      "word_count": 1083,
       "link_count": 0
     }
   },
@@ -27154,7 +27152,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 541,
+      "word_count": 674,
       "link_count": 0
     }
   },
@@ -27166,7 +27164,7 @@
       "heading_count": 31,
       "placeholder_count": 0,
       "code_block_count": 5,
-      "word_count": 809,
+      "word_count": 807,
       "link_count": 0
     }
   },
@@ -27178,7 +27176,7 @@
       "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 5,
-      "word_count": 699,
+      "word_count": 703,
       "link_count": 0
     }
   },
@@ -27228,7 +27226,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 386,
+      "word_count": 420,
       "link_count": 4
     }
   },
@@ -27278,7 +27276,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 357,
+      "word_count": 422,
       "link_count": 4
     }
   },
@@ -27412,7 +27410,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 390,
+      "word_count": 422,
       "link_count": 4
     }
   },
@@ -27462,7 +27460,7 @@
       "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 362,
+      "word_count": 404,
       "link_count": 4
     }
   },
@@ -27562,7 +27560,7 @@
       "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 328,
+      "word_count": 345,
       "link_count": 4
     }
   },
@@ -29122,7 +29120,7 @@
       "heading_count": 29,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 680,
+      "word_count": 707,
       "link_count": 3
     }
   },
@@ -29234,7 +29232,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 602,
+      "word_count": 614,
       "link_count": 4
     }
   },
@@ -31538,7 +31536,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 702,
+      "word_count": 803,
       "link_count": 0
     }
   },
@@ -34702,7 +34700,7 @@
       "heading_count": 27,
       "placeholder_count": 0,
       "code_block_count": 4,
-      "word_count": 1317,
+      "word_count": 1393,
       "link_count": 4
     }
   },
@@ -34812,7 +34810,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 633,
+      "word_count": 857,
       "link_count": 4
     }
   },
@@ -36218,7 +36216,7 @@
       "heading_count": 76,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1352,
+      "word_count": 1412,
       "link_count": 4
     }
   },
@@ -36350,7 +36348,7 @@
       "heading_count": 17,
       "placeholder_count": 0,
       "code_block_count": 2,
-      "word_count": 602,
+      "word_count": 697,
       "link_count": 3
     }
   },
@@ -36599,10 +36597,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 6,
+      "heading_count": 7,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 117,
+      "word_count": 188,
       "link_count": 0
     }
   },
@@ -36974,7 +36972,7 @@
       "heading_count": 18,
       "placeholder_count": 0,
       "code_block_count": 5,
-      "word_count": 721,
+      "word_count": 769,
       "link_count": 3
     }
   },
@@ -37048,8 +37046,8 @@
       "heading_count": 30,
       "placeholder_count": 0,
       "code_block_count": 16,
-      "word_count": 1608,
-      "link_count": 5
+      "word_count": 2340,
+      "link_count": 6
     }
   },
   {
@@ -37254,8 +37252,8 @@
       "heading_count": 18,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 764,
-      "link_count": 4
+      "word_count": 841,
+      "link_count": 5
     }
   },
   {
@@ -40774,7 +40772,7 @@
       "heading_count": 19,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 599,
+      "word_count": 639,
       "link_count": 0
     }
   },
@@ -41144,7 +41142,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 574,
+      "word_count": 601,
       "link_count": 4
     }
   },
@@ -41228,7 +41226,7 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 103,
+      "word_count": 127,
       "link_count": 2
     }
   },
@@ -41239,8 +41237,8 @@
     "metrics": {
       "heading_count": 9,
       "placeholder_count": 0,
-      "code_block_count": 0,
-      "word_count": 374,
+      "code_block_count": 1,
+      "word_count": 389,
       "link_count": 4
     }
   },
@@ -41252,7 +41250,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 175,
+      "word_count": 188,
       "link_count": 1
     }
   },
@@ -41978,7 +41976,7 @@
       "heading_count": 21,
       "placeholder_count": 0,
       "code_block_count": 7,
-      "word_count": 1345,
+      "word_count": 1465,
       "link_count": 4
     }
   },
@@ -42076,7 +42074,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 591,
+      "word_count": 646,
       "link_count": 4
     }
   },
@@ -42360,7 +42358,7 @@
       "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 659,
+      "word_count": 774,
       "link_count": 4
     }
   },
@@ -44194,7 +44192,7 @@
       "heading_count": 21,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 355,
+      "word_count": 354,
       "link_count": 3
     }
   },
@@ -44244,7 +44242,7 @@
       "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 364,
+      "word_count": 386,
       "link_count": 4
     }
   },
@@ -46426,7 +46424,7 @@
       "heading_count": 14,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 501,
+      "word_count": 694,
       "link_count": 4
     }
   },
@@ -46722,7 +46720,7 @@
       "heading_count": 8,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 266,
+      "word_count": 303,
       "link_count": 5
     }
   },
@@ -47368,7 +47366,7 @@
       "heading_count": 15,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 529,
+      "word_count": 565,
       "link_count": 4
     }
   },
@@ -47640,7 +47638,7 @@
       "heading_count": 15,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 563,
+      "word_count": 644,
       "link_count": 4
     }
   },
@@ -47864,7 +47862,7 @@
       "heading_count": 36,
       "placeholder_count": 0,
       "code_block_count": 27,
-      "word_count": 1582,
+      "word_count": 1626,
       "link_count": 0
     }
   },
@@ -48286,7 +48284,7 @@
       "heading_count": 11,
       "placeholder_count": 0,
       "code_block_count": 1,
-      "word_count": 462,
+      "word_count": 490,
       "link_count": 4
     }
   },
@@ -48502,7 +48500,7 @@
       "heading_count": 18,
       "placeholder_count": 0,
       "code_block_count": 3,
-      "word_count": 488,
+      "word_count": 540,
       "link_count": 3
     }
   },
@@ -49190,7 +49188,7 @@
       "heading_count": 13,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 617,
+      "word_count": 689,
       "link_count": 4
     }
   },
@@ -49334,7 +49332,7 @@
       "heading_count": 17,
       "placeholder_count": 0,
       "code_block_count": 8,
-      "word_count": 854,
+      "word_count": 911,
       "link_count": 0
     }
   },
@@ -49538,7 +49536,7 @@
       "heading_count": 9,
       "placeholder_count": 0,
       "code_block_count": 4,
-      "word_count": 381,
+      "word_count": 447,
       "link_count": 4
     }
   },
@@ -50980,7 +50978,7 @@
       "heading_count": 12,
       "placeholder_count": 0,
       "code_block_count": 2,
-      "word_count": 384,
+      "word_count": 438,
       "link_count": 3
     }
   },
@@ -62724,7 +62722,7 @@
       "heading_count": 9,
       "placeholder_count": 0,
       "code_block_count": 2,
-      "word_count": 201,
+      "word_count": 239,
       "link_count": 6
     }
   },
@@ -64245,11 +64243,11 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 15,
+      "heading_count": 16,
       "placeholder_count": 0,
-      "code_block_count": 17,
-      "word_count": 2821,
-      "link_count": 26
+      "code_block_count": 18,
+      "word_count": 2954,
+      "link_count": 28
     }
   },
   {
@@ -65236,7 +65234,7 @@
       "heading_count": 40,
       "placeholder_count": 0,
       "code_block_count": 33,
-      "word_count": 1911,
+      "word_count": 1901,
       "link_count": 13
     }
   },
@@ -65284,7 +65282,7 @@
       "heading_count": 46,
       "placeholder_count": 0,
       "code_block_count": 32,
-      "word_count": 1883,
+      "word_count": 1878,
       "link_count": 17
     }
   },
@@ -65308,7 +65306,7 @@
       "heading_count": 24,
       "placeholder_count": 0,
       "code_block_count": 15,
-      "word_count": 1295,
+      "word_count": 1278,
       "link_count": 16
     }
   },
@@ -65585,10 +65583,10 @@
       "Found 1 placeholders/TODOs"
     ],
     "metrics": {
-      "heading_count": 2353,
+      "heading_count": 2358,
       "placeholder_count": 1,
       "code_block_count": 16,
-      "word_count": 373184,
+      "word_count": 374262,
       "link_count": 0
     }
   },
@@ -65660,8 +65658,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1094,
-      "link_count": 21
+      "word_count": 1102,
+      "link_count": 19
     }
   },
   {
@@ -65672,8 +65670,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1160,
-      "link_count": 21
+      "word_count": 1168,
+      "link_count": 19
     }
   },
   {
@@ -65696,8 +65694,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1116,
-      "link_count": 21
+      "word_count": 1124,
+      "link_count": 17
     }
   },
   {
@@ -65720,8 +65718,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 969,
-      "link_count": 15
+      "word_count": 977,
+      "link_count": 14
     }
   },
   {
@@ -65732,8 +65730,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1110,
-      "link_count": 17
+      "word_count": 1118,
+      "link_count": 16
     }
   },
   {
@@ -65744,8 +65742,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 850,
-      "link_count": 20
+      "word_count": 858,
+      "link_count": 18
     }
   },
   {
@@ -65756,8 +65754,8 @@
       "heading_count": 6,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 1052,
-      "link_count": 21
+      "word_count": 1060,
+      "link_count": 19
     }
   },
   {
@@ -65929,9 +65927,9 @@
     "metrics": {
       "heading_count": 12,
       "placeholder_count": 0,
-      "code_block_count": 0,
-      "word_count": 408,
-      "link_count": 1
+      "code_block_count": 1,
+      "word_count": 475,
+      "link_count": 6
     }
   },
   {
@@ -66038,7 +66036,7 @@
       "heading_count": 18,
       "placeholder_count": 0,
       "code_block_count": 14,
-      "word_count": 677,
+      "word_count": 678,
       "link_count": 8
     }
   },
@@ -66110,7 +66108,7 @@
       "heading_count": 70,
       "placeholder_count": 0,
       "code_block_count": 42,
-      "word_count": 2074,
+      "word_count": 2086,
       "link_count": 8
     }
   },
@@ -66559,10 +66557,10 @@
     "score": 100,
     "issues": [],
     "metrics": {
-      "heading_count": 9,
+      "heading_count": 10,
       "placeholder_count": 0,
       "code_block_count": 0,
-      "word_count": 163,
+      "word_count": 252,
       "link_count": 3
     }
   },
