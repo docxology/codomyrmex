@@ -372,7 +372,7 @@ jobs:
       - name: Run TruffleHog
         # v3.63.7 expanded commit messages into its bash script (shell
         # injection on push); v3.97.4+ passes commit IDs through env.
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # trufflesecurity/trufflehog@v3.100.2
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # trufflesecurity/trufflehog@v3.101.0
         with:
           path: ./
           version: 3.99.2
