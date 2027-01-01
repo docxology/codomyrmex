@@ -41,11 +41,15 @@ WORKDIR /app
 COPY --from=builder /usr/local/bin/uv /usr/local/bin/uv
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src /app/src
-COPY --chmod=0644 scripts/website/launch_dashboard.py scripts/website/
-RUN mkdir -p output data && chown codo:codo output data
+COPY scripts/website/launch_dashboard.py scripts/website/
+RUN mkdir -p output data \
+    && chmod 0755 /app /app/scripts /app/scripts/website output data \
+    && chmod 0644 /app/scripts/website/launch_dashboard.py \
+    && chown codo:codo output data
 
 # Copy project config
-COPY --chmod=0644 pyproject.toml ./
+COPY pyproject.toml ./
+RUN chmod 0644 pyproject.toml
 
 # Ensure venv is on PATH
 ENV PATH="/app/.venv/bin:${PATH}" \
