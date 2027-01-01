@@ -450,3 +450,52 @@ class TestPromptEvaluator:
         d = result.to_dict()
         assert "weighted_score" in d
         assert "scores" in d
+
+
+@pytest.mark.unit
+def test_version_history_owns_independent_template_snapshots():
+    template = PromptTemplate(
+        name="greet",
+        template_str="Hello {name}",
+        version="draft",
+        metadata={"labels": ["initial"]},
+    )
+    manager = VersionManager()
+    first = manager.create_version(template)
+    template.template_str = "Hi {name}"
+    template.metadata["labels"].append("edited")
+    second = manager.create_version(template)
+    assert template.version == "draft"
+    assert first.template.version == first.version == "1.0.0"
+    assert first.template.template_str == "Hello {name}"
+    assert first.template.metadata == {"labels": ["initial"]}
+    assert second.template.version == second.version == "1.0.1"
+    assert "Hi {name}" in manager.diff("greet", first.version, second.version)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("kind", ["semantic", "custom"])
+def test_unregistered_evaluator_errors_until_registered(kind):
+    from codomyrmex.prompt_engineering.testing import (
+        EvaluationType,
+        ExactMatchEvaluator,
+        PromptTestCase,
+        PromptTester,
+        PromptTestSuite,
+        TestStatus,
+    )
+
+    mode = EvaluationType(kind)
+    suite = PromptTestSuite("checks").add_test(
+        PromptTestCase("one", "hello", expected_output="HELLO", evaluation_type=mode)
+    )
+    tester = PromptTester()
+    result = tester.run(suite, str.upper).results[0]
+    assert result.status is TestStatus.ERROR
+    assert result.score == 0
+    assert result.error and kind in result.error
+
+    tester.register_evaluator(mode, ExactMatchEvaluator())
+    assert tester.run(suite, str.upper).results[0].passed
+    mismatch = tester.run(suite, lambda prompt: f"{prompt}!")
+    assert mismatch.results[0].status is TestStatus.FAILED

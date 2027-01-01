@@ -14,7 +14,7 @@ Specification for the `peft` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/peft/
     __init__.py
     test_peft.py
@@ -32,4 +32,4 @@ tests/unit/peft/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../peft/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/peft/)

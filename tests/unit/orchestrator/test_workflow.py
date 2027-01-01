@@ -337,3 +337,54 @@ async def test_workflow_progress_callback():
 
     # Should have received progress events
     assert len(progress_events) > 0
+
+
+@pytest.mark.asyncio
+async def test_workflow_injects_results_only_when_accepted():
+    async def plain():
+        return 7
+
+    def sync(*, _task_results):
+        return _task_results["plain"].value + 1
+
+    async def variadic(**kwargs):
+        return kwargs["_task_results"]["sync"].value * 2
+
+    def explicit(_task_results):
+        return _task_results
+
+    workflow = Workflow("inputs")
+    workflow.add_task("plain", plain)
+    workflow.add_task("sync", sync, dependencies=["plain"])
+    workflow.add_task("variadic", variadic, dependencies=["sync"])
+    workflow.add_task("explicit", explicit, kwargs={"_task_results": "given"})
+    workflow.add_task("positional", explicit, args=["bound"])
+    assert await workflow.run() == {
+        "plain": 7,
+        "sync": 8,
+        "variadic": 16,
+        "explicit": "given",
+        "positional": "bound",
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail", [False, True])
+async def test_workflow_propagates_skips_through_dependencies(fail):
+    def root():
+        raise ValueError("failed prerequisite")
+
+    workflow = Workflow("blocked", fail_fast=not fail)
+    workflow.add_task("last", lambda: 3, dependencies=["middle"])
+    workflow.add_task("middle", lambda: 2, dependencies=["first"])
+    workflow.add_task("first", root, condition=lambda _: fail)
+    workflow.add_task("independent", lambda: 4)
+
+    results = await workflow.run()
+    assert results == {"first": None, "middle": None, "last": None, "independent": 4}
+    assert workflow.tasks["first"].status is (
+        TaskStatus.FAILED if fail else TaskStatus.SKIPPED
+    )
+    for name in ("middle", "last"):
+        assert workflow.tasks[name].status is TaskStatus.SKIPPED
+        assert workflow.tasks[name].attempts == 0

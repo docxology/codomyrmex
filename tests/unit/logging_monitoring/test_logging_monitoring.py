@@ -51,6 +51,33 @@ class TestLoggingMonitoring:
         assert "Test error message" in log_content
         assert "test_module" in log_content  # Logger name should be in log
 
+    def test_logger_fixture_preserves_environment(self, monkeypatch, request, tmp_path):
+        monkeypatch.setenv("CODOMYRMEX_LOG_LEVEL", "WARNING")
+        monkeypatch.delenv("CODOMYRMEX_LOG_FILE", raising=False)
+        root = logging.getLogger()
+        previous_level = root.level
+
+        def check_teardown():
+            assert root.level == previous_level
+            assert handler not in root.handlers
+            assert handler.stream is None
+            assert os.environ["CODOMYRMEX_LOG_LEVEL"] == "WARNING"
+            assert "CODOMYRMEX_LOG_FILE" not in os.environ
+
+        request.addfinalizer(check_teardown)
+        fixture = request.getfixturevalue("real_logger_fixture")
+        assert fixture["log_file"].parent == tmp_path
+        handler = next(
+            h
+            for h in root.handlers
+            if isinstance(h, logging.FileHandler)
+            and Path(h.baseFilename) == fixture["log_file"]
+        )
+        fixture["logger"].debug("fixture debug message")
+        assert "fixture debug message" in fixture["log_file"].read_text(
+            encoding="utf-8"
+        )
+
     def test_setup_logging_with_file_output(self, tmp_path):
         """Test setup_logging with real file output configuration."""
         from codomyrmex.logging_monitoring import get_logger

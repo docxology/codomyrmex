@@ -11,8 +11,6 @@ Tests cover:
 Total: ~11 tests in a single TestInfomaniakModuleExports class.
 """
 
-from _stubs import Stub
-
 
 class TestInfomaniakModuleExports:
     """Comprehensive tests for the infomaniak package public API surface."""
@@ -133,34 +131,32 @@ class TestInfomaniakModuleExports:
     # 3. OpenStackBase has context manager protocol
     # -----------------------------------------------------------------
 
-    def test_openstack_base_context_manager(self):
+    def test_openstack_base_context_manager(self, account):
         """InfomaniakOpenStackBase supports __enter__ and __exit__."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
         assert hasattr(InfomaniakOpenStackBase, "__enter__")
         assert hasattr(InfomaniakOpenStackBase, "__exit__")
 
-        stub_conn = Stub()
-        base = InfomaniakOpenStackBase(stub_conn)
+        base = InfomaniakOpenStackBase(account)
 
         with base as ctx:
             assert ctx is base
 
-        stub_conn.close.assert_called_once()
+        assert account.closed
 
     # -----------------------------------------------------------------
     # 4. S3Base has context manager protocol
     # -----------------------------------------------------------------
 
-    def test_s3_base_context_manager(self):
+    def test_s3_base_context_manager(self, bucket_store):
         """InfomaniakS3Base supports __enter__ and __exit__."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
         assert hasattr(InfomaniakS3Base, "__enter__")
         assert hasattr(InfomaniakS3Base, "__exit__")
 
-        stub_client = Stub()
-        s3_base = InfomaniakS3Base(stub_client)
+        s3_base = InfomaniakS3Base(bucket_store)
 
         with s3_base as ctx:
             assert ctx is s3_base

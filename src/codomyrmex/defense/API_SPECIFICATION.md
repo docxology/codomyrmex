@@ -22,6 +22,9 @@
 
 ## Primary Methods
 
+`ActiveDefense` normalizes custom patterns to lowercase on construction and
+when calling `update_patterns`. Each matching pattern appears once in the result.
+
 | Method | Returns |
 | :--- | :--- |
 | `ActiveDefense.detect_exploit(text)` | `dict` with `detected`, `patterns`, and `threat_level` |

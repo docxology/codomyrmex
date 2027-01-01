@@ -13,6 +13,7 @@ from pathlib import Path
 from codomyrmex.encryption.keys.key_manager import KeyManager
 from codomyrmex.logging_monitoring import get_logger
 
+from ._registration import Registration
 from .exceptions import WalletError, WalletKeyError, WalletNotFoundError
 
 logger = get_logger(__name__)
@@ -33,11 +34,56 @@ class WalletManager:
         """Initialize WalletManager.
 
         Args:
-            storage_path: Directory for key storage. Uses temp dir if None.
+            storage_path: Directory for keys and wallet metadata. Defaults to the KeyManager store.
         """
         self.key_manager = KeyManager(key_dir=storage_path)
-        self._wallets: dict[str, str] = {}  # user_id -> wallet_address
-        self._created_at: dict[str, str] = {}  # user_id -> ISO timestamp
+        self._legacy: dict[str, tuple[str, str]] = {}
+        self._recover_interrupted()
+
+    def _registration(self, user_id: str) -> Registration:
+        # Use the store's ID validation before constructing any sibling paths.
+        return Registration(self.key_manager._key_filename(f"wallet_{user_id}_private"))
+
+    def _recover_interrupted(self) -> None:
+        """Finish interrupted publications, including deletion with no active key."""
+        root = self.key_manager.key_dir
+        for suffix in (".wallet.pending", ".wallet.previous"):
+            for path in root.glob(f"wallet_*_private{suffix}"):
+                user_id = path.name.removeprefix("wallet_").removesuffix(
+                    f"_private{suffix}"
+                )
+                with self._registration(user_id).locked():
+                    pass  # Entering the lock performs recovery.
+
+    def _read(self, user_id: str, files: Registration) -> tuple[str, str] | None:
+        if not files.key.exists() or files.metadata.exists():
+            self._legacy.pop(user_id, None)
+            return files.read()
+        return self._legacy.get(user_id)
+
+    def _require(self, user_id: str, files: Registration) -> tuple[str, str]:
+        registration = self._read(user_id, files)
+        if registration is None:
+            raise WalletNotFoundError(user_id)
+        return registration
+
+    def _store_wallet(self, user_id: str, files: Registration, *, rotate: bool) -> str:
+        """Publish a complete registration under its existing lock."""
+        address = f"0x{uuid.uuid4().hex}"
+        try:
+            with files.publish(address, rotate=rotate):
+                if not self.key_manager.store_key(
+                    files.key.stem, secrets.token_bytes(32), overwrite=rotate
+                ):
+                    raise WalletKeyError(
+                        f"Failed to store wallet key for user {user_id}"
+                    )
+        except FileExistsError as exc:
+            raise WalletError(f"User {user_id} already has a wallet") from exc
+        except OSError as exc:
+            raise WalletKeyError(f"Failed to store wallet for user {user_id}") from exc
+        self._legacy.pop(user_id, None)
+        return address
 
     def create_wallet(self, user_id: str) -> str:
         """Create a new wallet for the user.
@@ -54,19 +100,13 @@ class WalletManager:
             WalletKeyError: If key storage fails.
             WalletError: If user already has a wallet.
         """
-        if user_id in self._wallets:
-            raise WalletError(f"User {user_id} already has a wallet")
-
-        wallet_id = f"0x{uuid.uuid4().hex}"
-        secret_key = secrets.token_bytes(32)
-
-        key_id = f"wallet_{user_id}_private"
-        if self.key_manager.store_key(key_id, secret_key):
-            self._wallets[user_id] = wallet_id
-            self._created_at[user_id] = datetime.now(UTC).isoformat()
-            logger.info("Created wallet %s for user %s", wallet_id, user_id)
-            return wallet_id
-        raise WalletKeyError(f"Failed to store wallet key for user {user_id}")
+        files = self._registration(user_id)
+        with files.locked():
+            if files.key.exists() or files.metadata.exists():
+                raise WalletError(f"User {user_id} already has a wallet")
+            wallet_id = self._store_wallet(user_id, files, rotate=False)
+        logger.info("Created wallet %s for user %s", wallet_id, user_id)
+        return wallet_id
 
     def get_wallet_address(self, user_id: str) -> str | None:
         """Retrieve wallet address for a user.
@@ -77,7 +117,13 @@ class WalletManager:
         Returns:
             Wallet address if found, None otherwise.
         """
-        return self._wallets.get(user_id)
+        files = self._registration(user_id)
+        if user_id not in self._legacy and not files.metadata.exists():
+            # A lookup of a previously unseen name must not leave a lock file.
+            return None
+        with files.locked():
+            registration = self._read(user_id, files)
+            return registration[0] if registration is not None else None
 
     def has_wallet(self, user_id: str) -> bool:
         """Check if a user has a wallet.
@@ -88,7 +134,7 @@ class WalletManager:
         Returns:
             True if user has a wallet.
         """
-        return user_id in self._wallets
+        return self.get_wallet_address(user_id) is not None
 
     def sign_message(self, user_id: str, message: bytes) -> bytes:
         """Sign a message with the user's private key.
@@ -105,11 +151,10 @@ class WalletManager:
         Raises:
             WalletNotFoundError: If user has no wallet or key is missing.
         """
-        if user_id not in self._wallets:
-            raise WalletNotFoundError(f"Wallet not found for user {user_id}")
-
-        key_id = f"wallet_{user_id}_private"
-        key = self.key_manager.get_key(key_id)
+        files = self._registration(user_id)
+        with files.locked():
+            self._require(user_id, files)
+            key = self.key_manager.get_key(files.key.stem)
         if not key:
             raise WalletNotFoundError(f"Key missing for user {user_id}")
 
@@ -135,7 +180,7 @@ class WalletManager:
     def rotate_keys(self, user_id: str, reason: str = "manual") -> str:
         """Rotate keys for the user and return new wallet ID.
 
-        Archives the old key by overwriting with new key material.
+        Replace the stored key and public registration as a recoverable update.
 
         Args:
             user_id: The user identifier.
@@ -148,26 +193,18 @@ class WalletManager:
             WalletNotFoundError: If user has no wallet.
             WalletKeyError: If key storage fails.
         """
-        if user_id not in self._wallets:
-            raise WalletNotFoundError(f"User {user_id} has no wallet")
-
-        new_wallet_id = f"0x{uuid.uuid4().hex}"
-        new_secret_key = secrets.token_bytes(32)
-
-        key_id = f"wallet_{user_id}_private"
-        if self.key_manager.store_key(key_id, new_secret_key):
-            old_id = self._wallets[user_id]
-            self._wallets[user_id] = new_wallet_id
-            self._created_at[user_id] = datetime.now(UTC).isoformat()
-            logger.info(
-                "Rotated keys for user %s: %s -> %s (%s)",
-                user_id,
-                old_id,
-                new_wallet_id,
-                reason,
-            )
-            return new_wallet_id
-        raise WalletKeyError(f"Failed to store new key for user {user_id}")
+        files = self._registration(user_id)
+        with files.locked():
+            old_id, _ = self._require(user_id, files)
+            new_wallet_id = self._store_wallet(user_id, files, rotate=True)
+        logger.info(
+            "Rotated keys for user %s: %s -> %s (%s)",
+            user_id,
+            old_id,
+            new_wallet_id,
+            reason,
+        )
+        return new_wallet_id
 
     def backup_wallet(self, user_id: str) -> dict:
         """Return backup metadata for a user's wallet.
@@ -183,17 +220,16 @@ class WalletManager:
         Raises:
             WalletNotFoundError: If user has no wallet.
         """
-        if user_id not in self._wallets:
-            raise WalletNotFoundError(f"User {user_id} has no wallet")
-
-        key_id = f"wallet_{user_id}_private"
-        key = self.key_manager.get_key(key_id)
+        files = self._registration(user_id)
+        with files.locked():
+            address, created_at = self._require(user_id, files)
+            key = self.key_manager.get_key(files.key.stem)
 
         return {
             "user_id": user_id,
-            "wallet_id": self._wallets[user_id],
+            "wallet_id": address,
             "key_hash": hashlib.sha256(key).hexdigest() if key else None,
-            "created_at": self._created_at.get(user_id),
+            "created_at": created_at,
             "backup_ts": datetime.now(UTC).isoformat(),
         }
 
@@ -209,13 +245,13 @@ class WalletManager:
         Raises:
             WalletNotFoundError: If user has no wallet.
         """
-        if user_id not in self._wallets:
-            raise WalletNotFoundError(f"User {user_id} has no wallet")
-
-        key_id = f"wallet_{user_id}_private"
-        self.key_manager.delete_key(key_id)
-        del self._wallets[user_id]
-        self._created_at.pop(user_id, None)
+        files = self._registration(user_id)
+        with files.locked():
+            self._require(user_id, files)
+            with files.deleting():
+                if not self.key_manager.delete_key(files.key.stem):
+                    raise WalletNotFoundError(user_id)
+            self._legacy.pop(user_id, None)
         logger.info("Deleted wallet for user %s", user_id)
         return True
 
@@ -225,16 +261,31 @@ class WalletManager:
         Returns:
             Dictionary mapping user_id to wallet_address.
         """
-        return dict(self._wallets)
+        self._recover_interrupted()
+        root = self.key_manager.key_dir
+        users = set(self._legacy)
+        users.update(
+            path.name.removeprefix("wallet_").removesuffix("_private.wallet.json")
+            for path in root.glob("wallet_*_private.wallet.json")
+            if not path.is_symlink() and path.is_file()
+        )
+        wallets = {}
+        for user_id in sorted(users):
+            try:
+                address = self.get_wallet_address(user_id)
+            except (ValueError, WalletKeyError):
+                logger.warning("Skipping invalid registration for %s", user_id)
+                continue
+            if address is not None:
+                wallets[user_id] = address
+        return wallets
 
     def register_wallet(self, user_id: str, wallet_address: str) -> bool:
         """Register an existing wallet without creating a new key.
 
-        This is used when a wallet was created by a different
-        :class:`WalletManager` instance (e.g. via an MCP tool call)
-        and the key is already stored on disk. It populates the
-        in-memory registry so subsequent operations (sign, verify,
-        ZK proof) can find the wallet.
+        This can restore a legacy key without saved public metadata
+        when the original wallet address is known. Legacy registrations
+        last for this manager instance only. Stored addresses take precedence.
 
         Args:
             user_id: The user identifier.
@@ -243,15 +294,12 @@ class WalletManager:
         Returns:
             True if the key exists on disk and registration succeeded.
         """
-        key_id = f"wallet_{user_id}_private"
-        if not self.key_manager.key_exists(key_id):
-            logger.warning(
-                "Cannot register wallet for %s: key not found on disk", user_id
-            )
-            return False
-        self._wallets[user_id] = wallet_address
-        self._created_at[user_id] = datetime.now(UTC).isoformat()
-        logger.info(
-            "Registered existing wallet %s for user %s", wallet_address, user_id
-        )
-        return True
+        files = self._registration(user_id)
+        with files.locked():
+            if not files.key.exists():
+                return False
+            if files.metadata.exists():
+                stored = files.read()
+                return stored is not None and stored[0] == wallet_address
+            self._legacy[user_id] = wallet_address, datetime.now(UTC).isoformat()
+            return True

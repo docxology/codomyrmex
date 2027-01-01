@@ -65,6 +65,44 @@ function createReadmeLinkResolver(siteRoot) {
         console.warn(`Markdown link ${JSON.stringify(url)} in ${sourceFilePath} has a case-colliding document path.`);
         return undefined;
       }
+    } else if (!match && !url.startsWith('/') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
+      // Relative links to canonical repository files outside the rendered docs
+      // tree (for example docs/modules/.../SPEC.md) are not served by the site.
+      // Point them at their GitHub source instead of leaving a broken local path.
+      const suffixIndex = url.search(/[?#]/);
+      const suffix = suffixIndex === -1 ? '' : url.slice(suffixIndex);
+      const target = suffixIndex === -1 ? url : url.slice(0, suffixIndex);
+      if (target) {
+        const source = sourceOf(renderedFile);
+        const baseDirectories = [path.dirname(source)];
+        const renderedDirectory = path.dirname(renderedFile);
+        if (renderedDirectory !== baseDirectories[0]) {
+          baseDirectories.push(renderedDirectory);
+        }
+        for (const baseDirectory of baseDirectories) {
+          const destination = path.resolve(baseDirectory, target);
+          const relative = path.relative(repoRoot, destination);
+          if (
+            !relative ||
+            relative === '..' ||
+            relative.startsWith(`..${path.sep}`) ||
+            path.isAbsolute(relative)
+          ) {
+            continue;
+          }
+          const destinationInDocs = path.relative(docsRoot, destination);
+          const outsideDocs =
+            destinationInDocs === '..' ||
+            destinationInDocs.startsWith(`..${path.sep}`) ||
+            path.isAbsolute(destinationInDocs);
+          if (!outsideDocs) {
+            continue;
+          }
+          if (statSync(destination, {throwIfNoEntry: false})?.isFile()) {
+            return github + relative.split(path.sep).join('/') + suffix;
+          }
+        }
+      }
     }
 
     console.warn(`Markdown link ${JSON.stringify(url)} in ${sourceFilePath} could not be resolved.`);

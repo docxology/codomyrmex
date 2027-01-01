@@ -11,6 +11,7 @@ Zero-mock policy: all tests use real objects and tmp_path for filesystem.
 import asyncio
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -245,6 +246,27 @@ class TestCreatePipeline:
         assert pipeline.description == ""
         assert pipeline.variables == {}
         assert pipeline.timeout == 7200
+
+    @pytest.mark.parametrize("fields", [{}, {"stages": None}, {"stages": {}}])
+    def test_missing_or_malformed_stages_rejected(self, tmp_path, fields):
+        mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+        config = {"name": "invalid", **fields}
+        valid, errors = mgr.validate_pipeline_config(config)
+        assert not valid and any("stages" in error.lower() for error in errors)
+        with pytest.raises(ValueError, match="(?i)stages"):
+            mgr.create_pipeline(config)
+        assert mgr.get_pipeline_status("invalid") is None
+
+    def test_explicit_empty_stages_preserve_noop_execution(self, tmp_path):
+        mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+        config = {"name": "noop", "stages": []}
+        assert mgr.validate_pipeline_config(config) == (
+            False,
+            ["Pipeline must define at least one stage"],
+        )
+        pipeline = mgr.create_pipeline(config)
+        assert pipeline.stages == []
+        assert mgr.run_pipeline("noop").status is PipelineStatus.SUCCESS
 
 
 @pytest.mark.unit
@@ -787,6 +809,20 @@ class TestValidateStageDependencies:
         is_valid, _errors = mgr.validate_stage_dependencies(stages)
         assert is_valid is True
 
+    @pytest.mark.parametrize(
+        ("stage", "error"),
+        [
+            ({"jobs": []}, "Stage 0: Missing required field 'name'"),
+            (
+                {"name": "build", "dependencies": [{}]},
+                "Stage 0: Dependencies must be stage names",
+            ),
+        ],
+    )
+    def test_invalid_graph_fields(self, tmp_path, stage, error):
+        mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+        assert mgr.validate_stage_dependencies([stage]) == (False, [error])
+
 
 @pytest.mark.unit
 class TestOptimizePipelineSchedule:
@@ -914,9 +950,7 @@ class TestParallelPipelineExecution:
 
     def test_single_stage_completes(self, tmp_path):
         mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
-        stages = [
-            {"name": "build", "jobs": [{"name": "compile"}]},
-        ]
+        stages = _minimal_config()["stages"]
         result = mgr.parallel_pipeline_execution(stages)
         assert result["total_stages"] == 1
         assert result["completed_stages"] == 1
@@ -927,8 +961,8 @@ class TestParallelPipelineExecution:
     def test_independent_stages_parallel(self, tmp_path):
         mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
         stages = [
-            {"name": "a", "jobs": [{"name": "j1"}]},
-            {"name": "b", "jobs": [{"name": "j2"}]},
+            {"name": "a", "jobs": [{"name": "j1", "commands": ["echo a"]}]},
+            {"name": "b", "jobs": [{"name": "j2", "commands": ["echo b"]}]},
         ]
         result = mgr.parallel_pipeline_execution(stages)
         assert result["total_stages"] == 2
@@ -936,10 +970,7 @@ class TestParallelPipelineExecution:
 
     def test_dependent_stages(self, tmp_path):
         mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
-        stages = [
-            {"name": "build", "dependencies": [], "jobs": [{"name": "j1"}]},
-            {"name": "test", "dependencies": ["build"], "jobs": [{"name": "j2"}]},
-        ]
+        stages = _multi_stage_config()["stages"][:2]
         result = mgr.parallel_pipeline_execution(stages)
         assert result["completed_stages"] == 2
 
@@ -956,19 +987,45 @@ class TestExecuteStageParallel:
 
     def test_basic_execution(self, tmp_path):
         mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
-        stage = {"name": "build", "jobs": [{"name": "j1"}, {"name": "j2"}]}
+        stage = _multi_stage_config()["stages"][0]
         result = mgr._execute_stage_parallel(stage)
         assert result["stage_name"] == "build"
         assert result["status"] == "completed"
         assert result["job_count"] == 2
         assert len(result["jobs"]) == 2
+        assert all(job["status"] == "completed" for job in result["jobs"])
 
     def test_no_jobs(self, tmp_path):
         mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
-        stage = {"name": "empty"}
+        stage = {"name": "empty", "jobs": []}
         result = mgr._execute_stage_parallel(stage)
         assert result["status"] == "completed"
         assert result["job_count"] == 0
+
+    @pytest.mark.parametrize(
+        ("stage", "error"),
+        [
+            ({"name": "test"}, "Missing required field 'jobs'"),
+            ({"jobs": []}, "Missing required field 'name'"),
+            (
+                {"name": "test", "jobs": [{"name": "check"}]},
+                "Missing required field 'commands'",
+            ),
+            (None, "Stage must be a mapping"),
+        ],
+    )
+    def test_invalid_stage_fails_in_worker(self, tmp_path, stage, error):
+        mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+        result = mgr._execute_stage_parallel(stage)
+        assert result["status"] == "failed"
+        assert error in result["error"]
+
+    def test_commandless_job_fails_even_when_called_directly(self, tmp_path):
+        mgr = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+        job = PipelineJob(name="check", commands=[])
+        with pytest.raises(ValueError, match="Commands list cannot be empty"):
+            asyncio.run(mgr._execute_job(job, {}))
+        assert job.status is PipelineStatus.FAILURE
 
 
 @pytest.mark.unit
@@ -1154,3 +1211,397 @@ class TestRunPipelineSync:
         assert result.status == PipelineStatus.SUCCESS
         for job in result.stages[0].jobs:
             assert job.status == PipelineStatus.SUCCESS
+
+
+@pytest.mark.unit
+def test_duplicate_stages_rejected_before_any_command(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = [
+        {
+            "name": "test",
+            "jobs": [{"name": "first", "commands": ["echo ran > started"]}],
+        },
+        {"name": "test", "jobs": [{"name": "second", "commands": ["exit 1"]}]},
+        {
+            "name": "deploy",
+            "dependencies": ["test"],
+            "jobs": [{"name": "ship", "commands": ["echo ran > deployed"]}],
+        },
+    ]
+    config = {"name": "duplicates", "stages": stages}
+    try:
+        valid, errors = manager.validate_pipeline_config(config)
+        assert not valid and any("unique" in error for error in errors)
+        valid, errors = manager.validate_stage_dependencies(stages)
+        assert not valid and any("unique" in error for error in errors)
+
+        with pytest.raises(ValueError, match="Stage names must be unique"):
+            manager.create_pipeline(config)
+        assert manager.get_pipeline_status("duplicates") is None
+        with pytest.raises(ValueError, match="Stage names must be unique"):
+            manager.parallel_pipeline_execution(stages)
+        assert not (tmp_path / "started").exists()
+        assert not (tmp_path / "deployed").exists()
+    finally:
+        manager.executor.shutdown()
+
+
+def _stages_with_markers(stage):
+    """Detect work before an invalid stage and deployment after it."""
+    return [
+        {
+            "name": "prepare",
+            "jobs": [{"name": "setup", "commands": ["echo ran > started"]}],
+        },
+        stage,
+        {
+            "name": "deploy",
+            "dependencies": [(stage or {}).get("name", "unnamed_stage")],
+            "jobs": [{"name": "ship", "commands": ["echo ran > deployed"]}],
+        },
+    ]
+
+
+def _assert_invalid_stages_rejected(manager, tmp_path, stages, error):
+    """Check every input format and the parallel preflight before any work."""
+    config = {"name": "invalid", "stages": stages}
+    assert manager.validate_pipeline_config(config) == (False, [error])
+    for source in (
+        config,
+        _write_config(tmp_path, config, "pipeline.json"),
+        _write_config(tmp_path, config, "pipeline.yaml"),
+    ):
+        with pytest.raises(ValueError, match=error):
+            manager.create_pipeline(source)
+        assert manager.get_pipeline_status("invalid") is None
+    with pytest.raises(ValueError, match=error):
+        manager.parallel_pipeline_execution(stages)
+    for marker in ("started", "partial", "deployed"):
+        assert not (tmp_path / marker).exists()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "job",
+    [
+        {"name": "missing"},
+        {"name": "empty", "commands": []},
+        {"name": "string", "commands": "echo wrong"},
+        {"name": "null", "commands": None},
+        {"name": "blank", "commands": ["  "]},
+        {"name": "mixed", "commands": ["echo ran > partial", 3]},
+    ],
+)
+def test_invalid_job_blocks_all_scheduling(tmp_path, monkeypatch, job):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = _stages_with_markers({"name": "test", "jobs": [job]})
+    config = {"name": "invalid", "stages": stages}
+    try:
+        valid, errors = manager.validate_pipeline_config(config)
+        assert not valid and any("command" in error.lower() for error in errors)
+        with pytest.raises(ValueError, match="(?i)command"):
+            manager.create_pipeline(config)
+        assert manager.get_pipeline_status("invalid") is None
+        with pytest.raises(ValueError, match="(?i)command"):
+            manager.parallel_pipeline_execution(stages)
+        for marker in ("started", "partial", "deployed"):
+            assert not (tmp_path / marker).exists()
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("stage", "error"),
+    [
+        ({"name": "test"}, "Stage 1: Missing required field 'jobs'"),
+        (
+            {"jobs": [{"name": "check", "commands": ["echo ran > partial"]}]},
+            "Stage 1: Missing required field 'name'",
+        ),
+        (
+            {"name": "test", "jobs": [{"commands": ["echo ran > partial"]}]},
+            "Stage 1, Job 0: Missing required field 'name'",
+        ),
+        ({"name": "test", "jobs": {}}, "Stage 1: Jobs must be a list"),
+        ({"name": "test", "jobs": [None]}, "Stage 1, Job 0: Job must be a mapping"),
+        (
+            {"name": "test", "jobs": [], "dependencies": [{}]},
+            "Stage 1: Dependencies must be stage names",
+        ),
+        (None, "Stage 1: Stage must be a mapping"),
+    ],
+)
+def test_invalid_stage_rejected_before_registration(
+    tmp_path, monkeypatch, stage, error
+):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = _stages_with_markers(stage)
+    try:
+        _assert_invalid_stages_rejected(manager, tmp_path, stages, error)
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("level", ["stage", "job"])
+@pytest.mark.parametrize("value", ["false", "true", "", 0, 1, None])
+def test_non_boolean_allow_failure_rejected_before_work(
+    tmp_path, monkeypatch, level, value
+):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    job = {"name": "check", "commands": ["echo ran > partial && exit 1"]}
+    stage = {"name": "test", "jobs": [job]}
+    stages = _stages_with_markers(stage)
+    target = stage if level == "stage" else job
+    target["allow_failure"] = value
+    prefix = "Stage 1" if level == "stage" else "Stage 1, Job 0"
+    try:
+        _assert_invalid_stages_rejected(
+            manager, tmp_path, stages, f"{prefix}: allow_failure must be a boolean"
+        )
+        worker = manager._execute_stage_parallel(stage)
+        assert worker["status"] == "failed"
+        assert "allow_failure must be a boolean" in worker["error"]
+        assert not (tmp_path / "partial").exists()
+
+        # Editing a registered model must not bypass the same preflight.
+        del target["allow_failure"]
+        pipeline = manager.create_pipeline({"name": "ci", "stages": stages})
+        check = pipeline.stages[1]
+        edited = check if level == "stage" else check.jobs[0]
+        edited.allow_failure = value
+        result = manager.run_pipeline(pipeline.name)
+        assert result.status is PipelineStatus.FAILURE
+        assert all(item.start_time is None for item in result.stages)
+        for marker in ("started", "partial", "deployed"):
+            assert not (tmp_path / marker).exists()
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("parallel", [False, True])
+@pytest.mark.parametrize(
+    ("level", "allowed"),
+    [
+        ("omitted", False),
+        ("stage", False),
+        ("job", False),
+        ("stage", True),
+        ("job", True),
+    ],
+)
+def test_allow_failure_requires_explicit_opt_in(
+    tmp_path, monkeypatch, parallel, level, allowed
+):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    job = {"name": "check", "commands": ["exit 1"]}
+    stage = {"name": "test", "parallel": parallel, "jobs": [job]}
+    if level == "stage":
+        stage["allow_failure"] = allowed
+    elif level == "job":
+        job["allow_failure"] = allowed
+    stages = _stages_with_markers(stage)
+    config = {"name": "ci", "stages": stages}
+    marker = tmp_path / "deployed"
+    try:
+        assert manager.validate_pipeline_config(config) == (True, [])
+        pipeline = manager.create_pipeline(config)
+        check = pipeline.stages[1]
+        assert check.allow_failure is (level == "stage" and allowed)
+        assert check.jobs[0].allow_failure is (level == "job" and allowed)
+        result = manager.run_pipeline(pipeline.name)
+        assert check.jobs[0].status is PipelineStatus.FAILURE
+        assert result.status is check.status
+        assert check.status is (
+            PipelineStatus.SUCCESS if allowed else PipelineStatus.FAILURE
+        )
+        assert result.stages[2].status is (
+            PipelineStatus.SUCCESS if allowed else PipelineStatus.SKIPPED
+        )
+        assert marker.exists() is allowed
+        marker.unlink(missing_ok=True)
+
+        summary = manager.parallel_pipeline_execution(stages)
+        assert summary["completed_stages"] == (3 if allowed else 1)
+        assert summary["failed_stages"] == (0 if allowed else 1)
+        results = summary["stage_results"]
+        assert results["test"]["jobs"][0]["status"] == "failed"
+        assert results["test"]["status"] == ("completed" if allowed else "failed")
+        assert results["deploy"]["status"] == ("completed" if allowed else "skipped")
+        assert marker.exists() is allowed
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("invalid", ["duplicate", "commands"])
+def test_run_rechecks_edited_stages_before_any_command(tmp_path, monkeypatch, invalid):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    config = _multi_stage_config()
+    config["stages"][0]["jobs"][0]["commands"] = ["echo ran > started"]
+    try:
+        pipeline = manager.create_pipeline(config)
+        if invalid == "duplicate":
+            pipeline.stages[1].name = pipeline.stages[0].name
+        else:
+            pipeline.stages[1].jobs[0].commands = []
+        result = manager.run_pipeline(pipeline.name)
+        assert result.status is PipelineStatus.FAILURE
+        assert all(stage.start_time is None for stage in result.stages)
+        assert not (tmp_path / "started").exists()
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+def test_empty_stage_can_satisfy_a_dependency(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = [
+        {"name": "empty", "jobs": []},
+        {
+            "name": "deploy",
+            "dependencies": ["empty"],
+            "jobs": [{"name": "ship", "commands": ["echo ran > deployed"]}],
+        },
+    ]
+    marker = tmp_path / "deployed"
+    try:
+        config = {"name": "ci", "stages": stages}
+        assert manager.validate_pipeline_config(config) == (True, [])
+        manager.create_pipeline(config)
+        pipeline = manager.run_pipeline("ci")
+        assert pipeline.status is PipelineStatus.SUCCESS
+        assert pipeline.stages[0].status is PipelineStatus.SUCCESS
+        assert marker.read_text().strip() == "ran"
+        marker.unlink()
+        result = manager.parallel_pipeline_execution(stages)
+        assert result["completed_stages"] == 2
+        assert result["stage_results"]["empty"]["jobs"] == []
+        assert marker.read_text().strip() == "ran"
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("parallel", [False, True])
+def test_retry_failure_blocks_transitive_dependents(tmp_path, monkeypatch, parallel):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = [
+        {
+            "name": "test",
+            "parallel": parallel,
+            "jobs": [
+                {
+                    "name": "check",
+                    "commands": ["echo attempt && exit 1", "echo wrong > later"],
+                    "retry_count": 2,
+                }
+            ],
+        },
+        {
+            "name": "build",
+            "dependencies": ["test"],
+            "jobs": [{"name": "make", "commands": ["echo wrong > build"]}],
+        },
+        {
+            "name": "deploy",
+            "dependencies": ["build"],
+            "jobs": [{"name": "ship", "commands": ["echo wrong > deploy"]}],
+        },
+        {
+            "name": "independent",
+            "jobs": [{"name": "lint", "commands": ["echo ok > lint"]}],
+        },
+    ]
+    try:
+        manager.create_pipeline({"name": "ci", "stages": stages})
+        pipeline = manager.run_pipeline("ci")
+        assert pipeline.status is PipelineStatus.FAILURE
+        check = pipeline.stages[0].jobs[0]
+        assert check.status is PipelineStatus.FAILURE
+        assert check.output.count("attempt") == 3
+        assert check.retry_count == 2
+        assert check.end_time is not None
+        assert [stage.status for stage in pipeline.stages] == [
+            PipelineStatus.FAILURE,
+            PipelineStatus.SKIPPED,
+            PipelineStatus.SKIPPED,
+            PipelineStatus.SUCCESS,
+        ]
+        (tmp_path / "lint").unlink()
+
+        summary = manager.parallel_pipeline_execution(stages)
+        assert summary["completed_stages"] == 1
+        assert summary["failed_stages"] == 1
+        results = summary["stage_results"]
+        assert results["test"]["jobs"][0]["status"] == "failed"
+        assert results["build"]["status"] == results["deploy"]["status"] == "skipped"
+        assert results["independent"]["status"] == "completed"
+        assert (tmp_path / "lint").read_text().strip() == "ok"
+        for name in ("later", "build", "deploy"):
+            assert not (tmp_path / name).exists()
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+def test_retry_success_continues_with_next_command(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    command = (
+        f'"{sys.executable}" -c "from pathlib import Path; '
+        "p = Path('attempt'); first = not p.exists(); "
+        'p.touch(); print(42); raise SystemExit(first)"'
+    )
+    job = PipelineJob(name="flaky", commands=[command, "echo done"], retry_count=1)
+    try:
+        asyncio.run(manager._execute_job(job, {}))
+        assert job.status is PipelineStatus.SUCCESS
+        assert job.output.split() == ["42", "42", "done"]
+        assert job.retry_count == 1
+    finally:
+        manager.executor.shutdown()
+
+
+@pytest.mark.unit
+def test_parallel_pipeline_respects_environment_and_allowed_failure(
+    tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    manager = PipelineManager(workspace_dir=str(tmp_path / "ws"))
+    stages = [
+        {
+            "name": "publish",
+            "dependencies": ["optional"],
+            "jobs": [
+                {
+                    "name": "write",
+                    "environment": {"MESSAGE": "published"},
+                    "commands": ["echo ${MESSAGE} > receipt"],
+                }
+            ],
+        },
+        {
+            "name": "optional",
+            "allow_failure": True,
+            "parallel": False,
+            "jobs": [{"name": "check", "commands": ["exit 1"]}],
+        },
+    ]
+    try:
+        summary = manager.parallel_pipeline_execution(stages)
+        assert summary["completed_stages"] == 2
+        assert summary["stage_results"]["optional"]["jobs"][0]["status"] == "failed"
+        assert (tmp_path / "receipt").read_text().strip() == "published"
+    finally:
+        manager.executor.shutdown()

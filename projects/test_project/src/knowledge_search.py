@@ -27,7 +27,6 @@ from codomyrmex.search import (
     SearchIndex,
     SearchResult,
     create_index,
-    quick_search,
 )
 
 HAS_SEARCH_MODULES = True  # Exported for integration tests
@@ -55,7 +54,7 @@ class KnowledgeSearch:
 
     def __init__(self) -> None:
         """Initialize KnowledgeSearch with empty index."""
-        self.index: InMemoryIndex = InMemoryIndex()
+        self.index: SearchIndex = InMemoryIndex()
         self.fuzzy = FuzzyMatcher()
         self.parser = QueryParser()
         logger.info("KnowledgeSearch initialized")
@@ -93,7 +92,7 @@ class KnowledgeSearch:
         """Perform full-text search using codomyrmex.search.
 
         If documents are provided, builds a fresh index first then searches.
-        Uses quick_search for one-shot convenience on content strings.
+        Both forms preserve document identifiers and metadata.
 
         Args:
             query: Search query string.
@@ -103,13 +102,9 @@ class KnowledgeSearch:
         Returns:
             List of SearchResult objects sorted by relevance score.
         """
-        if documents:
+        if documents is not None:
             self.build_index(documents)
-            # quick_search takes plain content strings for one-shot searches
-            content_strings = [str(d.get("content", "")) for d in documents]
-            results = quick_search(content_strings, query, k=top_k)
-        else:
-            results = self.index.search(query=query, top_k=top_k)
+        results = self.index.search(query=query, k=top_k)
 
         logger.debug(f"Full-text search '{query}' returned {len(results)} results")
         return results

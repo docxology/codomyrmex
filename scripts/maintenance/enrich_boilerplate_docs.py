@@ -1,7 +1,11 @@
+"""Enrich first-party boilerplate documentation after a read-only preview."""
+
 import ast
 import os
 from datetime import datetime
 from pathlib import Path
+
+from codomyrmex.documentation.scripts._repair import directories, eligible, options
 
 BOILERPLATE_SIG = "Internal module for the Codomyrmex ecosystem."
 
@@ -28,7 +32,7 @@ def get_ast_context(filepath):
                 f_doc = ast.get_docstring(node)
                 functions.append((node.name, f_doc))
         return docstring, classes, functions
-    except Exception:
+    except SyntaxError:
         return None, [], []
 
 
@@ -37,8 +41,8 @@ def get_folder_context(directory):
     sh_files = []
     other_files = []
     subdirs = []
-    for f in directory.iterdir():
-        if f.name in (
+    for f in sorted(directory.iterdir()):
+        if f.is_symlink() or f.name in (
             ".git",
             "__pycache__",
             ".pytest_cache",
@@ -179,86 +183,48 @@ def build_spec(module_name, py_files):
     return "\n".join(lines)
 
 
-def enrich_docs(start_path):
-    start_dir = Path(start_path)
-    if not start_dir.exists():
-        return
-
+def enrich_docs(start_path, *, repo_root=None, apply: bool = True):
+    """Report or enrich the original boilerplate files under one source tree."""
+    start = Path(start_path)
+    root = Path(repo_root) if repo_root is not None else start
     today = datetime.now().strftime("%B %Y")
-
-    total_enriched = 0
-
-    for root, dirs, files in os.walk(start_dir):
-        # Prevent recursion into ignored folders
-        dirs[:] = [
-            d
-            for d in dirs
-            if d
-            not in (
-                ".git",
-                "__pycache__",
-                ".pytest_cache",
-                ".venv",
-                ".github",
-                "node_modules",
-                "docs",
-                "documentation",
-            )
-        ]
-
-        if "README.md" not in files:
+    for folder, files in directories(
+        root, within=start.relative_to(root), skip=("docs", "documentation")
+    ):
+        readme = folder / "README.md"
+        if "README.md" not in files or not eligible(readme):
+            continue
+        if BOILERPLATE_SIG not in readme.read_text(encoding="utf-8"):
             continue
 
-        current_dir = Path(root)
-        readme_path = current_dir / "README.md"
+        name = extract_module_name(str(folder))
+        py_files, sh_files, other_files, subdirs = get_folder_context(folder)
+        changes = {readme: build_readme(name, py_files, sh_files, other_files, subdirs)}
 
-        try:
-            content = readme_path.read_text(encoding="utf-8")
-            if BOILERPLATE_SIG in content:
-                module_name = extract_module_name(root)
-                py_files, sh_files, other_files, subdirs = get_folder_context(
-                    current_dir
-                )
+        agents = folder / "AGENTS.md"
+        if agents.is_file() and eligible(agents):
+            if "Coordination and navigation hub for agents" in agents.read_text(
+                encoding="utf-8"
+            ):
+                classes = [cls for path in py_files for cls in get_ast_context(path)[1]]
+                changes[agents] = build_agents(name, today, classes)
 
-                # Fetch all classes for AGENTS.md
-                all_classes = []
-                for pyf in py_files:
-                    _, cls_list, _ = get_ast_context(pyf)
-                    all_classes.extend(cls_list)
+        spec = folder / "SPEC.md"
+        if spec.is_file() and eligible(spec):
+            if "Functional and technical requirements for the" in spec.read_text(
+                encoding="utf-8"
+            ):
+                changes[spec] = build_spec(name, py_files)
 
-                # Rebuild README
-                new_readme = build_readme(
-                    module_name, py_files, sh_files, other_files, subdirs
-                )
-                readme_path.write_text(new_readme, encoding="utf-8")
-
-                # Rebuild AGENTS.md if it's there and generic
-                agents_path = current_dir / "AGENTS.md"
-                if agents_path.exists():
-                    agents_content = agents_path.read_text(encoding="utf-8")
-                    if "Coordination and navigation hub for agents" in agents_content:
-                        new_agents = build_agents(module_name, today, all_classes)
-                        agents_path.write_text(new_agents, encoding="utf-8")
-
-                # Rebuild SPEC.md if it's there and generic
-                spec_path = current_dir / "SPEC.md"
-                if spec_path.exists():
-                    spec_content = spec_path.read_text(encoding="utf-8")
-                    if "Functional and technical requirements for the" in spec_content:
-                        new_spec = build_spec(module_name, py_files)
-                        spec_path.write_text(new_spec, encoding="utf-8")
-
-                print(f"Enriched: {current_dir.relative_to(start_dir.parent)}")
-                total_enriched += 1
-        except Exception as e:
-            print(f"Error processing {current_dir}: {e}")
-
-    print(f"Total Enriched: {total_enriched}")
+        for path, content in changes.items():
+            print(path.relative_to(root))
+            if apply:
+                path.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    repo_root = "/Users/mini/Documents/GitHub/codomyrmex"
-    print("Running Doc Enrichment...")
-    enrich_docs(f"{repo_root}/src/codomyrmex")
-    enrich_docs(f"{repo_root}/projects")
-    print("Done")
+    args = options(__doc__, default=Path(__file__).resolve().parents[2])
+    for tree in ("src/codomyrmex", "projects"):
+        directory = args.repo_root / tree
+        if directory.is_dir():
+            enrich_docs(directory, repo_root=args.repo_root, apply=args.apply)

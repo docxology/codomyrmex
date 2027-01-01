@@ -8,8 +8,9 @@ Tests cover:
 Total: ~25 tests across 3 test classes.
 """
 
-import pytest
-from _stubs import Stub
+from codomyrmex.identity import IdentityManager, VerificationLevel
+from codomyrmex.privacy import CrumbCleaner
+from codomyrmex.security.ai_safety import ActiveDefense
 
 # =========================================================================
 # Test Operation Risk Classification
@@ -210,10 +211,7 @@ class TestCloudSecurityPipeline:
         pipeline = CloudSecurityPipeline()
         data = [{"id": "1", "session_id": "s1"}, {"id": "2"}]
         result = pipeline.post_process("list_instances", data)
-        assert len(result) == 2
-        # session_id should be scrubbed if CrumbCleaner is available
-        if "session_id" not in result[0]:
-            assert "id" in result[0]
+        assert result == [{"id": "1"}, {"id": "2"}]
 
     def test_pipeline_with_no_modules_still_works(self):
         """Pipeline with all modules set to None still allows operations."""
@@ -231,25 +229,24 @@ class TestCloudSecurityPipeline:
         result = pipeline.pre_check("delete_instance", {"id": "i-1"})
         assert result.allowed is True
 
-    def test_exploit_detection_with_stub(self):
-        """Exploit detection using stub ActiveDefense."""
+    def test_exploit_detection_with_custom_pattern(self):
+        """Block the configured pattern and identify the offending field."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        stub_defense = Stub()
-        stub_defense.detect_exploit.return_value = {"detected": True}
-        pipeline = CloudSecurityPipeline(active_defense=stub_defense)
+        defense = ActiveDefense(patterns=["bad-input"])
+        pipeline = CloudSecurityPipeline(active_defense=defense)
         pipeline._identity = None  # Skip identity check
         result = pipeline.pre_check("create_instance", {"name": "bad-input"})
         assert result.allowed is False
-        stub_defense.detect_exploit.assert_called()
+        assert result.checks_failed == ["exploit_detection"]
+        assert "name" in result.reason
 
-    def test_no_exploit_passes_with_stub(self):
-        """Clean input passes stub exploit detection."""
+    def test_clean_input_passes(self):
+        """Clean input passes exploit detection."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        stub_defense = Stub()
-        stub_defense.detect_exploit.return_value = {"detected": False}
-        pipeline = CloudSecurityPipeline(active_defense=stub_defense)
+        defense = ActiveDefense(patterns=["bad-input"])
+        pipeline = CloudSecurityPipeline(active_defense=defense)
         pipeline._identity = None
         result = pipeline.pre_check("list_instances", {"region": "dc3"})
         assert result.allowed is True
@@ -259,9 +256,7 @@ class TestCloudSecurityPipeline:
         """Write operations blocked when no active persona."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        stub_identity = Stub()
-        stub_identity.active_persona = None
-        pipeline = CloudSecurityPipeline(identity_manager=stub_identity)
+        pipeline = CloudSecurityPipeline(identity_manager=IdentityManager())
         pipeline._defense = None  # Skip exploit check
         result = pipeline.pre_check("create_network", {"name": "test"})
         assert result.allowed is False
@@ -271,17 +266,10 @@ class TestCloudSecurityPipeline:
         """Write operations pass when persona has sufficient level."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        try:
-            from codomyrmex.identity import VerificationLevel
-        except ImportError:
-            pytest.skip("identity module not available")
-
-        stub_persona = Stub()
-        stub_persona.level = VerificationLevel.KYC
-        stub_identity = Stub()
-        stub_identity.active_persona = stub_persona
-
-        pipeline = CloudSecurityPipeline(identity_manager=stub_identity)
+        identities = IdentityManager()
+        identities.create_persona("alice", "Alice", VerificationLevel.KYC)
+        identities.set_active_persona("alice")
+        pipeline = CloudSecurityPipeline(identity_manager=identities)
         pipeline._defense = None
         result = pipeline.pre_check("create_instance", {"name": "srv"})
         assert result.allowed is True
@@ -291,17 +279,10 @@ class TestCloudSecurityPipeline:
         """Delete operations blocked for low verification level."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        try:
-            from codomyrmex.identity import VerificationLevel
-        except ImportError:
-            pytest.skip("identity module not available")
-
-        stub_persona = Stub()
-        stub_persona.level = VerificationLevel.ANON
-        stub_identity = Stub()
-        stub_identity.active_persona = stub_persona
-
-        pipeline = CloudSecurityPipeline(identity_manager=stub_identity)
+        identities = IdentityManager()
+        identities.create_persona("alice", "Alice", VerificationLevel.ANON)
+        identities.set_active_persona("alice")
+        pipeline = CloudSecurityPipeline(identity_manager=identities)
         pipeline._defense = None
         result = pipeline.pre_check("delete_instance", {"id": "i-1"})
         assert result.allowed is False
@@ -321,16 +302,17 @@ class TestCloudSecurityPipeline:
         result = pipeline.pre_check("terminate_instance", {"id": "i-1"})
         assert result.risk_level == OperationRisk.ADMIN
 
-    def test_post_process_with_stub_cleaner(self):
+    def test_post_process_with_configured_cleaner(self):
         """post_process delegates to CrumbCleaner.scrub()."""
         from codomyrmex.cloud.infomaniak.security import CloudSecurityPipeline
 
-        stub_cleaner = Stub()
-        stub_cleaner.scrub.return_value = {"id": "cleaned"}
-        pipeline = CloudSecurityPipeline(crumb_cleaner=stub_cleaner)
-        result = pipeline.post_process("get_instance", {"id": "1", "session_id": "s"})
-        stub_cleaner.scrub.assert_called_once()
-        assert result == {"id": "cleaned"}
+        cleaner = CrumbCleaner()
+        cleaner.configure_blacklist(add=["private_field"])
+        pipeline = CloudSecurityPipeline(crumb_cleaner=cleaner)
+        result = pipeline.post_process(
+            "get_instance", {"id": "1", "session_id": "s", "private_field": "hidden"}
+        )
+        assert result == {"id": "1"}
 
     def test_empty_params_pass(self):
         """Empty parameters dict should pass all checks."""

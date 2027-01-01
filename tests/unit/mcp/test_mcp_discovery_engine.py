@@ -70,11 +70,15 @@ class TestErrorIsolatedScanning:
         assert report.scan_duration_ms >= 0
 
     def test_scan_real_package_returns_report(self, engine: MCPDiscovery) -> None:
-        """Scan the discovery package itself — it is always importable."""
-        report = engine.scan_package("codomyrmex.model_context_protocol.discovery")
+        """Use a package with real submodules and decorated tools."""
+        report = engine.scan_package("codomyrmex.static_analysis")
         assert isinstance(report, DiscoveryReport)
-        # Should scan at least 1 module
-        assert report.modules_scanned >= 0
+        assert report.modules_scanned >= 1
+        assert any(
+            tool.name == "codomyrmex.static_analysis_full_audit"
+            and tool.callable_name == "static_analysis_full_audit"
+            for tool in report.tools
+        )
         assert report.scan_duration_ms >= 0
 
     def test_scan_package_populates_engine(self, engine: MCPDiscovery) -> None:
@@ -121,11 +125,15 @@ class TestIncrementalScanning:
         assert report.modules_scanned == 1
 
     def test_incremental_scan_merges_tools(self, engine: MCPDiscovery) -> None:
-        """Scanning two different modules should accumulate tools."""
-        engine.scan_module("codomyrmex.model_context_protocol.discovery")
-        engine.scan_module("codomyrmex.model_context_protocol.discovery")
-        # Same module → same tools, count shouldn't decrease
-        assert engine.tool_count >= 0
+        """Rescanning a module must preserve its tools without duplicates."""
+        module = "codomyrmex.static_analysis.mcp_tools"
+        first = engine.scan_module(module)
+        names = {tool.name for tool in first.tools}
+        assert "codomyrmex.static_analysis_full_audit" in names
+        second = engine.scan_module(module)
+        assert {tool.name for tool in second.tools} == names
+        assert {tool.name for tool in engine.list_tools()} == names
+        assert engine.tool_count == len(names)
 
     def test_scan_module_records_timing(self, engine: MCPDiscovery) -> None:
         """Verify scan module records timing behavior."""

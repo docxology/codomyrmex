@@ -427,12 +427,17 @@ ecdh_shared_secret(private_key: X25519PrivateKey, peer_public_key: X25519PublicK
 split_secret(secret: bytes, n: int, k: int) -> list[Share]
     """Shamir's Secret Sharing: split secret into n shares, any k of which reconstruct it."""
 
-reconstruct_secret(shares: list[tuple[int, bytes]]) -> bytes
-    """Reconstruct secret from threshold number of shares."""
+reconstruct_secret(shares: list[Share]) -> bytes
+    """Reconstruct the original bytes using shares from the same split."""
 
-verify_share(share: tuple[int, bytes], commitment: bytes) -> bool
-    """Verify share against Feldman VSS commitment."""
+verify_share(share: Share, commitment: bytes) -> bool
+    """Verify a share against its saved commitment."""
 ```
+
+Persist all three fields of `Share(index, value, secret_length)`. The public
+byte length is covered by new commitments and preserves leading zero bytes.
+Legacy two-field shares use minimal byte encoding. They cannot recover lost
+leading zeros and cannot be mixed with length-bearing shares.
 
 ### protocols.zero_knowledge
 

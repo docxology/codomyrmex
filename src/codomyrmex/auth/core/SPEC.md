@@ -19,16 +19,16 @@ Extends `CodomyrmexError`. Raised when authentication encounters an unexpected e
 ### `Authenticator`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `authenticate` | `credentials: dict` | `Token or None` | Authenticate via API key or username/password; returns `None` on invalid credentials |
 | `authorize` | `token: Token, resource: str, permission: str` | `bool` | Check token validity and permission for a resource |
-| `refresh_token` | `token: Token` | `Token or None` | Refresh an expired or expiring token |
+| `refresh_token` | `token: Token` | `Token or None` | Replace a valid token before expiry. Expired tokens require authentication again. |
 | `revoke_token` | `token: Token` | `bool` | Revoke a token |
 
 **Authentication strategies** (selected by credential dict keys):
 
 | Key in `credentials` | Strategy |
-|----------------------|----------|
+| --- | --- |
 | `"api_key"` | Validated via `APIKeyManager.validate()` |
 | `"username"` + `"password"` | Validated against internal user store |
 

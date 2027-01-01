@@ -14,7 +14,7 @@ Specification for the `tokenizer` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/tokenizer/
     __init__.py
     test_tokenizer.py
@@ -32,4 +32,4 @@ tests/unit/tokenizer/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../tokenizer/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/tokenizer/)

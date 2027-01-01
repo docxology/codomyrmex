@@ -5,33 +5,22 @@ Tests that arbitrary JSON-compatible data survives serialize→deserialize cycle
 
 from __future__ import annotations
 
-import importlib
-import importlib.util
-import pathlib
 from dataclasses import dataclass
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
 
-# Import serializer directly, bypassing serialization/__init__.py
-# which pulls in binary_formats (requiring fastavro)
-_serializer_path = REPO_ROOT / "src" / "codomyrmex" / "serialization" / "serializer.py"
-_spec = importlib.util.spec_from_file_location("serializer_direct", _serializer_path)
-_mod = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_mod)
-SerializationFormat = _mod.SerializationFormat
-Serializer = _mod.Serializer
+from codomyrmex.serialization import SerializationFormat, Serializer
 
 
 def serialize(obj, format="json"):
-    """Thin wrapper using Serializer directly (avoids binary_formats import)."""
+    """Exercise the public Serializer with a format name or enum."""
     fmt = SerializationFormat(format) if isinstance(format, str) else format
     return Serializer(default_format=fmt).serialize(obj)
 
 
 def deserialize(data, format="json", target_type=None):
-    """Thin wrapper using Serializer directly (avoids binary_formats import)."""
+    """Exercise the public Serializer with a format name or enum."""
     fmt = SerializationFormat(format) if isinstance(format, str) else format
     return Serializer(default_format=fmt).deserialize(data, target_type=target_type)
 

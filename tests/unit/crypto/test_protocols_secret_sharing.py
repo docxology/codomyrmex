@@ -79,6 +79,30 @@ class TestShamirSplitReconstruct:
         recovered = reconstruct_secret(shares)
         assert recovered == secret
 
+    @pytest.mark.parametrize(
+        "secret", [b"\x00", bytes(32), b"\x00\x00key", b"\x00" + bytes(range(1, 32))]
+    )
+    def test_reconstruction_preserves_exact_byte_length(self, secret: bytes) -> None:
+        shares = split_secret(secret, n=4, k=2)
+        assert all(share.secret_length == len(secret) for share in shares)
+        assert reconstruct_secret([shares[3], shares[1]]) == secret
+        assert reconstruct_secret(shares) == secret
+
+    def test_legacy_shares_retain_minimal_encoding(self) -> None:
+        shares = split_secret(b"legacy", n=2, k=2)
+        legacy = [Share(s.index, s.value) for s in shares]
+        assert reconstruct_secret(legacy) == b"legacy"
+        with pytest.raises(ProtocolError, match="length"):
+            reconstruct_secret([shares[0], legacy[1]])
+
+    def test_length_metadata_is_verified(self) -> None:
+        shares = split_secret(b"\x00example", n=3, k=2)
+        commitment = generate_share_commitment(shares[0])
+        shares[0].secret_length = 4
+        assert not verify_share(shares[0], commitment)
+        with pytest.raises(ProtocolError, match="length"):
+            reconstruct_secret(shares[:2])
+
     def test_single_byte_secret(self) -> None:
         secret = b"\x42"
         shares = split_secret(secret, n=3, k=2)

@@ -92,7 +92,9 @@ def compress(data: bytes, level: int = 6, format: str = "gzip") -> bytes:
 
 
 def decompress(data: bytes, format: str | None = None) -> bytes:
-    """Decompress data."""
+    """Decompress data, detecting the compression format when omitted."""
+    if format is None:
+        return auto_decompress(data)
     compressor = Compressor(format=format)
     return compressor.decompress(data)
 

@@ -14,7 +14,7 @@ Specification for the `soul` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/soul/
     __init__.py
     test_agent.py
@@ -33,4 +33,4 @@ tests/unit/soul/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../soul/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/soul/)

@@ -385,9 +385,14 @@ class TestGetDocTree:
         provider = DataProvider(tmp_path)
         result = provider.get_doc_tree()
 
-        # Should have Modules section with the README
-        any(c.get("name") == "Modules" for c in result["children"])
-        assert True  # May be empty if structure differs
+        modules = next(c for c in result["children"] if c["name"] == "Modules")
+        assert modules["children"] == [
+            {
+                "name": "module",
+                "path": str(Path("src/module/README.md")),
+                "type": "file",
+            }
+        ]
 
 
 @pytest.mark.unit

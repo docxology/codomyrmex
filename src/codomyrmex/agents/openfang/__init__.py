@@ -1,12 +1,13 @@
 """openfang — Agent Operating System integration for codomyrmex.
 
 Wraps the openfang Rust binary (https://github.com/RightNow-AI/openfang)
-via subprocess. Tracks upstream via vendor/openfang git submodule.
+via subprocess. vendor/openfang holds tracked reference documentation, not a
+git submodule.
 
 Install openfang binary:
     curl -fsSL https://openfang.sh/install.sh | sh
-Or build from vendor submodule:
-    uv run python -c "from codomyrmex.agents.openfang.update import build_and_install; build_and_install()"
+Or build from a local clone of upstream:
+    uv run python -c "from codomyrmex.agents.openfang.update import build_and_install; build_and_install(vendor_dir='/path/to/openfang')"
 """
 
 import shutil

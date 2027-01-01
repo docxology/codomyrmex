@@ -4,7 +4,7 @@
 
 - **Registration**: Tools are defined with `@mcp_tool` in `mcp_tools.py` and surfaced by the PAI MCP bridge as `codomyrmex.<name>`.
 - **Dependencies**: The tools use `WalletManager`, which stores keys through the `encryption` module's `KeyManager`.
-- **No shared registry**: Each call creates a new `WalletManager`. Keys written under `storage_path` persist on disk, but the user-to-address registry does not, so `wallet_get_address` and `wallet_list` do not see wallets created by earlier calls. Pass `wallet_address` to `wallet_generate_zk_proof` for a wallet created by a previous call.
+- Each call restores public wallet addresses from metadata in the selected key directory. An existing key without metadata remains protected from replacement. A legacy key needs the known original address for each fresh manager. Registration without stored metadata is local to that instance.
 - **Error Handling**: Tools return `{"status": "error", "message": "<description>"}` on failure.
 - **Security**: Private keys are never returned. Signing, key rotation, backup and recovery are available from the Python API only, not as MCP tools.
 
@@ -37,7 +37,7 @@ Creates a self-custody wallet for a user and stores its private key through `Key
 
 ### 5. Idempotency
 
-- **Idempotent**: No. Each call generates a new key and address.
+- **Idempotent**: No. Creation fails if the user already has a key in that directory.
 
 ### 6. Usage Examples
 
@@ -123,7 +123,7 @@ Generates a non-interactive (Fiat-Shamir, HMAC-SHA256) proof that the caller hol
 | `user_id` | `string` | Yes | Wallet owner | `"agent_001"` |
 | `storage_path` | `string` | No | Key storage directory path | `"/tmp/keys"` |
 | `message` | `string` | No | Message the proof covers, e.g. a transaction hash (default `""`) | `"tx1"` |
-| `wallet_address` | `string` | No | Wallet address; needed for a wallet created by a previous call | `"0x35edfcae24784395838d37029f733c08"` |
+| `wallet_address` | `string` | No | Original address for a legacy wallet without metadata | `"0x35edfcae24784395838d37029f733c08"` |
 
 ### 4. Output Schema (Return Value)
 

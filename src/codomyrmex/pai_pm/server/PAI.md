@@ -1,6 +1,6 @@
 # PAI.md — PAI Integration Reference
 
-**Module**: `scripts/pai/pm/`
+**Module**: `src/codomyrmex/pai_pm/server/`
 **PAI Version Compatibility**: v4.0.x+
 
 ## How This Module Connects to PAI
@@ -46,9 +46,9 @@ The upstream [danielmiessler/Personal_AI_Infrastructure](https://github.com/dani
 Agents should use the CLI tools for atomic operations:
 
 ```bash
-bun scripts/pai/pm/CreateMission.ts --slug <slug> --title "<title>"
-bun scripts/pai/pm/ListProjects.ts --json
-bun scripts/pai/pm/AddTask.ts <project> "<task text>" --priority HIGH
+bun src/codomyrmex/pai_pm/server/CreateMission.ts --slug <slug> --title "<title>"
+bun src/codomyrmex/pai_pm/server/ListProjects.ts --json
+bun src/codomyrmex/pai_pm/server/AddTask.ts <project> "<task text>" --priority HIGH
 ```
 
 For bulk operations or real-time awareness, agents should use the HTTP API:

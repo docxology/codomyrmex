@@ -91,29 +91,28 @@ from codomyrmex.serialization import SerializationManager
 
 #### Methods
 
-##### detect_format
+##### deserialize
 
 ```python
-def detect_format(path: str) -> str
+def deserialize(data: str | bytes, format: str | None = None) -> Any
 ```
 
-Detect serialization format from file extension.
+Omit `format` for JSON or YAML text. The manager tries JSON first and
+uses the safe YAML loader on a JSON syntax error. Plain text may be a valid
+YAML scalar. Malformed input rejected by both parsers raises
+`SerializationError`. A binary pickle header does not establish trust.
+Select `format="pickle"` explicitly only for data from a trusted source.
 
-##### auto_serialize
+##### register_serializer
 
 ```python
-def auto_serialize(data: Any, path: str) -> bool
+def register_serializer(format: str, serializer: Serializer) -> None
 ```
 
-Automatically serialize based on file extension.
-
-##### auto_deserialize
-
-```python
-def auto_deserialize(path: str) -> Any
-```
-
-Automatically deserialize based on file extension.
+Use the registered name with both `serialize` and `deserialize`. For
+`"json"` and `"yaml"`, the manager always passes the matching text format
+to the serializer. Other names use the registered default in both directions.
+Treat any name configured for pickle as an explicit trusted-data choice.
 
 ---
 
@@ -168,11 +167,8 @@ from codomyrmex.serialization import SerializationManager
 
 manager = SerializationManager()
 
-# Automatically uses YAML format based on extension
-manager.auto_serialize(data, "output.yaml")
-
-# Automatically detects format and deserializes
-data = manager.auto_deserialize("config.toml")
+payload = manager.serialize({"count": 3}, format="yaml")
+assert manager.deserialize(payload) == {"count": 3}
 ```
 
 ---

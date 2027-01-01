@@ -51,6 +51,8 @@ class EdgeScheduler:
     a distributed scheduler.
     """
 
+    SUPPORTED_SCHEDULES = (ScheduleType.ONCE, ScheduleType.INTERVAL)
+
     def __init__(self):
         self._jobs: dict[str, ScheduledJob] = {}
         self._running = False
@@ -67,7 +69,11 @@ class EdgeScheduler:
         args: tuple = (),
         kwargs: dict[str, Any] | None = None,
     ) -> ScheduledJob:
-        """Register a scheduled job."""
+        """Register a one-shot or interval job. Cron expressions are unsupported."""
+        if schedule_type not in self.SUPPORTED_SCHEDULES:
+            raise ValueError(
+                "Unsupported schedule. Use ONCE or INTERVAL. CRON_LIKE is reserved."
+            )
         job = ScheduledJob(
             id=job_id,
             function_id=function_id,

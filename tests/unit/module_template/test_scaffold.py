@@ -6,6 +6,7 @@ list_template_files, and error paths.
 
 from __future__ import annotations
 
+import importlib.util
 from typing import TYPE_CHECKING
 
 import pytest
@@ -68,6 +69,19 @@ class TestScaffoldNewModule:
         assert core_file.exists()
         content = core_file.read_text(encoding="utf-8")
         assert "class MyModule" in content
+
+    def test_generated_class_and_factory_initialize(self, tmp_path: Path) -> None:
+        target = scaffold_new_module("my_module", target_path=tmp_path)
+        spec = importlib.util.spec_from_file_location(
+            "my_module", target / "my_module.py"
+        )
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        assert module.MyModule().config == {}
+        instance = module.create_my_module({"size": 4})
+        assert isinstance(instance, module.MyModule)
+        assert instance.config == {"size": 4}
 
     def test_core_file_contains_description(self, tmp_path: Path) -> None:
         result = scaffold_new_module(

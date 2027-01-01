@@ -74,25 +74,30 @@ class FeatureManager:
         **kwargs: Any,
     ) -> FlagDefinition:
         """Create or update a flag definition."""
-        # Map convenience targeting options into canonical targeting rules.
+        # JSON configuration supplies dictionaries. Do not append shortcuts to
+        # a caller's rule list.
+        rules = [
+            TargetingRule(**rule) if isinstance(rule, dict) else rule
+            for rule in targeting_rules or []
+        ]
         if "allowlist" in kwargs:
-            targeting_rules = targeting_rules or []
-            targeting_rules.append(TargetingRule("user_id", "in", kwargs["allowlist"]))
+            rules.append(TargetingRule("user_id", "in", kwargs["allowlist"]))
         if "denylist" in kwargs:
-            targeting_rules = targeting_rules or []
-            targeting_rules.append(
-                TargetingRule("user_id", "not_in", kwargs["denylist"])
-            )
+            rules.append(TargetingRule("user_id", "not_in", kwargs["denylist"]))
 
         flag = FlagDefinition(
             name=name,
             enabled=enabled,
             percentage=percentage,
-            targeting_rules=targeting_rules or [],
+            targeting_rules=rules,
             description=description,
             metadata=metadata or {},
         )
-        self._storage.set(name, flag.__dict__)  # Simple serialization for now
+        # Keep in-memory metadata and rule values intact. Only the rule
+        # records themselves need converting for JSON-backed stores.
+        data = vars(flag).copy()
+        data["targeting_rules"] = [vars(rule).copy() for rule in rules]
+        self._storage.set(name, data)
         logger.info("Flag created/updated: %s", name)
         return flag
 
@@ -194,7 +199,7 @@ class FeatureManager:
                 "percentage": flag.percentage,
                 "description": flag.description,
                 "metadata": flag.metadata,
-                "targeting_rules": [r.__dict__ for r in flag.targeting_rules],
+                "targeting_rules": [vars(rule) for rule in flag.targeting_rules],
             }
 
         with open(file_path, "w") as f:

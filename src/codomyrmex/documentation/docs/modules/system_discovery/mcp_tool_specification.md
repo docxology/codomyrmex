@@ -56,7 +56,7 @@ status = health_check()
 ## Related Documentation
 
 - [Module README](./README.md)
-- [API Specification](./API_SPECIFICATION.md)
+- [API Specification](api_specification.md)
 - [Usage Examples](../README.md) (See README for examples)
 
 ---

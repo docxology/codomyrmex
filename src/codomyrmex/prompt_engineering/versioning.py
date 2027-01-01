@@ -8,6 +8,7 @@ comparing, and managing prompt template versions over time.
 from __future__ import annotations
 
 import difflib
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -147,12 +148,12 @@ class VersionManager:
         else:
             new_version_str = "1.0.0"
 
-        # Update the template's version field to match
-        template.version = new_version_str
+        snapshot = deepcopy(template)
+        snapshot.version = new_version_str
 
         version = PromptVersion(
             version=new_version_str,
-            template=template,
+            template=snapshot,
             changelog=changelog,
             author=author,
         )

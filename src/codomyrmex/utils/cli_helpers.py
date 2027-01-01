@@ -214,7 +214,7 @@ def validate_dry_run(args: argparse.Namespace) -> bool:
 @contextmanager
 def enhanced_error_context(operation: str, context: dict[str, Any] | None = None):
     """
-    Context manager for enhanced error reporting.
+    Attach operation and correlation details to the original exception as a note.
 
     Args:
         operation: Name of the operation being performed
@@ -238,12 +238,8 @@ def enhanced_error_context(operation: str, context: dict[str, Any] | None = None
         ):
             yield
     except Exception as e:
-        # Enhance error with context
-        enhanced_error = type(e)(
-            f"{e!s} (Operation: {operation}, Correlation ID: {correlation_id})"
-        )
-        enhanced_error.__cause__ = e
-        raise enhanced_error from e
+        e.add_note(f"Operation: {operation}, Correlation ID: {correlation_id}")
+        raise
 
 
 def create_dry_run_plan(

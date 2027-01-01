@@ -42,6 +42,7 @@ class ObjectRegistry:
         """
         self.objects: dict[str, PhysicalObject] = {}
         self._location_index: dict[tuple[int, int, int], set[str]] = {}
+        self._object_cells: dict[str, tuple[int, int, int]] = {}
         self.spatial_index = SpatialIndex(grid_size=spatial_grid_size)
         self.event_handlers: dict[EventType, list[Callable[[ObjectEvent], None]]] = (
             defaultdict(list)
@@ -55,7 +56,6 @@ class ObjectRegistry:
         with self._lock:
             self.objects[obj.id] = obj
             self._update_location_index(obj)
-            self.spatial_index.add_object(obj.id, *obj.location)
 
             # Emit created event
             self._emit_event(
@@ -73,12 +73,13 @@ class ObjectRegistry:
 
     def unregister_object(self, object_id: str) -> PhysicalObject | None:
         """Unregister a physical object."""
-        if object_id in self.objects:
-            obj = self.objects.pop(object_id)
-            self._remove_from_location_index(obj)
-            logger.info("Unregistered physical object: %s", object_id)
+        with self._lock:
+            obj = self.objects.pop(object_id, None)
+            if obj is not None:
+                self._remove_from_location_index(obj)
+                self.spatial_index.remove_object(object_id)
+                logger.info("Unregistered physical object: %s", object_id)
             return obj
-        return None
 
     def get_object(self, object_id: str) -> PhysicalObject | None:
         """Get a physical object by ID."""
@@ -97,24 +98,18 @@ class ObjectRegistry:
     ) -> list[PhysicalObject]:
         """Get objects within a spherical area."""
         nearby_objects = []
-        center_x, center_y, center_z = int(x), int(y), int(z)
-
-        # Check surrounding grid cells
-        for dx in range(-int(radius), int(radius) + 1):
-            for dy in range(-int(radius), int(radius) + 1):
-                for dz in range(-int(radius), int(radius) + 1):
-                    grid_key = (center_x + dx, center_y + dy, center_z + dz)
-                    if grid_key in self._location_index:
-                        for obj_id in self._location_index[grid_key]:
-                            obj = self.objects[obj_id]
-                            distance = (
-                                (obj.location[0] - x) ** 2
-                                + (obj.location[1] - y) ** 2
-                                + (obj.location[2] - z) ** 2
-                            ) ** 0.5
-                            if distance <= radius:
+        with self._lock:
+            for grid_x in range(int(x - radius), int(x + radius) + 1):
+                for grid_y in range(int(y - radius), int(y + radius) + 1):
+                    for grid_z in range(int(z - radius), int(z + radius) + 1):
+                        key = (grid_x, grid_y, grid_z)
+                        for obj_id in self._location_index.get(key, ()):
+                            obj = self.objects.get(obj_id)
+                            if (
+                                obj is not None
+                                and obj.distance_to_point(x, y, z) <= radius
+                            ):
                                 nearby_objects.append(obj)
-
         return nearby_objects
 
     def get_objects_by_status(self, status: ObjectStatus) -> list[PhysicalObject]:
@@ -366,28 +361,17 @@ class ObjectRegistry:
         }
 
     def _update_location_index(self, obj: PhysicalObject) -> None:
-        """Update the location index for an object."""
-        grid_x, grid_y, grid_z = (
-            int(obj.location[0]),
-            int(obj.location[1]),
-            int(obj.location[2]),
-        )
-        grid_key = (grid_x, grid_y, grid_z)
-
-        if grid_key not in self._location_index:
-            self._location_index[grid_key] = set()
-        self._location_index[grid_key].add(obj.id)
+        """Move an ID in both indexes, including on replacement registration."""
+        self._remove_from_location_index(obj)
+        grid_key = tuple(int(value) for value in obj.location)
+        self._location_index.setdefault(grid_key, set()).add(obj.id)
+        self._object_cells[obj.id] = grid_key
+        self.spatial_index.add_object(obj.id, *obj.location)
 
     def _remove_from_location_index(self, obj: PhysicalObject) -> None:
-        """Remove an object from the location index."""
-        grid_x, grid_y, grid_z = (
-            int(obj.location[0]),
-            int(obj.location[1]),
-            int(obj.location[2]),
-        )
-        grid_key = (grid_x, grid_y, grid_z)
-
-        if grid_key in self._location_index:
+        """Use the indexed cell even if the object's location already changed."""
+        grid_key = self._object_cells.pop(obj.id, None)
+        if grid_key is not None:
             self._location_index[grid_key].discard(obj.id)
             if not self._location_index[grid_key]:
                 del self._location_index[grid_key]
@@ -425,6 +409,15 @@ class ObjectRegistry:
                 status=ObjectStatus(obj_data["status"]),
                 created_at=obj_data["created_at"],
                 last_updated=obj_data["last_updated"],
+                material=MaterialType(
+                    obj_data.get("material", MaterialType.UNKNOWN.value)
+                ),
+                mass=obj_data.get("mass", PhysicalObject.mass),
+                volume=obj_data.get("volume", PhysicalObject.volume),
+                temperature=obj_data.get("temperature", PhysicalObject.temperature),
+                connections=set(obj_data.get("connections", [])),
+                tags=set(obj_data.get("tags", [])),
+                metadata=obj_data.get("metadata", {}),
             )
             self.register_object(obj)
 
@@ -433,7 +426,6 @@ class PhysicalObjectManager:
     """Main manager for physical object operations."""
 
     def __init__(self):
-
         self.registry = ObjectRegistry()
         self._active_simulations = set()
 
@@ -475,12 +467,13 @@ class PhysicalObjectManager:
         self, object_id: str, x: float, y: float, z: float
     ) -> bool:
         """Update an object's location."""
-        obj = self.registry.get_object(object_id)
-        if obj:
+        with self.registry._lock:
+            obj = self.registry.get_object(object_id)
+            if obj is None:
+                return False
             obj.update_location(x, y, z)
             self.registry._update_location_index(obj)
             return True
-        return False
 
     def get_nearby_objects(
         self, x: float, y: float, z: float, radius: float
@@ -592,12 +585,15 @@ class PhysicalObjectManager:
         if not objects:
             return (0.0, 0.0, 0.0)
 
-        total_x = sum(obj.location[0] for obj in objects)
-        total_y = sum(obj.location[1] for obj in objects)
-        total_z = sum(obj.location[2] for obj in objects)
-        count = len(objects)
-
-        return (total_x / count, total_y / count, total_z / count)
+        total_mass = sum(obj.mass for obj in objects)
+        if total_mass == 0:
+            return tuple(
+                sum(obj.location[i] for obj in objects) / len(objects) for i in range(3)
+            )
+        return tuple(
+            sum(obj.location[i] * obj.mass for obj in objects) / total_mass
+            for i in range(3)
+        )
 
     def detect_object_clusters(
         self, cluster_radius: float = 3.0, min_cluster_size: int = 2

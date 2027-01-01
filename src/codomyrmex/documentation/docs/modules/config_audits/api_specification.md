@@ -35,7 +35,7 @@ fields.
 ## Navigation
 
 - **Module README**: [README.md](README.md)
-- **Module SPEC**: [SPEC.md](SPEC.md)
-- **MCP tools**: [MCP_TOOL_SPECIFICATION.md](MCP_TOOL_SPECIFICATION.md)
+- **Module SPEC**: [SPEC.md](../../../../../../src/codomyrmex/config_audits/SPEC.md)
+- **MCP tools**: [MCP_TOOL_SPECIFICATION.md](mcp_tool_specification.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)
-- **PAI notes**: [PAI.md](PAI.md)
+- **PAI notes**: [PAI.md](../../../../../../src/codomyrmex/config_audits/PAI.md)

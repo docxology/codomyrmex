@@ -47,7 +47,7 @@ MONKEYPATCH_SETATTR_BASELINE: dict[str, int] = {
     "tests/unit/agents/test_mission_control_client.py": 1,
     "tests/unit/cloud/test_mcp_tools.py": 9,
     "tests/unit/colony_kernel/test_mcp_tools.py": 1,
-    "tests/unit/hermes/test_hermes_client.py": 2,
+    "tests/unit/hermes/test_hermes_client.py": 1,
     "tests/unit/hermes/test_hermes_mcp_tools_extended.py": 9,
     "tests/unit/manuscript/test_figures.py": 4,
     "tests/unit/scrape/test_scrape_core.py": 1,

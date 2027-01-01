@@ -63,12 +63,15 @@ class TelemetryScript(ScriptBase):
             "tests_run": 0,
             "tests_passed": 0,
             "spans_created": 0,
+            "simulated_errors": 0,
             "trace_operations": [],
         }
 
         if config.dry_run:
             self.log_info(f"Would initialize tracing for service: {args.service_name}")
             self.log_info(f"Would create {args.num_spans} spans")
+            if args.simulate_errors:
+                self.log_info("Would record an exception on the first basic span")
             results["dry_run"] = True
             return results
 
@@ -79,6 +82,7 @@ class TelemetryScript(ScriptBase):
                 start_span,
                 traced,
             )
+            from codomyrmex.telemetry.context.trace_context import record_exception
         except ImportError as e:
             self.log_info(f"Telemetry dependencies not available: {e}")
             self.log_info("OpenTelemetry package required for full telemetry support.")
@@ -117,6 +121,11 @@ class TelemetryScript(ScriptBase):
                 span = start_span(
                     f"test_span_{i}", attributes={"span_index": i, "test_type": "basic"}
                 )
+                if args.simulate_errors and i == 0:
+                    record_exception(
+                        span, RuntimeError("Simulated span error"), escaped=False
+                    )
+                    results["simulated_errors"] += 1
                 time.sleep(0.001)  # Simulate work
                 span.end()
                 span_times.append((time.perf_counter() - start_time) * 1000)
@@ -224,6 +233,7 @@ class TelemetryScript(ScriptBase):
         self.add_metric("tests_run", results["tests_run"])
         self.add_metric("tests_passed", results["tests_passed"])
         self.add_metric("spans_created", results["spans_created"])
+        self.add_metric("simulated_errors", results["simulated_errors"])
 
         return results
 

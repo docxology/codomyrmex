@@ -23,7 +23,23 @@ submodule exclusions, and tests first.
 | `review/` | Diff review and SARIF utilities |
 | `agents/` | Agent-specific launch and maintenance commands |
 | `run_all_scripts.py` | Orchestrator CLI over `scripts/` via `codomyrmex.orchestrator.core`; missing-mode invocation defaults to `--dry-run` |
-| `sair/` | Separate SAIR submodule worktree |
+| `sair/` | [Offline cheatsheet generation and opt-in evaluation](sair/SPEC.md) |
+| `compression/compress_utils.py` | [gzip and bzip2 utilities](compression/SPEC.md) requiring `--overwrite` for replacement during compression and decompression |
+
+## Preview media settings
+
+Use these commands from the repository root to inspect settings without
+contacting a provider or generating media.
+
+```bash
+uv run --locked python scripts/audio/orchestrate.py --dry-run --voice en-US-AriaNeural --rate 1.2
+uv run --locked python scripts/video/orchestrate.py --dry-run --output-dir ./video-preview
+uv run --locked python scripts/multimodal/orchestrate.py --dry-run --output-dir ./image-preview
+```
+
+An explicit output directory is absolute or relative to the working directory.
+Omit it to use the configured location. Removing `--dry-run` requests real
+generation with the selected settings.
 
 ## Common validation
 

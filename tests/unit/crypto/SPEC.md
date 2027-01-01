@@ -5,7 +5,7 @@
 ## Coverage Targets
 
 | Submodule | Target Coverage | Priority |
-|---|---|---|
+| --- | --- | --- |
 | graphy/symmetric | >= 95% | Critical |
 | graphy/asymmetric | >= 90% | Critical |
 | graphy/hashing | >= 95% | Critical |
@@ -73,7 +73,7 @@
 ## Test Vector Sources
 
 | Algorithm | Source |
-|---|---|
+| --- | --- |
 | AES-GCM | NIST SP 800-38D test vectors |
 | SHA-256 | NIST CAVP SHA test vectors |
 | SHA-3 | NIST CAVP SHA-3 test vectors |
@@ -87,6 +87,7 @@
 ## Failure Criteria
 
 A test run fails if:
+
 1. Any correctness test fails.
 2. Any security test fails.
 3. Coverage drops below the target for any critical-priority submodule.
@@ -98,4 +99,4 @@ A test run fails if:
 - **Parent**: [../README.md](../README.md)
 - **Readme**: [README.md](README.md)
 - **Agents**: [AGENTS.md](AGENTS.md)
-- **Repository Root**: [README.md](../../../../../README.md)
+- **Repository Root**: [README.md](../../../README.md)

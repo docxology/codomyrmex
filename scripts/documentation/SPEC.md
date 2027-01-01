@@ -22,6 +22,30 @@ run:
 The composition may write reports under `output/` and build output under
 `site/`; it must not rewrite editorial sources.
 
+## Repository links
+
+The comprehensive link check includes test Markdown and packaged module
+documentation. Link targets must remain within the repository. Check the
+Docusaurus mirror with `fix_docusaurus_module_links.py --repo-root . --check`.
+Drift produces a nonzero exit and lists the affected pages.
+
+## JSON module summaries
+
+`doc_generator.py --format json` prints one object for a file or a sorted
+array for a directory. `--list` prints undocumented items without writing files.
+With `--output DIR`, the generator checks the entire relative layout before
+writing. It rejects path conflicts, including names that collide after Unicode
+normalization and case folding, `..` or `.git` directory components, nested
+repository markers below the selected root, linked directories, nonregular
+destinations, multiple hard links and aliases of any selected input.
+
+Replacement requires `--overwrite` and a document with the same module name,
+field structure and formatting produced by this generator. The flag is valid
+only for JSON file output. Each document is staged privately beside its final
+path and closed before publication. A new path must still be absent. A
+replacement must still refer to the checked file with unchanged size and
+timestamps. Failures return a nonzero status and identify the affected path.
+
 ## Specification validation
 
 `validate_mcp_tool_specs.py` statically discovers MCP registrations and checks

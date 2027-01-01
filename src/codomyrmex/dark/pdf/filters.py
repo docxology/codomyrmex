@@ -106,10 +106,9 @@ class DarkPDFFilter:
         if self.brightness != 1.0:
             pixels *= self.brightness
 
-        # 3. Contrast: ((pixel/255 - 0.5) * (1 + factor) + 0.5) * 255
+        # 3. Scale contrast around the midpoint of the 8-bit range.
         if self.contrast != 1.0:
-            contrast_factor = (self.contrast - 0.5) * 2.0
-            pixels = ((pixels / 255.0 - 0.5) * (1.0 + contrast_factor) + 0.5) * 255.0
+            pixels = (pixels - 127.5) * self.contrast + 127.5
 
         # 4. Sepia: blend with sepia color transform
         if self.sepia > 0:

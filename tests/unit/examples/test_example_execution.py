@@ -189,28 +189,21 @@ class TestExampleExecution:
         print(f"\nWorkflow examples summary: {successful} successful, {failed} failed")
         assert failed == 0, f"{failed} workflow examples failed to execute"
 
-    def test_example_discovery(self, examples_dir: Path):
-        """Test that examples can be discovered correctly."""
-        example_files = self.get_example_files(examples_dir)
-        workflow_files = self.get_workflow_files(examples_dir)
+    def test_example_discovery(self, tmp_path: Path):
+        """Exercise both discovery patterns, including out-of-scope files."""
+        module = tmp_path / "module"
+        workflows = tmp_path / "multi_module"
+        module.mkdir()
+        workflows.mkdir()
+        basic = module / "example_basic.py"
+        workflow = workflows / "example_workflow_demo.py"
+        basic.touch()
+        workflow.touch()
+        (module / workflow.name).touch()
+        (workflows / "other.py").touch()
 
-        print("\nExample discovery:")
-        print(f"  Found {len(example_files)} basic examples")
-        print(f"  Found {len(workflow_files)} workflow examples")
-
-        # Should have at least some examples
-        # assert len(example_files) >= 10, "Should find at least 10 basic examples"
-        # assert len(workflow_files) >= 3, "Should find at least 3 workflow examples"
-
-        if len(example_files) == 0:
-            print("Warning: No basic examples found. Skipping.")
-        else:
-            assert len(example_files) >= 5, "Should find at least 5 basic examples"
-
-        if len(workflow_files) == 0:
-            print("Warning: No workflow examples found. Skipping.")
-        else:
-            assert len(workflow_files) >= 0, "Should find at least 0 workflow examples"
+        assert self.get_example_files(tmp_path) == [basic]
+        assert self.get_workflow_files(tmp_path) == [workflow]
 
     @pytest.mark.slow
     def test_all_examples_execution(self, examples_dir: Path):

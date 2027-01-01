@@ -11,8 +11,8 @@ Validates:
 - Anchor links
 - Image references
 
-Git submodules and generated documentation trees are excluded from the scan;
-their source ownership and link roots are outside this repository's docs gate.
+The scan includes test specifications and packaged module pages. Git submodules
+and other generated documentation trees remain outside this gate.
 
 Fenced code blocks (``` ... ```) are skipped for ``[text](url)`` and raw ``http(s)`` URL
 extraction so inline examples are not counted as navigational links.
@@ -93,7 +93,7 @@ def validate_link(link: str, file_path: Path, repo_root: Path, line: int) -> Lin
     # Resolve relative to file's directory
     target = (file_path.parent / link_path).resolve()
 
-    if target.exists():
+    if target.is_relative_to(repo_root.resolve()) and target.exists():
         return LinkResult(file_str, link, line, "ok", "File exists")
     return LinkResult(file_str, link, line, "broken", f"Target not found: {link_path}")
 
@@ -127,7 +127,6 @@ def discover_markdown_files(repo_root: Path) -> list[Path]:
     generated_prefixes = {
         ("docs", "manuscript"),
         ("docs", "agents", "open_gauss"),
-        ("src", "codomyrmex", "documentation", "docs"),
     }
     submodule_prefixes = _read_submodule_paths(repo_root)
 
@@ -146,12 +145,9 @@ def discover_markdown_files(repo_root: Path) -> list[Path]:
         ):
             continue
 
-        # Leaf test signposts are generated from the test tree. Keep the
-        # hand-maintained top-level test guides in the gate.
-        if (
-            rel_parts[0] == "tests"
-            and len(rel_parts) > 2
-            and rel_parts[-1] in {"AGENTS.md", "README.md", "SPEC.md", "PAI.md"}
+        # Module pages are tracked and navigable from the repository.
+        if rel_parts[:4] == ("src", "codomyrmex", "documentation", "docs") and (
+            rel_parts[4:5] != ("modules",)
         ):
             continue
         md_files.append(file_path)

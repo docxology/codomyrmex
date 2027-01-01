@@ -19,11 +19,11 @@ PAI operates inside Claude Code sessions. It runs the Algorithm on every prompt,
 
 ## How Codomyrmex Serves PAI
 
-Codomyrmex is a **130 top-level module** Python development platform. PAI agents consume codomyrmex capabilities via the Model Context Protocol (MCP). The relationship is:
+Codomyrmex is a modular Python development platform. PAI agents consume codomyrmex capabilities via the Model Context Protocol (MCP). The relationship is:
 
 ```text
 PAI (TypeScript/Bun, ~/.claude/)  ──MCP──>  Codomyrmex (Python, this repo)
-     Algorithm + Skills + Hooks              130 modules of dev-platform tools
+     Algorithm + Skills + Hooks              Development tools
 ```
 
 PAI is the **orchestrator**. Codomyrmex is the **toolbox**; the Colony Kernel is one
@@ -51,7 +51,7 @@ graph LR
         CodeAnalysis["Code Analysis"]
         Shell["Shell Execution"]
         Memory["Memory/Knowledge"]
-        Modules["130 Module Tools"]
+        Modules["Module tools"]
     end
 
     Algo --> Agents
@@ -65,7 +65,7 @@ graph LR
 
 **Server**: `scripts/model_context_protocol/run_mcp_server.py`
 **Transports**: stdio (Claude Desktop/Code) and Codomyrmex Admin Dashboard (port 8787)
-**Tools**: 9 static proxy tools plus **627** production `@mcp_tool` lines (151 `mcp_tools.py` files; **130** top-level packages) and **612** entries in the merged runtime manifest for the complete locked dependency profile — [docs/reference/inventory.md](docs/reference/inventory.md). Trust split is dynamic; run `/codomyrmexVerify` for the current safe vs destructive list. The Codomyrmex PAI Skill (`~/.claude/skills/Codomyrmex/SKILL.md`) surfaces these tools for MCP exposure.
+The [inventory](docs/reference/inventory.md) lists module, decorator and runtime tool counts for the locked dependency profile. Run `/codomyrmexVerify` for the current safe vs destructive list. The Codomyrmex PAI Skill (`~/.claude/skills/Codomyrmex/SKILL.md`) surfaces these tools for MCP exposure.
 **Web UI**: `http://localhost:8787/` (Codomyrmex Admin Dashboard) · `http://localhost:8888/` (PAI Project Manager)
 **Config**: Register in `claude_desktop_config.json` (see [Connecting PAI tutorial](docs/getting-started/tutorials/connecting-pai.md))
 **Full docs**: [src/codomyrmex/model_context_protocol/PAI.md](src/codomyrmex/model_context_protocol/PAI.md)
@@ -125,7 +125,7 @@ Each phase of the PAI Algorithm maps to specific codomyrmex modules:
 └── claude_desktop_config.json      # MCP server registrations
 
 codomyrmex/                         # SHARED (this repo, committed)
-├── src/codomyrmex/                 # 130 top-level Python modules
+├── src/codomyrmex/                 # Top-level Python modules
 ├── scripts/model_context_protocol/ # MCP server runner
 ├── PAI.md                          # THIS FILE (bridge doc)
 └── docs/                           # Documentation
@@ -225,9 +225,9 @@ Every codomyrmex module has a `PAI.md` file describing its AI capabilities. Thes
 - **Self**: [PAI.md](PAI.md) — This document (authoritative bridge)
 - **Parent**: [README.md](README.md) — Project root
 - **Siblings**:
-  - [AGENTS.md](AGENTS.md) — Agent coordination
-  - [SPEC.md](SPEC.md) — Functional specification
-  - [CLAUDE.md](CLAUDE.md) — Claude Code guidance
+    - [AGENTS.md](AGENTS.md) — Agent coordination
+    - [SPEC.md](SPEC.md) — Functional specification
+    - [CLAUDE.md](CLAUDE.md) — Claude Code guidance
 
 ### Key References
 

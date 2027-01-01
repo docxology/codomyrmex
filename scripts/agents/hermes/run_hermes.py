@@ -49,7 +49,7 @@ def _resolve_config() -> dict[str, Any]:
         return {}
 
 
-def _load_hermes_client() -> object | None:
+def _load_hermes_client(model: str | None = None) -> object | None:
     """Safely import and return a HermesClient instance.
 
     Decouples the HermesClient import from main() so it can be tested
@@ -61,7 +61,8 @@ def _load_hermes_client() -> object | None:
     try:
         from codomyrmex.agents.hermes import HermesClient
 
-        return HermesClient()
+        config = {"hermes_model": model} if model is not None else None
+        return HermesClient(config=config)
     except ImportError as e:
         print_error(f"Import failed — cannot load HermesClient: {e}")
         return None
@@ -211,7 +212,7 @@ def main() -> int:
         "--model",
         type=str,
         default=None,
-        help="Override the default model (e.g. 'hermes3', 'qwen2.5-coder'). Routes through 'hermes model' for CLI.",
+        help="Override the Ollama model for this run. The CLI backend does not support per-run models.",
     )
     parser.add_argument(
         "--worktree",
@@ -229,9 +230,12 @@ def main() -> int:
         print_info("═" * 60)
 
     # Decouple HermesClient import via factory helper
-    hermes_client = _load_hermes_client()
+    hermes_client = _load_hermes_client(args.model)
     if hermes_client is None:
         return 1
+
+    if args.model is not None and hermes_client.active_backend == "cli":
+        parser.error("--model requires the Ollama backend")
 
     if not args.quiet:
         _print_client_info(hermes_client)

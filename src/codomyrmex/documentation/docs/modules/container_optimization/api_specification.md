@@ -31,4 +31,4 @@ limits = tuner.suggest_limits(usage)
 
 ## 4. Navigation
 
-- [README](README.md) | [SPEC](SPEC.md) | [AGENTS](AGENTS.md) | [PAI](PAI.md)
+- [README](README.md) | [SPEC](../../../../../../docs/modules/container_optimization/SPEC.md) | [AGENTS](AGENTS.md) | [PAI](../../../../../../src/codomyrmex/container_optimization/PAI.md)

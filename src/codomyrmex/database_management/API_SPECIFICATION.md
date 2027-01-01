@@ -10,7 +10,7 @@ This API specification documents the programmatic interfaces for the Database Ma
 
 - **Description**: Create and return a `DatabaseManager` instance for database administration. If a `database_url` is provided, automatically connects to the database.
 - **Parameters**:
-  - `database_url` (str | None, optional): Database connection URL. If provided, connects automatically. Supported formats: `sqlite:///path/to/db.sqlite`, `postgresql://user:pass@host:port/database`, `mysql://user:pass@host:port/database`. <!-- pragma: allowlist secret -->
+    - `database_url` (str | None, optional): Database connection URL. If provided, connects automatically. Supported formats: `sqlite:///path/to/db.sqlite`, `postgresql://user:pass@host:port/database`, `mysql://user:pass@host:port/database`. <!-- pragma: allowlist secret -->
 - **Return Value**: `DatabaseManager` instance ready for use.
 - **Errors**: Raises `CodomyrmexError` for unsupported database URLs or connection failures.
 
@@ -18,9 +18,9 @@ This API specification documents the programmatic interfaces for the Database Ma
 
 - **Description**: Run database migrations. Loads migration files from the specified directory and applies or rolls back migrations.
 - **Parameters**:
-  - `migration_dir` (str): Directory containing migration JSON files.
-  - `database_url` (str): Database connection URL.
-  - `direction` (str, optional): Migration direction (`"up"` to apply pending, `"down"` to rollback latest). Default: `"up"`.
+    - `migration_dir` (str): Workspace containing the `migrations/` directory of JSON definitions.
+    - `database_url` (str): Database connection URL.
+    - `direction` (str, optional): Migration direction (`"up"` to apply pending, `"down"` to rollback latest). Default: `"up"`.
 - **Return Value**:
 
     ```python
@@ -55,16 +55,16 @@ This API specification documents the programmatic interfaces for the Database Ma
     }
     ```
 
-- **Errors**: Raises `CodomyrmexError` for invalid migration direction, database connection failures, or migration execution failures.
+- Invalid directions and failed tracking or dependency checks raise `CodomyrmexError`. Check `success` and the result's `error_message` for execution failures. With no applied rows, `down` succeeds with zero processed and a message instead of a result. See [MigrationManager](#migrationmanager) for supported scripts and recovery.
 
 ### Function: `backup_database(database_name: str, database_url: str | None = None, backup_type: str = "full", compression: str = "gzip") -> BackupResult`
 
 - **Description**: Convenience function to create a database backup. Creates a `BackupManager` and performs the backup.
 - **Parameters**:
-  - `database_name` (str): Name identifying the database being backed up.
-  - `database_url` (str | None, optional): Database connection URL.
-  - `backup_type` (str, optional): Backup type (`"full"`, `"incremental"`, `"differential"`). Default: `"full"`.
-  - `compression` (str, optional): Compression method (`"gzip"`, `"none"`). Default: `"gzip"`.
+    - `database_name` (str): Name identifying the database being backed up.
+    - `database_url` (str | None, optional): Database connection URL.
+    - `backup_type` (str, optional): Backup type (`"full"`, `"incremental"`, `"differential"`). Default: `"full"`.
+    - `compression` (str, optional): Compression method (`"gzip"`, `"none"`). Default: `"gzip"`.
 - **Return Value**: `BackupResult` dataclass with fields: `backup_id`, `success`, `duration`, `file_size_mb`, `error_message`, `warnings`, `checksum`.
 - **Errors**: Raises `CodomyrmexError` for missing database URL, unsupported database types, or backup failures.
 
@@ -72,8 +72,8 @@ This API specification documents the programmatic interfaces for the Database Ma
 
 - **Description**: Monitor database performance by analyzing recorded metrics.
 - **Parameters**:
-  - `database_name` (str): Name of the database to monitor.
-  - `workspace_dir` (str | None, optional): Workspace directory for performance data storage.
+    - `database_name` (str): Name of the database to monitor.
+    - `workspace_dir` (str | None, optional): Workspace directory for performance data storage.
 - **Return Value**: Database performance analysis dictionary from `DatabasePerformanceMonitor.analyze_database_performance()`.
 - **Errors**: Returns empty analysis if no metrics are found.
 
@@ -81,8 +81,8 @@ This API specification documents the programmatic interfaces for the Database Ma
 
 - **Description**: Generate a comprehensive performance report with optimization recommendations.
 - **Parameters**:
-  - `database_name` (str): Name of the database to optimize.
-  - `workspace_dir` (str | None, optional): Workspace directory for performance data storage.
+    - `database_name` (str): Name of the database to optimize.
+    - `workspace_dir` (str | None, optional): Workspace directory for performance data storage.
 - **Return Value**: Performance report dictionary from `DatabasePerformanceMonitor.get_performance_report()` including query performance, database performance, alerts, and recommendations.
 - **Errors**: Returns report with empty sections if no metrics are found.
 
@@ -90,8 +90,8 @@ This API specification documents the programmatic interfaces for the Database Ma
 
 - **Description**: Generate database schema from model definitions (dictionary-based or SQLAlchemy models).
 - **Parameters**:
-  - `models` (list[Any]): List of model definitions. Supports dictionaries with `"name"`, `"columns"`, `"indexes"` keys, or SQLAlchemy model classes with `__table__` and `__tablename__` attributes.
-  - `output_dir` (str): Output directory for generated schema files.
+    - `models` (list[Any]): List of model definitions. Supports dictionaries with `"name"`, `"columns"`, `"indexes"` keys, or SQLAlchemy model classes with `__table__` and `__tablename__` attributes.
+    - `output_dir` (str): Output directory for generated schema files.
 - **Return Value**:
 
     ```python
@@ -267,7 +267,76 @@ while open emits `ResourceWarning`.
 
 ### MigrationManager
 
-Database migration management system:
+Use one manager per worker. The manager owns its database connection and
+ends each status read before the next operation. Local listing also works
+without a database URL. In the database, only the exact status `applied` is
+valid. Rollback removes the row. A failed read, null status or any other
+status stops status checks, application and rollback. Investigate the schema
+and records against a trusted backup before retrying.
+
+Each mutation reads the full tracking table under a fresh write transaction.
+Automatic `down` chooses its target inside that transaction. The manager
+checks that exactly one tracking row was inserted or deleted and verifies
+the resulting IDs, statuses, timestamps and checksums before committing.
+A failed SQL statement or tracking write rolls back that migration. A batch
+commits each migration separately. After losing a connection during commit,
+inspect the database before retrying.
+
+| Backend | Transaction and order |
+| --- | --- |
+| SQLite | `BEGIN IMMEDIATE` covers schema changes and tracking. Equal timestamps use descending `rowid` on the manager's ordinary tracking table. |
+| PostgreSQL | A read-committed transaction takes a `SHARE ROW EXCLUSIVE` lock on `_migrations`. Inserts use UTC statement time even on existing tables and in non-UTC sessions. Tracking reads must see all rows. |
+| MySQL | A serializable transaction locks the tracking rows and gaps with `FOR UPDATE`. Tracking and target tables must use InnoDB. Sessions use UTC. Existing tables retain their timestamp precision. |
+
+Use trusted scripts. End each statement with a semicolon at the end of a
+line. Only the final semicolon is optional. The splitter trims lines and skips
+full-line `--` comments. Avoid multiline literals and embedded semicolons. The manager
+rejects transaction control and empty scripts. SQLite and PostgreSQL accept
+ordinary transactional statements starting with `CREATE`, `ALTER`, `DROP`,
+`TRUNCATE`, `INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `MERGE`, `SELECT`
+or `WITH` where supported by the driver.
+
+**MySQL schema changes implicitly commit.** The manager refuses them before
+running any statement in that direction. Use a separate schema deployment
+process. Supported MySQL scripts use simple `INSERT INTO ... VALUES`,
+`UPDATE ... SET`, `DELETE FROM` or `SELECT` of a nonnegative integer.
+Each write targets one unquoted, unqualified table with an ASCII identifier.
+Block comments and embedded semicolons are unsupported. Do not use stored
+code, triggers or functions with nontransactional effects, temporary tables,
+or scripts that modify tracking. The manager assumes trusted SQL and a
+complete tracking table. It cannot detect deleted records or forged evidence.
+
+`run_migrations(..., direction="down")` uses the latest recorded application
+time. With multiple rows, all times must be complete SQL or ISO timestamps
+with seconds and at most six fractional digits, or driver datetimes. Offsets
+normalize to UTC. Missing or invalid times, mixed awareness and dependencies
+recorded after their dependents block selection. An insert whose timestamp
+would place it behind older work is rolled back. On PostgreSQL and MySQL a
+tie requires a unique latest candidate after excluding prerequisites.
+Otherwise check the history and request a specific eligible rollback.
+
+Before executing SQL the manager checks the loaded ID, ordered dependencies
+and both SQL bodies against a fresh private copy of the JSON definition.
+It executes that copy and records a versioned digest of those fields in
+`_migrations.checksum` when the dependency list was explicit. The public
+`Migration.checksum` remains the forward SQL checksum. Before automatic or
+explicit rollback, every applied row needs a matching loaded and saved
+definition, a verified digest and all its dependencies still applied.
+Restore the original files and reload if they changed. Roll back dependents
+before their prerequisites.
+
+Creation and status reports copy dependency lists. Legacy files without a
+list still load and apply with a null tracking checksum. Specify an explicit
+`dependencies` list, even when empty (`[]`), before applying. Adding it
+later cannot establish historical dependencies. Old SQL-only, unknown or
+missing checksums block both rollback paths. To recover, restore a verified
+backup from before the unverified migrations and replay reviewed definitions
+on a separate copy before replacing live data. A local history write failure
+after commit produces a warning and leaves the migration applied.
+
+A dry run checks the saved definition and dependency list. When connected
+it also checks the forward script's statement types. It does not execute
+the script or prove that target tables, engines or privileges are suitable.
 
 ```python
 class MigrationManager:

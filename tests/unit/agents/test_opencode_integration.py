@@ -46,15 +46,13 @@ class TestOpenCodeClient:
         client = OpenCodeClient()
         request = AgentRequest(prompt="write unit tests")
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            assert "command" in response.metadata  # type: ignore
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        assert response.is_success()
+        assert response.metadata["success"] is True
+        assert response.metadata["command"] == client.command
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_opencode_client_execute_with_context(self):
@@ -64,14 +62,10 @@ class TestOpenCodeClient:
             prompt="write unit tests", context={"init": False, "language": "python"}
         )
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_opencode_client_execute_with_init(self):
@@ -79,17 +73,12 @@ class TestOpenCodeClient:
         client = OpenCodeClient()
         request = AgentRequest(prompt="init", context={"init": True})
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            # Verify init command was used
-            command = response.metadata.get("command", "")
-            assert "--init" in command or "init" in command.lower()
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        # Verify init command was used
+        assert response.metadata["command_full"] == f"{client.command} --init"
 
     def test_opencode_client_execute_failure_invalid_command(self):
         """Test handling when command is not found."""
@@ -110,16 +99,13 @@ class TestOpenCodeClient:
         client = OpenCodeClient()
         request = AgentRequest(prompt="test task")
 
-        try:
-            # Test that streaming returns an iterator
-            stream = client.stream(request)
-            chunks = list(stream)
-
-            # Verify we got some response (even if empty or error)
-            assert isinstance(chunks, list)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        stream = client.stream(request)
+        assert iter(stream) is stream
+        chunks = list(stream)
+        assert chunks
+        assert all(isinstance(chunk, str) for chunk in chunks)
+        assert any(chunk.strip() for chunk in chunks)
+        assert not any(chunk.startswith("Error:") for chunk in chunks)
 
     def test_opencode_client_get_version_when_cli_is_unavailable(self):
         """Version reporting is deterministic when the configured CLI is absent."""
@@ -141,15 +127,11 @@ class TestOpenCodeClient:
         """Test project initialization with real CLI."""
         client = OpenCodeClient()
 
-        try:
-            result = client.initialize_project(project_path=Path("/tmp/test_opencode"))
+        result = client.initialize_project(project_path=Path("/tmp/test_opencode"))
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
 
 
 class TestOpenCodeIntegrationAdapter:
@@ -167,33 +149,21 @@ class TestOpenCodeIntegrationAdapter:
         client = OpenCodeClient()
         adapter = OpenCodeIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="create a test function", language="python"
-            )
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="create a test function", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(code, str)
 
-    @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
-    def test_adapter_ai_code_editing_failure(self):
-        """Test adapter handles code generation failures."""
-        client = OpenCodeClient()
+    def test_adapter_ai_code_editing_failure(self, tmp_path):
+        """A missing executable must produce a real adapter error."""
+        client = OpenCodeClient(
+            config={"opencode_command": str(tmp_path / "missing-cli")}
+        )
         adapter = OpenCodeIntegrationAdapter(client)
-
-        # Use invalid prompt that might fail
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="invalid prompt that should fail", language="python"
-            )
-            # If it doesn't fail, that's also valid
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if code generation fails
-            pass
+        with pytest.raises(RuntimeError, match="(?i)code generation failed"):
+            adapter.adapt_for_ai_code_editing(prompt="test", language="python")
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_adapter_llm_integration(self):
@@ -206,18 +176,14 @@ class TestOpenCodeIntegrationAdapter:
             {"role": "assistant", "content": "Hi there"},
         ]
 
-        try:
-            result = adapter.adapt_for_llm(messages)
+        result = adapter.adapt_for_llm(messages)
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "content" in result
-            assert result["model"] == "opencode"
-            assert "usage" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "content" in result
+        assert result["model"] == "opencode"
+        assert "usage" in result
+        assert "metadata" in result
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_adapter_code_execution(self):
@@ -225,19 +191,15 @@ class TestOpenCodeIntegrationAdapter:
         client = OpenCodeClient()
         adapter = OpenCodeIntegrationAdapter(client)
 
-        try:
-            result = adapter.adapt_for_code_execution(
-                code="print('hello')", language="python"
-            )
+        result = adapter.adapt_for_code_execution(
+            code="print('hello')", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-            assert "output" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
+        assert "output" in result
+        assert "metadata" in result
 
 
 class TestOpenCodeOrchestration:
@@ -260,15 +222,11 @@ class TestOpenCodeOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_parallel(request)
+        responses = orchestrator.execute_parallel(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_opencode_with_orchestrator_sequential(self):
@@ -278,15 +236,11 @@ class TestOpenCodeOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_sequential(request)
+        responses = orchestrator.execute_sequential(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not OPENCODE_AVAILABLE, reason="opencode CLI not installed")
     def test_opencode_with_orchestrator_fallback(self):
@@ -296,14 +250,10 @@ class TestOpenCodeOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            response = orchestrator.execute_with_fallback(request)
+        response = orchestrator.execute_with_fallback(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenCode CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
 
     def test_opencode_capability_selection(self):
         """Test selecting OpenCode by capability."""

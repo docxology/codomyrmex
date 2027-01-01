@@ -6,77 +6,40 @@ and configurable routing (log, webhook, event bus).
 
 from __future__ import annotations
 
-import time
-from dataclasses import dataclass, field
-from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from .alerts import _OPERATORS, AlertRule, AlertSeverity, AlertState
+from .alerts import Alert as MappingAlert
 
+if TYPE_CHECKING:
     from codomyrmex.telemetry.metric_aggregator import MetricAggregator
 
 
-class AlertSeverity(Enum):
-    """Alert severity levels."""
+class Alert(MappingAlert):
+    """A shared alert with the original snapshot constructor."""
 
-    INFO = "info"
-    WARNING = "warning"
-    CRITICAL = "critical"
-
-
-class AlertState(Enum):
-    """Alert state."""
-
-    OK = "ok"
-    FIRING = "firing"
-    RESOLVED = "resolved"
-
-
-@dataclass
-class AlertRule:
-    """An alerting rule.
-
-    Attributes:
-        name: Rule identifier.
-        metric_name: Metric to evaluate.
-        threshold: Threshold value.
-        operator: Comparison operator (gt, lt, gte, lte, eq).
-        severity: Alert severity.
-        message: Alert message template.
-    """
-
-    name: str
-    metric_name: str
-    threshold: float
-    operator: str = "gt"
-    severity: AlertSeverity = AlertSeverity.WARNING
-    message: str = ""
-
-
-@dataclass
-class Alert:
-    """A fired alert.
-
-    Attributes:
-        rule_name: Rule that triggered.
-        metric_name: Metric that triggered.
-        current_value: Current metric value.
-        threshold: Threshold value.
-        severity: Alert severity.
-        state: Current alert state.
-        message: Alert message.
-        timestamp: When the alert fired.
-    """
-
-    rule_name: str
-    metric_name: str
-    current_value: float
-    threshold: float
-    severity: AlertSeverity = AlertSeverity.WARNING
-    state: AlertState = AlertState.FIRING
-    message: str = ""
-    timestamp: float = field(default_factory=time.time)
+    def __init__(
+        self,
+        rule_name: str,
+        metric_name: str,
+        current_value: float,
+        threshold: float,
+        severity: AlertSeverity = AlertSeverity.WARNING,
+        state: AlertState = AlertState.FIRING,
+        message: str = "",
+        timestamp: float | None = None,
+    ) -> None:
+        super().__init__(
+            rule_name=rule_name,
+            severity=severity,
+            message=message,
+            value=current_value,
+            state=state,
+            metric_name=metric_name,
+            threshold=threshold,
+        )
+        if timestamp is not None:
+            self.timestamp = timestamp
 
 
 class AlertEvaluator:
@@ -96,14 +59,6 @@ class AlertEvaluator:
         )
         alerts = evaluator.evaluate()
     """
-
-    _OPERATORS: dict[str, Callable[[float, float], bool]] = {
-        "gt": lambda v, t: v > t,
-        "lt": lambda v, t: v < t,
-        "gte": lambda v, t: v >= t,
-        "lte": lambda v, t: v <= t,
-        "eq": lambda v, t: v == t,
-    }
 
     def __init__(self, metrics: MetricAggregator) -> None:
         self._metrics = metrics
@@ -141,11 +96,10 @@ class AlertEvaluator:
             if value is None:
                 continue
 
-            op = self._OPERATORS.get(rule.operator)
-            if op is None:
+            if rule.operator not in _OPERATORS:
                 continue
 
-            if op(value, rule.threshold):
+            if rule.evaluate(value):
                 alert = Alert(
                     rule_name=rule.name,
                     metric_name=rule.metric_name,

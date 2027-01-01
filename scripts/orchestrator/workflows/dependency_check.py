@@ -8,7 +8,7 @@ Check and update project dependencies:
 4. Generate update report
 
 Usage:
-    python dependency_check.py [--update] [--security-only]
+    python dependency_check.py [--security-only]
 """
 
 import argparse
@@ -219,9 +219,6 @@ async def main() -> int:
     """Run dependency check workflow."""
     setup_logging()
     parser = argparse.ArgumentParser(description="Check project dependencies")
-    parser.add_argument(
-        "--update", action="store_true", help="Update outdated packages"
-    )
     parser.add_argument(
         "--security-only", action="store_true", help="Only run security checks"
     )

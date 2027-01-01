@@ -88,11 +88,10 @@ class TestPaperclipClient:
         client = PaperclipClient()
         request = AgentRequest(prompt="check status")
 
-        try:
-            response = client.execute(request)
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            pytest.skip("Paperclip CLI execution failed")
+        response = client.execute(request)
+        assert isinstance(response, AgentResponse)
+        assert response.is_success()
+        assert response.metadata["success"] is True
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -115,12 +114,9 @@ class TestPaperclipClient:
         """Test doctor diagnostics with real CLI."""
         client = PaperclipClient()
 
-        try:
-            result = client.run_doctor()
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            pytest.skip("Paperclip doctor failed")
+        result = client.run_doctor()
+        assert isinstance(result, dict)
+        assert "success" in result
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -130,12 +126,13 @@ class TestPaperclipClient:
         client = PaperclipClient()
         request = AgentRequest(prompt="test task")
 
-        try:
-            stream = client.stream(request)
-            chunks = list(stream)
-            assert isinstance(chunks, list)
-        except Exception:
-            pytest.skip("Paperclip CLI stream failed")
+        stream = client.stream(request)
+        assert iter(stream) is stream
+        chunks = list(stream)
+        assert chunks
+        assert all(isinstance(chunk, str) for chunk in chunks)
+        assert any(chunk.strip() for chunk in chunks)
+        assert not any(chunk.startswith("Error:") for chunk in chunks)
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -144,12 +141,9 @@ class TestPaperclipClient:
         """Test listing companies via CLI."""
         client = PaperclipClient()
 
-        try:
-            result = client.list_companies()
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            pytest.skip("Paperclip company list failed")
+        result = client.list_companies()
+        assert isinstance(result, dict)
+        assert "success" in result
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -158,12 +152,9 @@ class TestPaperclipClient:
         """Test env output with real CLI."""
         client = PaperclipClient()
 
-        try:
-            result = client.get_env()
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            pytest.skip("Paperclip env failed")
+        result = client.get_env()
+        assert isinstance(result, dict)
+        assert "success" in result
 
 
 # ------------------------------------------------------------------ #
@@ -249,13 +240,10 @@ class TestPaperclipIntegrationAdapter:
         client = PaperclipClient()
         adapter = PaperclipIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="create a test function", language="python"
-            )
-            assert isinstance(code, str)
-        except RuntimeError:
-            pytest.skip("Paperclip code generation failed")
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="create a test function", language="python"
+        )
+        assert isinstance(code, str)
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -270,15 +258,12 @@ class TestPaperclipIntegrationAdapter:
             {"role": "assistant", "content": "Hi there"},
         ]
 
-        try:
-            result = adapter.adapt_for_llm(messages)
-            assert isinstance(result, dict)
-            assert "content" in result
-            assert result["model"] == "paperclip"
-            assert "usage" in result
-            assert "metadata" in result
-        except Exception:
-            pytest.skip("Paperclip LLM adapter failed")
+        result = adapter.adapt_for_llm(messages)
+        assert isinstance(result, dict)
+        assert "content" in result
+        assert result["model"] == "paperclip"
+        assert "usage" in result
+        assert "metadata" in result
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -288,16 +273,13 @@ class TestPaperclipIntegrationAdapter:
         client = PaperclipClient()
         adapter = PaperclipIntegrationAdapter(client)
 
-        try:
-            result = adapter.adapt_for_code_execution(
-                code="print('hello')", language="python"
-            )
-            assert isinstance(result, dict)
-            assert "success" in result
-            assert "output" in result
-            assert "metadata" in result
-        except Exception:
-            pytest.skip("Paperclip code execution adapter failed")
+        result = adapter.adapt_for_code_execution(
+            code="print('hello')", language="python"
+        )
+        assert isinstance(result, dict)
+        assert "success" in result
+        assert "output" in result
+        assert "metadata" in result
 
 
 # ------------------------------------------------------------------ #
@@ -338,12 +320,9 @@ class TestPaperclipOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_parallel(request)
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            pytest.skip("Paperclip parallel orchestration failed")
+        responses = orchestrator.execute_parallel(request)
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -355,12 +334,9 @@ class TestPaperclipOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_sequential(request)
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            pytest.skip("Paperclip sequential orchestration failed")
+        responses = orchestrator.execute_sequential(request)
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(
         not PAPERCLIPAI_AVAILABLE, reason="paperclipai CLI not installed"
@@ -372,11 +348,8 @@ class TestPaperclipOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            response = orchestrator.execute_with_fallback(request)
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            pytest.skip("Paperclip fallback orchestration failed")
+        response = orchestrator.execute_with_fallback(request)
+        assert isinstance(response, AgentResponse)
 
 
 # ------------------------------------------------------------------ #

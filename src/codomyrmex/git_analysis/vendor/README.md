@@ -9,7 +9,11 @@ Module implementation, resources, and local coordination for Vendor.
 ## Directory Contents
 - `README.md` – File
 - `SPEC.md` – File
-- `gitnexus/` – Subdirectory
+
+`gitnexus/` is an optional local checkout of
+`https://github.com/abhigyanpatwari/GitNexus` (not a git submodule and not
+present in a fresh clone). Clone and build it here only for vendor-mode
+fallback.
 
 ## Navigation
 - **Parent Directory**: [git_analysis](../README.md)

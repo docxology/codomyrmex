@@ -17,14 +17,46 @@ class TestWalletCreate:
             assert result["user_id"] == "test_user_1"
             assert result["wallet_address"].startswith("0x")
 
-    def test_create_duplicate_wallet(self):
-        from codomyrmex.wallet.mcp_tools import wallet_create
+    def test_reopen_and_refuse_duplicate_creation(self, tmp_path):
+        from codomyrmex.wallet.mcp_tools import (
+            wallet_create,
+            wallet_get_address,
+            wallet_list,
+        )
 
-        with tempfile.TemporaryDirectory() as tmpdir:
-            wallet_create(user_id="dup_user", storage_path=tmpdir)
-            result = wallet_create(user_id="dup_user", storage_path=tmpdir)
-            # Each call creates a fresh WalletManager, so no duplicate error
-            assert result["status"] == "success"
+        storage = str(tmp_path / "first")
+        created = wallet_create("account", storage_path=storage)
+        assert created["status"] == "success"
+        address = created["wallet_address"]
+        assert wallet_create("account", storage_path=storage)["status"] == "error"
+        found = wallet_get_address("account", storage_path=storage)
+        assert found["has_wallet"]
+        assert found["wallet_address"] == address
+        assert wallet_list(storage_path=storage)["wallets"] == {"account": address}
+        assert wallet_list(storage_path=str(tmp_path / "second"))["count"] == 0
+
+    def test_incomplete_registration_is_not_overwritten(self, tmp_path):
+        from codomyrmex.wallet.mcp_tools import wallet_create, wallet_list
+
+        metadata = tmp_path / "wallet_sample_private.wallet.json"
+        metadata.write_text("{}")
+        assert wallet_create("sample", storage_path=str(tmp_path))["status"] == "error"
+        # A permanent lock file keeps all processes on the same inode.
+        assert {path.name for path in tmp_path.iterdir()} == {
+            metadata.name,
+            "wallet_sample_private.wallet.lock",
+        }
+        assert metadata.read_text() == "{}"
+        assert wallet_list(storage_path=str(tmp_path))["count"] == 0
+
+    def test_existing_unregistered_file_is_preserved(self, tmp_path):
+        from codomyrmex.wallet.mcp_tools import wallet_create, wallet_list
+
+        existing = tmp_path / "wallet_legacy_private.key"
+        existing.write_bytes(b"fixture")
+        assert wallet_create("legacy", storage_path=str(tmp_path))["status"] == "error"
+        assert existing.read_bytes() == b"fixture"
+        assert wallet_list(storage_path=str(tmp_path))["count"] == 0
 
 
 class TestWalletGetAddress:

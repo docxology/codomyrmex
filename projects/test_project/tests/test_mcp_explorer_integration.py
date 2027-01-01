@@ -190,6 +190,26 @@ class TestMCPExplorerModule:
         assert "plugin_count" in result
         assert isinstance(result["plugin_types"], list)
 
+    def test_scan_plugins_reads_runtime_state(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        from src.mcp_explorer import MCPExplorer
+
+        from codomyrmex.plugin_system import Plugin, PluginInfo
+
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        explorer = MCPExplorer()
+        plugin = Plugin(PluginInfo(name="example", version="1.2.3"))
+        assert explorer.plugin_registry.register(plugin)
+        assert plugin.initialize()
+
+        result = explorer.scan_plugins()
+        assert "error" not in result
+        assert result["plugin_count"] == 1
+        assert result["plugins"] == [
+            {"name": "example", "version": "1.2.3", "state": "active"}
+        ]
+
     def test_module_capabilities_returns_expected_keys(self):
         """module_capabilities() returns dict with all three module sections."""
         from src.mcp_explorer import MCPExplorer

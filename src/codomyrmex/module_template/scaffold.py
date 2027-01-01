@@ -163,7 +163,7 @@ class {class_name}:
             config: Optional configuration dictionary
         """
         self.config = config or {{}}
-        logger.info("%s initialized", class_name)
+        logger.info("{class_name} initialized")
 
     def process(self, data: Any) -> Any:
         """

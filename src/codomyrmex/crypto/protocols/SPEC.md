@@ -8,7 +8,7 @@ Cryptographic protocol implementations covering key exchange (Diffie-Hellman, EC
 
 ## Architecture
 
-```
+```text
 crypto/protocols/
 ├── __init__.py          # 16 re-exports across 3 submodules
 ├── key_exchange.py      # DH and ECDH key agreement
@@ -21,7 +21,7 @@ crypto/protocols/
 ### key_exchange.py
 
 | Name | Kind | Description |
-|------|------|-------------|
+| --- | --- | --- |
 | `DHKeyPair` | dataclass | Diffie-Hellman key pair (private value, public value, parameters) |
 | `ECDHKeyPair` | dataclass | ECDH key pair (private key, public key, curve name) |
 | `dh_generate_parameters` | function | Load audited RFC 2409/7919 DH group parameters (prime, generator) for the requested minimum size |
@@ -33,8 +33,8 @@ crypto/protocols/
 ### secret_sharing.py
 
 | Name | Kind | Description |
-|------|------|-------------|
-| `Share` | dataclass | A single share (index, value) in Shamir's scheme |
+| --- | --- | --- |
+| `Share` | dataclass | A share (index, value, secret_length). Preserve the public length to restore leading zero bytes. |
 | `PRIME` | constant | The prime modulus used for finite field arithmetic |
 | `split_secret` | function | Split a secret into N shares with threshold K |
 | `reconstruct_secret` | function | Reconstruct the secret from K or more shares |
@@ -44,7 +44,7 @@ crypto/protocols/
 ### zero_knowledge.py
 
 | Name | Kind | Description |
-|------|------|-------------|
+| --- | --- | --- |
 | `SchnorrProof` | dataclass | Schnorr proof tuple (commitment, challenge, response) |
 | `schnorr_prove` | function | Generate a Schnorr proof of knowledge of a discrete log |
 | `schnorr_verify` | function | Verify a Schnorr proof |
@@ -66,7 +66,7 @@ crypto/protocols/
 ## Error Handling
 
 | Error | When |
-|-------|------|
+| --- | --- |
 | `ValueError` | Invalid threshold (K > N or K < 2), insufficient shares for reconstruction |
 | `TypeError` | Wrong key type passed to shared secret computation |
 

@@ -176,6 +176,7 @@ def hermes_extract_ki(
     """
     try:
         from codomyrmex.agentic_memory.core.memory import KnowledgeMemory
+        from codomyrmex.agentic_memory.core.sqlite_store import SQLiteStore
         from codomyrmex.agents.hermes.hermes_paths import resolve_hermes_session_db
         from codomyrmex.agents.hermes.session import SQLiteSessionStore
 
@@ -197,7 +198,7 @@ def hermes_extract_ki(
 
         ki_title = title or (session.name or f"KI from session {session_id[:8]}")
 
-        km = KnowledgeMemory()
+        km = KnowledgeMemory(SQLiteStore("memory.db"))
         mem = km.store(
             title=ki_title,
             body=body,
@@ -241,8 +242,9 @@ def hermes_search_knowledge_items(
     """
     try:
         from codomyrmex.agentic_memory.core.memory import KnowledgeMemory
+        from codomyrmex.agentic_memory.core.sqlite_store import SQLiteStore
 
-        km = KnowledgeMemory()
+        km = KnowledgeMemory(SQLiteStore("memory.db"))
         results = km.recall(topic, k=limit)
 
         items = []
@@ -295,8 +297,9 @@ def hermes_deduplicate_ki(
     """
     try:
         from codomyrmex.agentic_memory.core.memory import KnowledgeMemory
+        from codomyrmex.agentic_memory.core.sqlite_store import SQLiteStore
 
-        km = KnowledgeMemory()
+        km = KnowledgeMemory(SQLiteStore("memory.db"))
         merged = km.merge_duplicates(threshold=threshold)
 
         return {

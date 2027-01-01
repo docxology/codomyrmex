@@ -287,9 +287,11 @@ class TestWorkflow:
         wf = Workflow("result-test")
         wf.add_task("x", action=lambda: 99)
         asyncio.run(wf.run())
-        wf.get_task_result("x")
-        # May return a TaskResult or None depending on implementation
-        assert True  # Just exercise the method
+        result = wf.get_task_result("x")
+        assert result is not None
+        assert result.success
+        assert result.value == 99
+        assert wf.get_task_result("missing") is None
 
     def test_conditional_skip(self):
         from codomyrmex.orchestrator.workflows.workflow import Workflow

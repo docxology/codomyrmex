@@ -10,8 +10,8 @@ string.
 
 The `artifact_type` values are explicit: `copy` copies one file or tree,
 `package` preserves a source tree, `archive` writes a ZIP archive, and
-`executable` creates a file artifact. Language labels are descriptive metadata;
-the package does not select or run compilers automatically. Set `output_root`
+`executable` creates an owner-only file (mode `0700` on POSIX).
+Language labels are descriptive metadata. The package does not select or run compilers automatically. Set `output_root`
 when a build needs an explicit containment boundary; artifact outputs must be
 inside that root and rollback will never remove the root itself.
 

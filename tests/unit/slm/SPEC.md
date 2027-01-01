@@ -14,7 +14,7 @@ Specification for the `slm` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/slm/
     __init__.py
     test_slm.py
@@ -32,4 +32,4 @@ tests/unit/slm/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../slm/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/slm/)

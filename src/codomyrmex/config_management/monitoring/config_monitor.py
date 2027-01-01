@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from codomyrmex.exceptions import CodomyrmexError
@@ -13,6 +14,21 @@ from codomyrmex.logging_monitoring import get_logger
 """Configuration Monitoring Module for Codomyrmex Configuration Management."""
 
 logger = get_logger(__name__)
+
+
+def _validated_hashes(pairs: list[tuple[str, Any]]) -> dict[str, str]:
+    """Reject duplicate paths and values that are not stored SHA-256 digests."""
+    result: dict[str, str] = {}
+    for path, digest in pairs:
+        if (
+            not path
+            or path in result
+            or not isinstance(digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", digest)
+        ):
+            raise ValueError("Invalid configuration hash entry")
+        result[path] = digest
+    return result
 
 
 @dataclass
@@ -83,14 +99,11 @@ class ConfigurationMonitor:
         Returns:
             File hash
         """
-        path = Path(file_path)
-        if not path.exists():
+        try:
+            with Path(file_path).open("rb") as stream:
+                return hashlib.file_digest(stream, "sha256").hexdigest()
+        except FileNotFoundError:
             return ""
-
-        with open(path, "rb") as f:
-            content = f.read()
-
-        return hashlib.sha256(content).hexdigest()
 
     def detect_config_changes(self, config_paths: list[str]) -> list[ConfigChange]:
         """Detect changes in configuration files.
@@ -100,30 +113,35 @@ class ConfigurationMonitor:
 
         Returns:
             list of detected changes
+
+        Raises:
+            OSError: A file could not be read or the baseline could not be saved.
+            ValueError: The previous baseline is invalid. Restore it before retrying.
         """
         changes = []
+        hashes = self._load_hashes()
 
-        for config_path in config_paths:
-            path = Path(config_path)
+        for path in dict.fromkeys(map(Path, config_paths)):
+            previous_hash = hashes.get(str(path))
+            current_hash = self.calculate_file_hash(str(path))
 
-            if not path.exists():
+            if not current_hash:
+                if previous_hash is None:
+                    continue
+                del hashes[str(path)]
                 # File was deleted
                 change = ConfigChange(
                     change_id=f"delete_{int(time.time())}_{path.name}",
                     config_path=str(path),
                     change_type="deleted",
                     timestamp=datetime.now(),
-                    previous_hash=self._get_previous_hash(str(path)),
+                    previous_hash=previous_hash,
                     current_hash="",
                 )
                 changes.append(change)
-                logger.info("Detected configuration file deletion: %s", path)
                 continue
 
-            current_hash = self.calculate_file_hash(str(path))
-
-            # Check if file is new or modified
-            previous_hash = self._get_previous_hash(str(path))
+            hashes[str(path)] = current_hash
 
             if previous_hash is None:
                 # New file
@@ -135,7 +153,6 @@ class ConfigurationMonitor:
                     current_hash=current_hash,
                 )
                 changes.append(change)
-                logger.info("Detected new configuration file: %s", path)
 
             elif current_hash != previous_hash:
                 # File modified
@@ -148,9 +165,13 @@ class ConfigurationMonitor:
                     current_hash=current_hash,
                 )
                 changes.append(change)
-                logger.info("Detected configuration file modification: %s", path)
 
-        # Store changes
+        if changes:
+            self._persist_hashes(hashes)
+            for change in changes:
+                logger.info(
+                    "Configuration file %s: %s", change.change_type, change.config_path
+                )
         self._changes.extend(changes)
 
         # Keep only recent changes (last 1000)
@@ -159,33 +180,38 @@ class ConfigurationMonitor:
 
         return changes
 
-    def _get_previous_hash(self, file_path: str) -> str | None:
-        """Get previous hash for a file from persistent storage."""
+    def _load_hashes(self) -> dict[str, str]:
+        """Read the previous baseline once, including paths outside this scan."""
         hash_store_path = self.monitoring_dir / "config_hashes.json"
-        if not hash_store_path.exists():
-            return None
+        if hash_store_path.is_symlink():
+            raise ValueError("Configuration hash store cannot be a symlink")
         try:
-            with open(hash_store_path) as f:
-                stored_hashes = json.load(f)
-            return stored_hashes.get(file_path)
-        except (json.JSONDecodeError, OSError):
-            logger.warning("Could not read config hash store; treating as first run")
-            return None
+            with hash_store_path.open(encoding="utf-8") as f:
+                stored_hashes = json.load(f, object_pairs_hook=_validated_hashes)
+        except FileNotFoundError:
+            return {}
+        except ValueError as exc:
+            raise ValueError("Invalid configuration hash store") from exc
+        if not isinstance(stored_hashes, dict):
+            raise ValueError("Invalid configuration hash store")
+        return stored_hashes
 
     def _persist_hashes(self, file_hashes: dict[str, str]) -> None:
-        """Persist file hashes to disk for future change detection."""
+        """Atomically replace the baseline after a successful scan."""
         hash_store_path = self.monitoring_dir / "config_hashes.json"
-        existing: dict[str, str] = {}
-        if hash_store_path.exists():
-            try:
-                with open(hash_store_path) as f:
-                    existing = json.load(f)
-            except (json.JSONDecodeError, OSError) as e:
-                logger.debug("Hash store unreadable, starting fresh: %s", e)
-        existing.update(file_hashes)
         hash_store_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(hash_store_path, "w") as f:
-            json.dump(existing, f, indent=2)
+        temporary_path = None
+        try:
+            with NamedTemporaryFile(
+                "w", encoding="utf-8", dir=self.monitoring_dir, delete=False
+            ) as temp:
+                temporary_path = Path(temp.name)
+                json.dump(file_hashes, temp, indent=2)
+            temporary_path.replace(hash_store_path)
+            temporary_path = None
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     def create_snapshot(
         self, environment: str, config_paths: list[str]

@@ -128,7 +128,8 @@ class BaseLock(ABC):
 class LocalLock(BaseLock):
     """File-based lock for local multi-process synchronization.
 
-    Now includes thread-safety via a re-entrant threading lock.
+    A re-entrant thread lock protects each instance. The lock file persists
+    across owners so that existing and new file descriptors share one lock.
     """
 
     def __init__(self, name: str, lock_dir: str = DEFAULT_LOCK_DIR):
@@ -196,7 +197,7 @@ class LocalLock(BaseLock):
             time.sleep(retry_interval)
 
     def release(self) -> None:
-        """Release the lock and clean up.
+        """Release the lock while retaining the file for other processes.
 
         Example:
             >>> lock.release()
@@ -209,8 +210,10 @@ class LocalLock(BaseLock):
             if self._nesting_level == 0:
                 if self._lock_file is not None:
                     try:
-                        _unlock_file_descriptor(self._lock_file)
-                        os.close(self._lock_file)
+                        try:
+                            _unlock_file_descriptor(self._lock_file)
+                        finally:
+                            os.close(self._lock_file)
                     except Exception as e:
                         logger.debug(
                             "Error releasing lock file %s: %s", self.lock_path, e
@@ -219,12 +222,7 @@ class LocalLock(BaseLock):
                         self._lock_file = None
                         self.is_held = False
 
-                try:
-                    if os.path.exists(self.lock_path):
-                        os.remove(self.lock_path)
-                except OSError as e:
-                    logger.debug("Failed to remove lock file %s: %s", self.lock_path, e)
-
+        # A waiter may already hold the inode, so leave the path in place.
         # Consume exactly the RLock acquisition made by the matching acquire()
         # call so nested acquire/release cycles do not leak the re-entrant count.
         self._thread_lock.release()

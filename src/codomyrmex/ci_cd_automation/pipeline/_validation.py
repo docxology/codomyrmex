@@ -1,3 +1,17 @@
+from collections.abc import Mapping
+
+
+def _command_error(commands: object) -> str | None:
+    """Describe an invalid command list before any part of it can run."""
+    if not isinstance(commands, list):
+        return "Commands must be a list"
+    if not commands:
+        return "Commands list cannot be empty"
+    if any(not isinstance(cmd, str) or not cmd.strip() for cmd in commands):
+        return "Commands must be nonblank strings"
+    return None
+
+
 class PipelineValidationMixin:
     """Mixin for pipeline, stage, and job validation logic."""
 
@@ -26,15 +40,11 @@ class PipelineValidationMixin:
                 errors.append("Pipeline name cannot be empty")
 
         if "stages" in config:
-            if not isinstance(config["stages"], list):
-                errors.append("Stages must be a list")
-            elif not config["stages"]:
+            stages = config["stages"]
+            if isinstance(stages, list) and not stages:
                 errors.append("Pipeline must define at least one stage")
             else:
-                # Validate each stage
-                for i, stage in enumerate(config["stages"]):
-                    stage_errors = self._validate_stage_config(stage, i)
-                    errors.extend(stage_errors)
+                errors.extend(self._validate_stage_configs(stages))
 
         # Validate triggers if present
         if "triggers" in config:
@@ -56,7 +66,30 @@ class PipelineValidationMixin:
 
         return len(errors) == 0, errors
 
-    def _validate_stage_config(self, stage: dict, stage_index: int) -> list[str]:
+    def _validate_stage_configs(
+        self, stages: list[dict], *, check_jobs: bool = True
+    ) -> list[str]:
+        """Validate stage definitions before indexing or filling defaults."""
+        if not isinstance(stages, list):
+            return ["Stages must be a list"]
+
+        errors = []
+        seen = set()
+        for i, stage in enumerate(stages):
+            if not isinstance(stage, Mapping):
+                errors.append(f"Stage {i}: Stage must be a mapping")
+                continue
+            name = stage.get("name")
+            if isinstance(name, str):
+                if name in seen:
+                    errors.append(f"Stage names must be unique: {name!r}")
+                seen.add(name)
+            errors.extend(self._validate_stage_config(stage, i, check_jobs=check_jobs))
+        return errors
+
+    def _validate_stage_config(
+        self, stage: dict, stage_index: int, *, check_jobs: bool = True
+    ) -> list[str]:
         """Validate a single stage configuration."""
         errors = []
         prefix = f"Stage {stage_index}"
@@ -66,6 +99,18 @@ class PipelineValidationMixin:
             errors.append(f"{prefix}: Missing required field 'name'")
         elif not isinstance(stage["name"], str):
             errors.append(f"{prefix}: Stage name must be a string")
+
+        dependencies = stage.get("dependencies", [])
+        if not isinstance(dependencies, list):
+            errors.append(f"{prefix}: Dependencies must be a list")
+        elif any(not isinstance(dep, str) for dep in dependencies):
+            errors.append(f"{prefix}: Dependencies must be stage names")
+
+        if not check_jobs:
+            return errors
+
+        if not isinstance(stage.get("allow_failure", False), bool):
+            errors.append(f"{prefix}: allow_failure must be a boolean")
 
         if "jobs" not in stage:
             errors.append(f"{prefix}: Missing required field 'jobs'")
@@ -77,11 +122,6 @@ class PipelineValidationMixin:
                 job_errors = self._validate_job_config(job, stage_index, j)
                 errors.extend(job_errors)
 
-        # Validate dependencies if present
-        if "dependencies" in stage:
-            if not isinstance(stage["dependencies"], list):
-                errors.append(f"{prefix}: Dependencies must be a list")
-
         return errors
 
     def _validate_job_config(
@@ -90,6 +130,8 @@ class PipelineValidationMixin:
         """Validate a single job configuration."""
         errors = []
         prefix = f"Stage {stage_index}, Job {job_index}"
+        if not isinstance(job, Mapping):
+            return [f"{prefix}: Job must be a mapping"]
 
         # Validate required job fields
         if "name" not in job:
@@ -99,12 +141,13 @@ class PipelineValidationMixin:
 
         if "commands" not in job:
             errors.append(f"{prefix}: Missing required field 'commands'")
-        elif not isinstance(job["commands"], list):
-            errors.append(f"{prefix}: Commands must be a list")
-        elif len(job["commands"]) == 0:
-            errors.append(f"{prefix}: Commands list cannot be empty")
+        elif error := _command_error(job["commands"]):
+            errors.append(f"{prefix}: {error}")
 
         # Validate optional fields
+        if not isinstance(job.get("allow_failure", False), bool):
+            errors.append(f"{prefix}: allow_failure must be a boolean")
+
         if "timeout" in job and (
             not isinstance(job["timeout"], (int, float)) or job["timeout"] <= 0
         ):
@@ -145,7 +188,9 @@ class PipelineValidationMixin:
         Returns:
             tuple of (is_valid, list_of_errors)
         """
-        errors = []
+        errors = self._validate_stage_configs(stages, check_jobs=False)
+        if errors:
+            return False, errors
         stage_names = {stage["name"] for stage in stages}
         dependencies = self.get_stage_dependencies(stages)
 
@@ -167,7 +212,6 @@ class PipelineValidationMixin:
         rec_stack = set()
 
         def has_cycle(node: str) -> bool:
-
             visited.add(node)
             rec_stack.add(node)
 

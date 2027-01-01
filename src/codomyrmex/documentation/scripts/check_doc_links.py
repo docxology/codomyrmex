@@ -5,26 +5,21 @@ This script validates all internal markdown links in the documentation directory
 identifying broken links, missing files, and incorrect references.
 """
 
-import os
 import re
 import sys
 from pathlib import Path
 
+from codomyrmex.documentation.scripts._audit_files import discover_markdown
 from codomyrmex.logging_monitoring import get_logger
 
 logger = get_logger(__name__)
 
 
-def find_markdown_files(docs_dir: Path) -> list[Path]:
+def find_markdown_files(
+    docs_dir: Path, *, errors: list[str] | None = None
+) -> list[Path]:
     """Find all markdown files in the documentation directory."""
-    markdown_files = []
-    for root, dirs, files in os.walk(docs_dir):
-        # Skip hidden directories
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
-        for file in files:
-            if file.endswith(".md"):
-                markdown_files.append(Path(root) / file)
-    return sorted(markdown_files)
+    return discover_markdown(docs_dir, errors=errors)
 
 
 def extract_links(content: str, file_path: Path) -> list[tuple[str, int, str]]:
@@ -147,8 +142,12 @@ def check_links(docs_dir: Path) -> dict[str, list[dict]]:
 
     Returns: Dictionary with file paths as keys and list of link issues as values
     """
-    issues = {}
-    markdown_files = find_markdown_files(docs_dir)
+    errors: list[str] = []
+    markdown_files = find_markdown_files(docs_dir, errors=errors)
+    issues: dict[str, list[dict]] = {
+        path: [{"issue": "Incomplete scan: cannot enumerate directory"}]
+        for path in errors
+    }
 
     for file_path in markdown_files:
         try:
@@ -188,21 +187,12 @@ def check_links(docs_dir: Path) -> dict[str, list[dict]]:
 
 def main():
     """Main function to run link validation."""
-    # Get docs directory (assume script is in scripts/documentation/)
-    script_dir = Path(__file__).resolve().parent
-    # Go up 5 levels: scripts -> documentation -> codomyrmex -> src -> codomyrmex -> repo_root
-    # Wait, __file__ is src/codomyrmex/documentation/scripts/check_doc_links.py
-    # 1. scripts
-    # 2. documentation
-    # 3. codomyrmex
-    # 4. src
-    # 5. REPO_ROOT
-    project_root = script_dir.parent.parent.parent.parent
+    project_root = Path(__file__).resolve().parents[4]
     docs_dir = project_root / "docs"
 
-    if not docs_dir.exists():
+    if not docs_dir.is_dir():
         print(f"Error: Documentation directory not found: {docs_dir}")
-        sys.exit(1)
+        return 1
 
     print(f"Checking links in: {docs_dir}")
     print("=" * 80)
@@ -226,7 +216,7 @@ def main():
             else:
                 print(f"  {issue['issue']}")
 
-    return 0
+    return 1
 
 
 if __name__ == "__main__":

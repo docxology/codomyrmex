@@ -124,6 +124,7 @@ class FPFParser:
         lines = content.split("\n")
 
         current_pattern = None
+        pattern_start = 0
         current_section = None
         current_content_lines = []
 
@@ -136,13 +137,14 @@ class FPFParser:
             if pattern_match:
                 # Save previous pattern if exists
                 if current_pattern:
-                    current_pattern.content = "\n".join(current_content_lines)
+                    current_pattern.content = "\n".join(lines[pattern_start:i])
                     current_pattern.sections[current_section] = "\n".join(  # type: ignore
                         current_content_lines
                     )
                     patterns.append(current_pattern)
 
                 # Start new pattern
+                pattern_start = i
                 pattern_id = pattern_match.group(1)
                 title = pattern_match.group(2).strip()
                 status = self._extract_status(lines, i)
@@ -191,7 +193,7 @@ class FPFParser:
 
         # Save last pattern
         if current_pattern:
-            current_pattern.content = "\n".join(current_content_lines)
+            current_pattern.content = "\n".join(lines[pattern_start:])
             if current_section:
                 current_pattern.sections[current_section] = "\n".join(
                     current_content_lines

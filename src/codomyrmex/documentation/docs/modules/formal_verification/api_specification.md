@@ -69,7 +69,7 @@ class SolverResult:
 ## MCP tool entrypoints
 
 The module exports these decorated MCP functions. Their response envelopes are
-defined in [MCP_TOOL_SPECIFICATION.md](MCP_TOOL_SPECIFICATION.md):
+defined in [MCP_TOOL_SPECIFICATION.md](mcp_tool_specification.md):
 
 - `clear_model()`
 - `add_item(item, index)`

@@ -1,6 +1,8 @@
 import re
+import sys
 from pathlib import Path
 
+from codomyrmex.documentation.scripts._audit_files import discover_markdown
 from codomyrmex.logging_monitoring import get_logger
 
 """
@@ -10,7 +12,7 @@ Validate all internal links in README.md and AGENTS.md files.
 
 logger = get_logger(__name__)
 
-REPO_ROOT = Path(__file__).parent.parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def find_markdown_links(content: str) -> list[tuple[str, str]]:
@@ -20,13 +22,13 @@ def find_markdown_links(content: str) -> list[tuple[str, str]]:
     return re.findall(pattern, content)
 
 
-def resolve_link(base_path: Path, link: str) -> Path:
+def resolve_link(base_path: Path, link: str) -> Path | None:
     """Resolve a relative link to an absolute path."""
     # Remove anchors
     link = link.split("#", maxsplit=1)[0]
 
     if not link:
-        return None  # type: ignore
+        return None
 
     # Absolute links (starting with /)
     if link.startswith("/"):
@@ -44,21 +46,18 @@ def resolve_link(base_path: Path, link: str) -> Path:
         return resolved
     except ValueError as e:
         logger.warning("Failed to resolve link %s: %s", link, e)
-        return None  # type: ignore
+        return None
 
 
 def validate_file(filepath: Path) -> list[tuple[str, str]]:
     """Validate links in a file."""
-    if not filepath.exists():
-        return []
-
-    content = filepath.read_text(encoding="utf-8", errors="ignore")
+    content = filepath.read_text(encoding="utf-8")
     links = find_markdown_links(content)
 
     broken = []
     for text, link in links:
-        # Skip external links
-        if link.startswith(("http://", "https://", "mailto:")):
+        # Same-page fragments require no filesystem lookup.
+        if link.startswith(("http://", "https://", "mailto:", "#")):
             continue
 
         resolved = resolve_link(filepath, link)
@@ -68,26 +67,26 @@ def validate_file(filepath: Path) -> list[tuple[str, str]]:
     return broken
 
 
-def main():
+def main() -> int:
     """Validate all documentation files."""
-    readme_files = list(REPO_ROOT.rglob("README.md"))
-    agents_files = list(REPO_ROOT.rglob("AGENTS.md"))
-
-    all_files = [
-        f
-        for f in readme_files + agents_files
-        if ".venv" not in str(f) and "node_modules" not in str(f)
-    ]
+    errors: list[str] = []
+    all_files = discover_markdown(REPO_ROOT, navigation=True, errors=errors)
 
     total_broken = 0
     files_with_issues = []
 
     for filepath in all_files:
-        broken = validate_file(filepath)
+        try:
+            broken = validate_file(filepath)
+        except (OSError, UnicodeError):
+            errors.append(filepath.relative_to(REPO_ROOT).as_posix())
+            continue
         if broken:
             total_broken += len(broken)
             files_with_issues.append((filepath.relative_to(REPO_ROOT), broken))
 
+    for path in sorted(errors):
+        print(f"Incomplete scan: cannot read {path}", file=sys.stderr)
     if files_with_issues:
         print(f"Found {total_broken} broken links in {len(files_with_issues)} files:\n")
         for filepath, broken in files_with_issues[:20]:  # Show first 20
@@ -96,9 +95,10 @@ def main():
                 print(f"  - [{text}]({link})")
         if len(files_with_issues) > 20:
             print(f"\n... and {len(files_with_issues) - 20} more files")
-    else:
+    elif not errors:
         print("All links validated successfully!")
+    return 1 if errors or total_broken else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -14,7 +14,7 @@ The `performance` module provides utilities for optimizing application execution
 
 - [Module README](./README.md)
 - [Usage Examples](../README.md) (See README for examples)
-- [MCP Tool Specification](./MCP_TOOL_SPECIFICATION.md) (if applicable)
+- [MCP Tool Specification](mcp_tool_specification.md) (if applicable)
 
 ---
 

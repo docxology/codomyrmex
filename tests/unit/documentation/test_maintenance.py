@@ -286,5 +286,6 @@ class TestFinalizeDocs:
     def test_finalize_docs_missing_files_handled(self, tmp_path: Path, capsys):
         finalize_docs(tmp_path)
         captured = capsys.readouterr()
-        # Both sub-functions will print skip/error messages — no crash
-        assert len(captured.out) >= 0  # Just verifying no exception
+        assert "Skipping AGENTS.md update" in captured.out
+        assert "SPEC.md not found" in captured.out
+        assert not list(tmp_path.iterdir())

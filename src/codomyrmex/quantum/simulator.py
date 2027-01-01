@@ -89,6 +89,13 @@ class QuantumSimulator:
                 new_state[j] = self._state[i]
         self._state = new_state
 
+    def _apply_cz(self, control: int, target: int) -> None:
+        """Flip the phase only where both qubits are set."""
+        mask = (1 << control) | (1 << target)
+        for i in range(len(self._state)):
+            if i & mask == mask:
+                self._state[i] *= -1
+
     def _apply_swap(self, qubit1: int, qubit2: int) -> None:
         """Apply a SWAP gate by exchanging the amplitudes of two qubits.
 
@@ -118,6 +125,8 @@ class QuantumSimulator:
                 if gate.control is not None:
                     if gate.gate_type == GateType.CNOT:
                         self._apply_cnot(gate.control, gate.target)
+                    elif gate.gate_type == GateType.CZ:
+                        self._apply_cz(gate.control, gate.target)
                     elif gate.gate_type == GateType.SWAP:
                         self._apply_swap(gate.control, gate.target)
                 else:

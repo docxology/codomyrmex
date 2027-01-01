@@ -10,15 +10,13 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 with contextlib.suppress(ImportError):
     import yaml
 
 from codomyrmex.logging_monitoring import get_logger
-from codomyrmex.utils.cli_helpers import (
-    ensure_output_directory,
-    print_section,
-)
+from codomyrmex.utils.cli_helpers import print_section
 
 logger = get_logger(__name__)
 
@@ -82,9 +80,6 @@ class ExamplesValidator:
         self.output_dir = output_dir
         self.parallel_jobs = parallel_jobs
 
-        # Ensure output directory exists
-        ensure_output_directory(self.output_dir)
-
         # Discover modules
         self.modules = self._discover_modules()
         logger.info("Discovered %s modules to validate", len(self.modules))
@@ -138,11 +133,13 @@ class ExamplesValidator:
         Args:
             types: list of validation types to run
             verbose: Whether to print verbose output
-            fix: Whether to attempt automatic fixes
+            fix: Automatic fixes are unsupported. Passing True raises NotImplementedError.
 
         Returns:
             Dictionary containing the full validation report
         """
+        if fix:
+            raise NotImplementedError("Automatic fixes are not supported")
         start_time = time.time()
         results: dict[str, ModuleValidationResult] = {}
 
@@ -154,7 +151,7 @@ class ExamplesValidator:
             max_workers=self.parallel_jobs
         ) as executor:
             future_to_module = {
-                executor.submit(self._validate_module, module, types, fix): module
+                executor.submit(self._validate_module, module, types): module
                 for module in self.modules
             }
 
@@ -193,7 +190,7 @@ class ExamplesValidator:
         return report
 
     def _validate_module(
-        self, module: str, types: list[ValidationType], fix: bool
+        self, module: str, types: list[ValidationType]
     ) -> ModuleValidationResult:
         """Validate a single module."""
         start_time = time.time()
@@ -459,14 +456,17 @@ class ExamplesValidator:
         timestamp = time.strftime("%Y%m%d_%H%M%S")
 
         # JSON
-        json_file = self.output_dir / f"validation_report_{timestamp}.json"
-        with open(json_file, "w", encoding="utf-8") as f:
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        json_file = (
+            self.output_dir / f"validation_report_{timestamp}_{uuid4().hex}.json"
+        )
+        with open(json_file, "x", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
 
         print(f"\n📊 Report saved to {json_file}")
 
 
-def main():
+def main() -> int:
     """Main entry point for the validation script."""
     parser = argparse.ArgumentParser(
         description="Comprehensive validation script for Codomyrmex examples",
@@ -498,16 +498,14 @@ def main():
     )
 
     parser.add_argument(
-        "--modules", "-m", action="append", help="Specific modules to validate"
+        "--modules", "-m", action="append", help="Module to validate (repeatable)"
     )
 
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Enable verbose output"
     )
 
-    parser.add_argument(
-        "--fix", action="store_true", help="Attempt to fix common issues automatically"
-    )
+    parser.add_argument("--fix", action="store_true", help=argparse.SUPPRESS)
 
     # Determine paths - this is tricky because we are in src/codomyrmex/validation/
     # We want to find the repository root relative to this file?
@@ -523,10 +521,20 @@ def main():
         root_dir = Path(__file__).resolve().parent.parent.parent.parent
 
     args = parser.parse_args()
+    if args.fix:
+        parser.error("--fix is not supported")
 
     validator = ExamplesValidator(root_dir, args.output_dir, args.parallel)
-    validator.validate_all(args.types, args.verbose, args.fix)
+    if args.modules:
+        requested = set(args.modules)
+        unknown = requested.difference(validator.modules)
+        if unknown:
+            parser.error(f"Unknown modules: {', '.join(sorted(unknown))}")
+        validator.modules = [name for name in validator.modules if name in requested]
+    report = validator.validate_all(args.types, args.verbose)
+    counts = report["summary"]["severity_breakdown"]
+    return 1 if counts["critical"] or counts["error"] else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

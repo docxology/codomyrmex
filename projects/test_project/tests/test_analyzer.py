@@ -98,21 +98,52 @@ class TestProjectAnalyzer:
         assert "dataclasses" in patterns
         assert "type_hints" in patterns
 
-    def test_issue_detection(self, sample_python_file: Path):
-        """Test issue detection (TODO comments)."""
+    def test_issue_detection(self, tmp_path: Path):
+        """Exercise both quality and complexity analysis on a local source file."""
+        source = tmp_path / "branches.py"
+        source.write_text(
+            "def classify(value):\n"
+            + "".join(f"    if value == {i}: return {i}\n" for i in range(11))
+            + "    return undefined_label\n"
+        )
+        issues = ProjectAnalyzer().analyze(source)["files"][0]["issues"]
+        assert any(
+            issue["type"] == "pylint" and "undefined_label" in issue["message"]
+            for issue in issues
+        )
+        assert any(
+            issue["type"] == "complexity" and issue["line"] == 1 for issue in issues
+        )
+
+    def test_default_exclusions(self):
         analyzer = ProjectAnalyzer()
-        results = analyzer.analyze(sample_python_file)
+        for item in [
+            "test_example.py",
+            "tests/test_example.py",
+            "src/__pycache__/x.py",
+            ".git/hooks/tool.py",
+            "src/venv/lib/site.py",
+        ]:
+            assert analyzer._should_exclude(Path(item)), item
+        for item in [
+            "test_project/src/main.py",
+            "src/latest_example.py",
+            "env/main.py",
+        ]:
+            assert not analyzer._should_exclude(Path(item)), item
 
-        file_result = results["files"][0]
-        issues = file_result["issues"]
-
-        # Our sample file may have task marker comments (lines starting with #)
-        # Since the fixture might not have actual comment TODO markers,
-        # we just verify the issue detection runs without error
-        # Long line issues are also detected
-        [i for i in issues if i["type"] == "long_line"]
-        # The sample file has issues detected (structure test)
-        assert isinstance(issues, list)
+    def test_configured_directory_globs(self, tmp_path: Path):
+        settings = tmp_path / "settings.yaml"
+        settings.write_text(
+            "analysis:\n  exclude_patterns:\n"
+            "    - '**/generated-*/**'\n"
+            "    - '**/vendor/*/build/**'\n"
+        )
+        analyzer = ProjectAnalyzer(config_path=settings)
+        assert analyzer._should_exclude(Path("generated-docs/example.py"))
+        assert analyzer._should_exclude(Path("src/vendor/lib/build/bin/example.py"))
+        assert not analyzer._should_exclude(Path("src/vendor/lib/source/example.py"))
+        assert not analyzer._should_exclude(Path("src/generated-example.py"))
 
     def test_summary_generation(self, sample_directory: Path):
         """Test summary statistics generation."""

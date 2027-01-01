@@ -724,7 +724,18 @@ uv run --no-sync codomyrmex --version
 
 This verifies that the package is installed in the local environment. The [setup guide](docs/getting-started/setup.md) covers feature-specific dependencies and configuration. For a bounded example, follow the [local dependency-ordering check](docs/verification/README.md). The [testing guide](docs/development/testing-strategy.md) describes how to select a test scope.
 
-**Containers:** [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml). **Static site entry:** [index.html](index.html) at the repo root redirects to `/output/website/index.html` once the website build has populated `output/website/`. **Bun** lockfiles belong next to Bun `package.json` files (for example `src/codomyrmex/pai_pm/server/`); the repository root uses npm via [package.json](package.json).
+**Containers.** Run `make docker-build` and `make docker-run` to serve Admin
+at `http://127.0.0.1:8000/`. The [Dockerfile](Dockerfile) retains the CLI as
+the default entry point. For both dashboards, run
+`docker compose up --build app dashboard` with [Compose](docker-compose.yml).
+Admin listens on host port 8787 and the Bun Project Manager on 8888. Both
+ports are published on loopback for local use. Use `docker compose down`
+to stop the stack. The Project Manager keeps projects, missions and tasks in
+the `pm-state` volume mounted at `/home/bun/.claude/MEMORY/STATE`. Start the
+same Compose project again to reuse the records. `docker compose down --volumes`
+deletes the stack's named volumes, including these records.
+
+**Static site entry:** [index.html](index.html) at the repo root redirects to `/output/website/index.html` once the website build has populated `output/website/`. **Bun** lockfiles belong next to Bun `package.json` files (for example `src/codomyrmex/pai_pm/server/`); the repository root uses npm via [package.json](package.json).
 
 ---
 

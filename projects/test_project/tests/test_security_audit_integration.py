@@ -8,9 +8,6 @@ import pytest
 # Ensure src is importable
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Use the test_project directory as a safe path to audit
-TEST_PROJECT_ROOT = str(Path(__file__).parent.parent)
-
 
 def _matplotlib_available() -> bool:
     """Check if matplotlib is installed (needed by system_discovery → data_visualization)."""
@@ -41,10 +38,37 @@ class TestSecurityImports:
         assert secrets is not None
 
     def test_digital_security_optional(self):
-        """Digital security backend presence is detectable."""
-        from src.security_audit import HAS_DIGITAL_SECURITY
+        """The integration binds each available public function independently."""
+        from src import security_audit
 
-        assert isinstance(HAS_DIGITAL_SECURITY, bool)
+        from codomyrmex.security import digital
+
+        assert security_audit.HAS_DIGITAL_SECURITY
+        assert security_audit.scan_secrets is digital.scan_secrets
+        assert security_audit.scan_vulnerabilities is digital.scan_vulnerabilities
+        assert security_audit.audit_code_security is digital.audit_code_security
+
+    def test_code_summary_uses_completed_report_counts_only(self):
+        from datetime import UTC, datetime
+
+        from src.security_audit import _code_summary
+
+        from codomyrmex.security.digital import VulnerabilityReport
+
+        report = VulnerabilityReport(
+            scan_id="sample",
+            timestamp=datetime(2026, 1, 1, tzinfo=UTC),
+            target_path="example.py",
+            scan_status="completed",
+            vulnerabilities=[{"label": "example"}],
+        )
+        assert _code_summary(report) == {
+            "vulnerabilities": {"type": "VulnerabilityReport", "count": 1},
+            "code_audit": {"result_type": "list", "count": 1},
+        }
+        report.scan_status = "failed"
+        failed = _code_summary(report)
+        assert "error" in failed["vulnerabilities"] and "error" in failed["code_audit"]
 
 
 def _mnemonic_available() -> bool:
@@ -208,24 +232,27 @@ class TestSecurityAuditModule:
         assert "modules_found" in result
         assert isinstance(result["modules_found"], int)
 
-    def test_audit_path_returns_dict(self):
-        """audit_path() returns dict with expected keys (scans a single small file)."""
+    def test_audit_path_returns_dict(self, tmp_path):
+        """Backend availability is distinct from the validity of a local path."""
         from src.security_audit import SecurityAudit
 
-        # Use this test file itself — a single small file avoids long scan times
-        auditor = SecurityAudit()
-        result = auditor.audit_path(__file__)
-        assert isinstance(result, dict)
-        assert "path" in result
-        assert "security_available" in result
-        assert isinstance(result["security_available"], bool)
+        missing = tmp_path / "absent"
+        result = SecurityAudit().audit_path(missing)
+        assert result["path"] == str(missing)
+        assert result["security_available"] is True
+        assert result["error"] == "path_not_found"
+        assert not result["pattern_hits"]
 
-    def test_project_deps_returns_dict(self):
-        """project_deps() returns dict with structure and dependencies keys."""
+    def test_project_deps_returns_dict(self, tmp_path):
+        """Return the selected tree and installed dependency status."""
         from src.security_audit import SecurityAudit
 
-        auditor = SecurityAudit()
-        result = auditor.project_deps(TEST_PROJECT_ROOT)
-        assert isinstance(result, dict)
-        assert "structure" in result
-        assert "dependencies" in result
+        (tmp_path / "example.py").write_text("value = 2\n")
+        result = SecurityAudit().project_deps(tmp_path)
+        assert result["path"] == str(tmp_path)
+        assert result["structure"]["directories"]["root"]["files_list"] == [
+            "example.py"
+        ]
+        assert "error" not in result["structure"]
+        assert "error" not in result["dependencies"]
+        assert isinstance(result["dependencies"]["core"]["pydantic"]["installed"], bool)

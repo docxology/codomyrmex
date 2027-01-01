@@ -20,6 +20,8 @@ from typing import Any, TypeVar
 
 from codomyrmex.logging_monitoring import get_logger
 
+from .exceptions import SerializationError
+
 logger = get_logger(__name__)
 
 T = TypeVar("T")
@@ -31,10 +33,6 @@ class SerializationFormat(Enum):
     JSON = "json"
     PICKLE = "pickle"
     YAML = "yaml"
-
-
-class SerializationError(Exception):
-    """Raised when serialization fails."""
 
 
 class Serializer:

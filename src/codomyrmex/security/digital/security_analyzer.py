@@ -28,7 +28,7 @@ class SecurityIssue(Enum):
     COMMAND_INJECTION = "command_injection"
     PATH_TRAVERSAL = "path_traversal"
     INSECURE_RANDOM = "insecure_random"
-    HARD_CODED_SECRET = "hard_coded_secret"
+    HARD_CODED_SECRET = "hard_coded_secret"  # pragma: allowlist secret
     WEAK_CRYPTO = "weak_crypto"
     INSECURE_DESERIALIZATION = "insecure_deserialization"
     LOGGING_SENSITIVE_DATA = "logging_sensitive_data"
@@ -49,6 +49,19 @@ class SecurityFinding:
     recommendation: str
     cwe_id: str | None = None
     context: dict[str, Any] | None = None
+
+
+_PATTERN_CLASSIFICATION = {
+    "sql_string_concat": (SecurityIssue.SQL_INJECTION, "HIGH"),
+    "unsafe_innerHTML": (SecurityIssue.XSS_VULNERABILITY, "HIGH"),
+    "shell_true": (SecurityIssue.COMMAND_INJECTION, "HIGH"),
+    "eval_usage": (SecurityIssue.COMMAND_INJECTION, "CRITICAL"),
+    "exec_usage": (SecurityIssue.COMMAND_INJECTION, "CRITICAL"),
+    "path_join_user_input": (SecurityIssue.PATH_TRAVERSAL, "HIGH"),
+    "hardcoded_password": (SecurityIssue.HARD_CODED_SECRET, "HIGH"),
+    "md5_usage": (SecurityIssue.WEAK_CRYPTO, "MEDIUM"),
+    "random_random": (SecurityIssue.INSECURE_RANDOM, "LOW"),
+}
 
 
 class SecurityAnalyzer:
@@ -115,13 +128,11 @@ class SecurityAnalyzer:
         for line_num, line in enumerate(lines, 1):
             for pattern_name, pattern in self.vulnerable_patterns.items():
                 if pattern.search(line):
-                    # Simplified finding creation
+                    issue_type, severity = _PATTERN_CLASSIFICATION[pattern_name]
                     findings.append(
                         SecurityFinding(
-                            issue_type=SecurityIssue.COMMAND_INJECTION
-                            if "shell" in pattern_name
-                            else SecurityIssue.HARD_CODED_SECRET,
-                            severity="HIGH",
+                            issue_type=issue_type,
+                            severity=severity,
                             confidence=0.8,
                             file_path=filepath,
                             line_number=line_num,

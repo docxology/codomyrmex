@@ -14,7 +14,7 @@ Specification for the `matmul_kernel` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/matmul_kernel/
     __init__.py
     test_matmul_kernel.py
@@ -32,4 +32,4 @@ tests/unit/matmul_kernel/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../matmul_kernel/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/matmul_kernel/)

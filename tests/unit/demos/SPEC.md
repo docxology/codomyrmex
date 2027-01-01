@@ -14,7 +14,7 @@ Specification for the `demos` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/demos/
     test_registry.py
 ```
@@ -31,4 +31,4 @@ tests/unit/demos/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../demos/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/demos/)

@@ -188,6 +188,23 @@ class TestContainerResolution:
         svc = c.resolve(Service)
         assert isinstance(svc.greeter, EnglishGreeter)
 
+    def test_modern_optional_direct_and_constructor_resolution(self):
+        class Consumer:
+            def __init__(self, greeter: Greeter | None):
+                self.greeter = greeter
+
+        container = Container()
+        container.register(Consumer, Consumer, scope="transient")
+        assert container.resolve(Greeter | None) is None
+        assert container.resolve(Consumer).greeter is None
+
+        service = EnglishGreeter()
+        container.register_instance(Greeter, service)
+        assert container.resolve(Greeter | None) is service
+        assert container.resolve(Consumer).greeter is service
+        with pytest.raises(KeyError, match="No registration found"):
+            container.resolve(Greeter | Logger)
+
     def test_resolve_all(self):
         c = Container()
         c.register(Greeter, EnglishGreeter, name="en")

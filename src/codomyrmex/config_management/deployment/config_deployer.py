@@ -84,6 +84,41 @@ class ConfigurationDeployer:
         self.deployments_dir.mkdir(parents=True, exist_ok=True)
         self.environments_dir.mkdir(parents=True, exist_ok=True)
 
+    def _environment_file(self, name: str) -> Path:
+        if not name or name in {".", ".."} or any(c in name for c in "/\\:\x00"):
+            raise CodomyrmexError("Invalid environment name")
+        path = self.environments_dir / f"{name}.json"
+        if path.is_symlink():
+            raise CodomyrmexError("Invalid environment file")
+        return path
+
+    def _load_environment(self, name: str) -> Environment:
+        """Load one definition written by create_environment in this workspace."""
+        path = self._environment_file(name)
+        if not path.is_file():
+            raise CodomyrmexError(f"Environment not found: {name}")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            variables = data["variables"]
+            config_path = data["config_path"]
+            if (
+                data["name"] != name
+                or not isinstance(config_path, str)
+                or not config_path.strip()
+                or not isinstance(variables, dict)
+                or not all(isinstance(value, str) for value in variables.values())
+            ):
+                raise ValueError("Invalid deployment definition")
+            return Environment(
+                name=name,
+                type=EnvironmentType(data["type"]),
+                config_path=config_path,
+                variables=variables,
+                created_at=datetime.fromisoformat(data["created_at"]),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CodomyrmexError(f"Invalid environment definition: {name}") from exc
+
     def create_environment(
         self,
         name: str,
@@ -96,12 +131,13 @@ class ConfigurationDeployer:
         Args:
             name: Environment name
             env_type: Type of environment
-            config_path: Path to configuration files
+            config_path: Target directory, relative to the working directory or absolute
             variables: Environment-specific variables
 
         Returns:
             Created environment
         """
+        env_file = self._environment_file(name)
         environment = Environment(
             name=name, type=env_type, config_path=config_path, variables=variables or {}
         )
@@ -109,8 +145,7 @@ class ConfigurationDeployer:
         self._environments[name] = environment
 
         # Save environment configuration
-        env_file = self.environments_dir / f"{name}.json"
-        with open(env_file, "w") as f:
+        with env_file.open("w", encoding="utf-8") as f:
             json.dump(
                 {
                     "name": environment.name,
@@ -143,7 +178,9 @@ class ConfigurationDeployer:
             Deployment record
         """
         if environment_name not in self._environments:
-            raise CodomyrmexError(f"Environment not found: {environment_name}")
+            self._environments[environment_name] = self._load_environment(
+                environment_name
+            )
 
         deployment_id = f"deploy_{environment_name}_{int(datetime.now().timestamp())}"
 
@@ -256,6 +293,9 @@ class ConfigurationDeployer:
 
         Returns:
             Rollback deployment record
+
+        Raises:
+            NotImplementedError: The deployer does not yet capture backups.
         """
         if deployment_id not in self._deployments:
             raise CodomyrmexError(f"Deployment not found: {deployment_id}")
@@ -293,10 +333,8 @@ class ConfigurationDeployer:
         return rollback_deployment
 
     def _execute_rollback(self, deployment: ConfigDeployment):
-        """Execute the rollback process."""
-        # This would typically restore from backup or previous version
-        # For now, just log the operation
-        logger.info("Executing rollback for deployment %s", deployment.deployment_id)
+        """Refuse to claim recovery without a pre-deployment snapshot."""
+        raise NotImplementedError("Rollback requires a pre-deployment backup")
 
     def get_deployment_status(self, deployment_id: str) -> ConfigDeployment | None:
         """Get status of a configuration deployment.
@@ -351,7 +389,11 @@ class ConfigurationDeployer:
 
 
 def deploy_configuration(
-    environment_name: str, config_files: list[str], deployed_by: str = "system"
+    environment_name: str,
+    config_files: list[str],
+    deployed_by: str = "system",
+    *,
+    workspace_dir: str | None = None,
 ) -> ConfigDeployment:
     """Deploy configuration to an environment.
 
@@ -359,9 +401,10 @@ def deploy_configuration(
         environment_name: Target environment name
         config_files: list of configuration files to deploy
         deployed_by: Who is deploying the configuration
+        workspace_dir: Trusted workspace containing the saved environment. Defaults to the current directory.
 
     Returns:
         Deployment record
     """
-    deployer = ConfigurationDeployer()
+    deployer = ConfigurationDeployer(workspace_dir=workspace_dir)
     return deployer.deploy_configuration(environment_name, config_files, deployed_by)

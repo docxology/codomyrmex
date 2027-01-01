@@ -24,16 +24,16 @@ It functions as a cohesive "colony" of specialized modules where each component 
 ### Modularity
 
 - Each module is a self-contained unit under `src/codomyrmex/` with its own implementation, tests, and **RASP documentation pattern** — four standard files that make every module self-describing:
-  - **R**EADME.md — Module overview, exports, and quick start
-  - **A**GENTS.md — AI agent coordination and operating contracts
-  - **S**PEC.md — Functional specification and design rationale
-  - **P**AI.md — PAI system integration and algorithm phase mapping
+    - **R**EADME.md — Module overview, exports, and quick start
+    - **A**GENTS.md — AI agent coordination and operating contracts
+    - **S**PEC.md — Functional specification and design rationale
+    - **P**AI.md — PAI system integration and algorithm phase mapping
 - Modules expose only public APIs; internal implementation details remain encapsulated.
 - Adding, removing, or upgrading a module must not require changes to unrelated modules.
 
 ### Internal Coherence
 
-- Consistent directory structure and naming conventions across all 130 top-level modules.
+- Consistent directory structure and naming conventions across all [top-level modules](docs/reference/inventory.md).
 - Unified documentation patterns: every module carries the same set of specification files.
 - Shared configuration idioms via standardized `Config` objects and `pyproject.toml` extras.
 
@@ -155,17 +155,17 @@ graph TB
 ## Modularity & Interfaces
 
 - **Inputs**:
-  - User commands (CLI, Shell).
-  - AI Agent requests (MCP, Function Calls).
-  - Event triggers (File changes, Webhooks).
+    - User commands (CLI, Shell).
+    - AI Agent requests (MCP, Function Calls).
+    - Event triggers (File changes, Webhooks).
 - **Outputs**:
-  - Synthesized code and artifacts.
-  - Structured logs and telemetry.
-  - Visualizations and reports.
-  - Executable processes.
+    - Synthesized code and artifacts.
+    - Structured logs and telemetry.
+    - Visualizations and reports.
+    - Executable processes.
 - **Boundaries**:
-  - Modules interact primarily through public APIs defined in `src/codomyrmex/`.
-  - Cross-module dependencies are strictly hierarchical (Foundation -> Core -> Service -> Application).
+    - Modules interact primarily through public APIs defined in `src/codomyrmex/`.
+    - Cross-module dependencies are strictly hierarchical (Foundation -> Core -> Service -> Application).
 
 ## Implementation Guidelines
 
@@ -184,7 +184,7 @@ This root directory serves as the nexus of the colony. It does not contain busin
 Active items tracked by sprint target.
 
 | Item | Status | Sprint Target | Notes |
-|------|--------|---------------|-------|
+| --- | --- | --- | --- |
 | Circular imports: ~35 pairs across modules | **Fixed** | Sprint 17 | Sprint 17 audit: `--check` confirmed **0 circular imports** via `ci_cd_automation` build import fix |
 | Oversized files: 16 non-test files >800 LOC | Open | Sprint 35 | Largest: `orchestration.py`; ongoing; track in TODO.md |
 | 6 optional modules fail import | Expected | — | Cloud (AWS/Azure/GCP), performance.monitoring, lazy_loader, security cert validator — require optional SDKs |

@@ -14,7 +14,7 @@ Specification for the `git_operations/cli` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/git_operations/cli/
     __init__.py
     test_cli_metadata.py
@@ -32,4 +32,4 @@ tests/unit/git_operations/cli/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../git_operations/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../src/codomyrmex/git_operations/)

@@ -12,6 +12,7 @@ import re
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -29,6 +30,12 @@ from codomyrmex.logging_monitoring.core.correlation import get_correlation_id
 
 from .event_schema import Event, EventSchema, EventType
 from .exceptions import EventPublishError, EventSubscriptionError
+
+# Child tasks created by a handler inherit its active consumers. Each task
+# belongs to one bus and one burst, so stale contexts cannot skip a later drain.
+_dispatching: ContextVar[tuple[asyncio.Task, ...]] = ContextVar(
+    "event_bus_consumers", default=()
+)
 
 
 @dataclass
@@ -233,38 +240,90 @@ class EventBus:
 
         self.events_published += 1
 
-        if self.enable_async:
+        queue = self.event_queue
+        if self.enable_async and queue is not None:
             try:
-                self.event_queue.put_nowait(event)
-            except (asyncio.QueueFull, AttributeError):
-                self._process_event_sync(event)
-        else:
-            self._process_event_sync(event)
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                pass
+            else:
+                with self._lock:
+                    task = self.processing_task
+                    if task is None or task.done() or task.get_loop() is loop:
+                        queue.put_nowait(event)
+                        if task is None or task.done():
+                            self.processing_task = loop.create_task(
+                                self._drain_events(queue)
+                            )
+                        return
+        # No loop, or a queue already owned by another loop.
+        self._process_event_sync(event)
 
     async def publish_async(self, event: Event) -> None:
-        """Publish an event asynchronously."""
-        if not self.enable_async:
-            self.publish(event)
-            return
+        """Publish and await dispatch, except when enqueuing from a handler."""
+        self.publish(event)
+        task = self.processing_task
+        if (
+            task is not None
+            and task.get_loop() is asyncio.get_running_loop()
+            and task not in _dispatching.get()
+        ):
+            await asyncio.shield(task)
 
-        # Basic validation
-        if not hasattr(event, "event_type") or event.event_type is None:
-            raise EventPublishError("Event must have an event_type")
+    def _matching_subscriptions(self, event: Event) -> list[Subscription]:
+        with self._lock:
+            subscriptions = list(self.subscriptions.values())
+        return sorted(
+            (sub for sub in subscriptions if sub.matches_event(event)),
+            key=lambda sub: sub.priority,
+            reverse=True,
+        )
 
-        self.events_published += 1
-        await self.event_queue.put(event)
+    async def _drain_events(self, queue: asyncio.Queue[Event]) -> None:
+        """Drain one burst in FIFO order without leaving an idle background task."""
+        consumer = asyncio.current_task()
+        if consumer is None:
+            raise RuntimeError("An event consumer must run in a task")
+        token = _dispatching.set((*_dispatching.get(), consumer))
+        try:
+            while not queue.empty():
+                event = queue.get_nowait()
+                try:
+                    for subscription in self._matching_subscriptions(event):
+                        try:
+                            result = subscription.handler(event)
+                            if inspect.isawaitable(result):
+                                await result
+                        except asyncio.CancelledError:
+                            if consumer.cancelling():
+                                raise
+                            logger.warning(
+                                "Event handler %s was cancelled",
+                                subscription.subscriber_id,
+                            )
+                            self.events_failed += 1
+                        except Exception as exc:
+                            logger.error(
+                                "Error in event handler %s: %s",
+                                subscription.subscriber_id,
+                                exc,
+                            )
+                            self.events_failed += 1
+                    self.events_processed += 1
+                except Exception as exc:
+                    logger.error("Error processing event: %s", exc)
+                    self.dead_letter_queue.append(event)
+                    self.events_failed += 1
+                finally:
+                    queue.task_done()
+        finally:
+            _dispatching.reset(token)
+            self.processing_task = None
 
     def _process_event_sync(self, event: Event) -> None:
         """Process an event synchronously."""
         try:
-            matching_subs = []
-            with self._lock:
-                for sub in self.subscriptions.values():
-                    if sub.matches_event(event):
-                        matching_subs.append(sub)
-
-            matching_subs.sort(key=lambda s: s.priority, reverse=True)
-
+            matching_subs = self._matching_subscriptions(event)
             for subscription in matching_subs:
                 try:
                     if subscription.is_async:
@@ -328,7 +387,15 @@ class EventBus:
         self.events_published = self.events_processed = self.events_failed = 0
 
     def shutdown(self) -> None:
-        """Shutdown."""
+        """Flush pending events before shutting down the executor and subscribers."""
+        queue = self.event_queue
+        if queue is not None:
+            while not queue.empty():
+                event = queue.get_nowait()
+                try:
+                    self._process_event_sync(event)
+                finally:
+                    queue.task_done()
         self.executor.shutdown(wait=True)
         with self._lock:
             self.subscriptions.clear()

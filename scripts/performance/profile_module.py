@@ -32,7 +32,7 @@ def load_module(module_path: str):
     return module
 
 
-def profile_function(func, *args, **kwargs) -> tuple:
+def profile_function(func, *args, top: int = 20, **kwargs) -> tuple:
     """Profile a function and return stats."""
     profiler = cProfile.Profile()
     profiler.enable()
@@ -46,7 +46,7 @@ def profile_function(func, *args, **kwargs) -> tuple:
     stream = io.StringIO()
     stats = pstats.Stats(profiler, stream=stream)
     stats.sort_stats("cumulative")
-    stats.print_stats(20)
+    stats.print_stats(top)
 
     return result, elapsed, stream.getvalue(), stats
 
@@ -89,6 +89,8 @@ def main():
     )
     parser.add_argument("--demo", action="store_true", help="Run a demo profile")
     args = parser.parse_args()
+    if args.top < 1:
+        parser.error("--top must be positive")
 
     if args.demo:
         print("🔬 Performance Profiler Demo\n")
@@ -100,12 +102,14 @@ def main():
                 result.append(str(i) * 10)
             return "".join(result)
 
-        result, elapsed, profile_output, stats = profile_function(demo_function)
+        result, elapsed, profile_output, stats = profile_function(
+            demo_function, top=args.top
+        )
 
         print(f"⏱️  Execution time: {format_time(elapsed)}")
         print(f"📊 Result size: {len(result)} characters\n")
         print("📈 Top functions by cumulative time:")
-        print(profile_output[:2000])
+        print(profile_output)
         return 0
 
     if not args.module_path:
@@ -145,10 +149,10 @@ def main():
     func = getattr(module, args.function)
 
     try:
-        result, elapsed, profile_output, stats = profile_function(func)
+        result, elapsed, profile_output, stats = profile_function(func, top=args.top)
         print(f"⏱️  Execution time: {format_time(elapsed)}")
         print("\n📈 Top functions by cumulative time:\n")
-        print(profile_output[:3000])
+        print(profile_output)
 
         if args.output:
             stats.dump_stats(args.output)

@@ -11,35 +11,32 @@
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Run the CLI                      | `codomyrmex --help` → [cli/](src/codomyrmex/cli/)                                                                                                                          |
 | Understand PAI integration       | [PAI.md](PAI.md) — algorithm phase ↔ module mapping                                                                                                                        |
-| Browse all 132 top-level modules | [src/codomyrmex/INDEX.md](src/codomyrmex/INDEX.md) — full module catalog by layer                                                                                          |
-| MCP tool reference               | [docs/pai/tools-reference.md](docs/pai/tools-reference.md) — **630** production `@mcp_tool` lines; **612** merged runtime tools ([inventory](docs/reference/inventory.md)) |
+| Browse top-level modules         | [src/codomyrmex/INDEX.md](src/codomyrmex/INDEX.md) — full module catalog by layer                                                                                          |
+| MCP tool reference               | [Tool guide](docs/pai/tools-reference.md) and [source and runtime counts](docs/reference/inventory.md)                                                                     |
 | Check system health              | `codomyrmex status` or `codomyrmex check`                                                                                                                                  |
 | Run tests                        | `uv run pytest`                                                                                                                                                            |
 | Install dependencies             | `uv sync`                                                                                                                                                                  |
 | Trust PAI tools                  | `codomyrmex quick run /codomyrmexTrust`                                                                                                                                    |
 
-## System Status Snapshot
+## Repository inventory
 
-| Metric                              | Value                                      | Source                                                                                                                                                              |
-| :---------------------------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Top-level packages                  | 132                                        | [docs/reference/inventory.md](docs/reference/inventory.md)                                                                                                          |
-| `@mcp_tool` decorators (production) | 627                                        | `uv run python scripts/doc_inventory.py`                                                                                                                            |
-| `mcp_tools.py` files (non-test)     | 151                                        | [docs/reference/inventory.md](docs/reference/inventory.md)                                                                                                          |
-| MCP resources                       | 3                                          | [docs/pai/tools-reference.md](docs/pai/tools-reference.md)                                                                                                          |
-| MCP prompts                         | 10                                         | [docs/pai/tools-reference.md](docs/pai/tools-reference.md)                                                                                                          |
-| Tests collected                     | 36,049 (supersedes the 36,028 figure previously recorded here; canonical snapshot: inventory.md) | Complete locked dependency profile; `uv run --locked --all-groups --all-extras python scripts/doc_inventory.py --pytest` ([inventory](docs/reference/inventory.md)) |
-| GitHub Actions workflows            | 37                                         | `.github/workflows/*.yml` (see `uv run python scripts/doc_inventory.py`)                                                                                            |
-| RASP gap report                     | `uv run python scripts/rasp_gap_report.py` | [AGENTS.md](AGENTS.md)                                                                                                                                              |
-| Version                             | v1.3.0                                     | [pyproject.toml](pyproject.toml)                                                                                                                                    |
+The [inventory](docs/reference/inventory.md) records top-level packages,
+production decorators, runtime MCP tools, test collection and workflow counts.
+To reproduce the figures with the complete locked dependency profile, run
+`uv run --locked --all-groups --all-extras python scripts/doc_inventory.py --manifest --pytest`.
+
+See [pyproject.toml](pyproject.toml) for the package version, the
+[tool reference](docs/pai/tools-reference.md) for resources and prompts,
+and [AGENTS.md](AGENTS.md) for the RASP gap report.
 
 ## Module Layer Browser
 
-| Layer           | Count | Key Modules                                                                               | Entry Point                                        |
-| :-------------- | :---- | :---------------------------------------------------------------------------------------- | :------------------------------------------------- |
-| **Foundation**  | 6     | `logging_monitoring`, `model_context_protocol`, `environment_setup`, `terminal_interface` | [Foundation →](src/codomyrmex/logging_monitoring/) |
-| **Core**        | 15    | `agents`, `git_operations`, `coding`, `search`, `llm`, `static_analysis`, `performance`   | [Core →](src/codomyrmex/agents/)                   |
-| **Service**     | 10    | `ci_cd_automation`, `orchestrator`, `api`, `cloud`, `documentation`, `containerization`   | [Service →](src/codomyrmex/ci_cd_automation/)      |
-| **Specialized** | 58    | `agentic_memory`, `formal_verification`, `collaboration`, `crypto`, `events`, `release`   | [Specialized →](src/codomyrmex/agentic_memory/)    |
+| Layer           | Key Modules                                                                               | Entry Point                                        |
+| :-------------- | :---------------------------------------------------------------------------------------- | :------------------------------------------------- |
+| **Foundation**  | `logging_monitoring`, `model_context_protocol`, `environment_setup`, `terminal_interface` | [Foundation →](src/codomyrmex/logging_monitoring/) |
+| **Core**        | `agents`, `git_operations`, `coding`, `search`, `llm`, `static_analysis`, `performance`   | [Core →](src/codomyrmex/agents/)                   |
+| **Service**     | `ci_cd_automation`, `orchestrator`, `api`, `cloud`, `documentation`, `containerization`   | [Service →](src/codomyrmex/ci_cd_automation/)      |
+| **Specialized** | `agentic_memory`, `formal_verification`, `collaboration`, `crypto`, `events`, `release`   | [Specialized →](src/codomyrmex/agentic_memory/)    |
 
 Full module catalog with layer assignments: [src/codomyrmex/INDEX.md](src/codomyrmex/INDEX.md)
 
@@ -65,7 +62,7 @@ Full module catalog with layer assignments: [src/codomyrmex/INDEX.md](src/codomy
 | Directory                                  | Description                                              |
 | :----------------------------------------- | :------------------------------------------------------- |
 | [src/](src/INDEX.md)                       | Source root — namespace package                          |
-| [src/codomyrmex/](src/codomyrmex/INDEX.md) | Main package — **132 top-level modules** across 4 layers |
+| [src/codomyrmex/](src/codomyrmex/INDEX.md) | Main package — top-level modules across 4 layers         |
 
 ### Infrastructure
 
@@ -99,7 +96,7 @@ Full module catalog with layer assignments: [src/codomyrmex/INDEX.md](src/codomy
 ```text
 INDEX.md                           ← You are here
 ├── src/INDEX.md                   ← Source directory index
-│   └── src/codomyrmex/INDEX.md    ← 132-module catalog by layer
+│   └── src/codomyrmex/INDEX.md    ← Module catalog by layer
 └── docs/                          ← Documentation site
 ```
 

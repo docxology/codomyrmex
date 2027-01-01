@@ -1,6 +1,5 @@
 # P3 Remediation Specification
 
-
 **Version**: v1.3.0 | **Status**: Active | **Last Updated**: August 2026
 
 ## 1. Description
@@ -18,7 +17,8 @@ Functional and technical requirements for the `P3 Remediation` module.
 - **Parent**: [../README.md](../README.md)
 - **Readme**: [README.md](README.md)
 - **Agents**: [AGENTS.md](AGENTS.md)
-- **Repository Root**: [README.md](../../../../../README.md)
+- **Repository Root**: [README.md](../../../README.md)
+
 ## Maintenance Notes
 
 - Keep this document synchronized with adjacent source files.

@@ -32,6 +32,7 @@ from codomyrmex.config_management.deployment.config_deployer import (
     DeploymentStatus,
     Environment,
     EnvironmentType,
+    deploy_configuration,
 )
 from codomyrmex.config_management.migration.config_migrator import (
     ConfigMigrator,
@@ -573,7 +574,7 @@ class TestSecretManager:
     def test_rotate_secret_replaces_old(self, mgr):
         mgr.store_secret("my_token", "old_value")
         event = mgr.rotate_secret("my_token", "new_value")
-        assert event["secret_name"] == "my_token"
+        assert event["secret_name"] == "my_token"  # pragma: allowlist secret
         assert isinstance(event["new_id"], str)
         # Old value no longer accessible by name
         assert mgr.get_secret_by_name("my_token") == "new_value"
@@ -680,6 +681,72 @@ class TestConfigurationDeployer:
         assert "e1" in names
         assert "e2" in names
 
+    def test_relative_target_is_independent_of_tracking_workspace(
+        self, tmp_path, monkeypatch
+    ):
+        work = tmp_path / "work"
+        work.mkdir()
+        monkeypatch.chdir(work)
+        tracking = tmp_path / "state"
+        source = tmp_path / "app.conf"
+        source.write_text("first")
+        instance = ConfigurationDeployer(workspace_dir=str(tracking))
+        instance.create_environment("qa", EnvironmentType.TESTING, "out")
+
+        result = instance.deploy_configuration("qa", [str(source)])
+        assert result.status == DeploymentStatus.SUCCESS
+        assert (work / "out" / source.name).read_text() == "first"
+        assert not (tracking / "out").exists()
+
+        source.write_text("second")
+        result = deploy_configuration("qa", [str(source)], workspace_dir=str(tracking))
+        assert result.status == DeploymentStatus.SUCCESS
+        assert (work / "out" / source.name).read_text() == "second"
+        assert not (tracking / "out").exists()
+        assert (tracking / "environments" / "qa.json").is_file()
+        assert not (work / "environments").exists()
+
+    def test_helper_reopens_only_the_requested_environment(self, deployer, tmp_path):
+        source = tmp_path / "app.conf"
+        source.write_text("name=$NAME")
+        target = tmp_path / "destination"
+        deployer.create_environment(
+            "qa", EnvironmentType.TESTING, str(target), {"NAME": "demo"}
+        )
+        (tmp_path / "environments" / "unrelated.json").write_text("invalid")
+        result = deploy_configuration(
+            "qa", [str(source)], deployed_by="tester", workspace_dir=str(tmp_path)
+        )
+        assert result.status == DeploymentStatus.SUCCESS
+        assert result.deployed_by == "tester"
+        assert (target / "app.conf").read_text() == "name=demo"
+        assert (
+            tmp_path / "config_deployments" / f"{result.deployment_id}.json"
+        ).exists()
+
+    def test_helper_uses_current_workspace_by_default(
+        self, deployer, tmp_path, monkeypatch
+    ):
+        monkeypatch.chdir(tmp_path)
+        source = tmp_path / "sample.conf"
+        source.write_text("on")
+        deployer.create_environment("local", EnvironmentType.TESTING, "output")
+        result = deploy_configuration("local", [str(source)])
+        assert result.status == DeploymentStatus.SUCCESS
+        assert (tmp_path / "output" / source.name).read_text() == "on"
+
+    def test_helper_rejects_mismatched_or_missing_environment(self, deployer, tmp_path):
+        from codomyrmex.exceptions import CodomyrmexError
+
+        deployer.create_environment("qa", EnvironmentType.TESTING, "output")
+        (tmp_path / "environments" / "qa.json").rename(
+            tmp_path / "environments" / "dev.json"
+        )
+        with pytest.raises(CodomyrmexError, match="Invalid environment"):
+            deploy_configuration("dev", [], workspace_dir=str(tmp_path))
+        with pytest.raises(CodomyrmexError, match="Environment not found"):
+            deploy_configuration("qa", [], workspace_dir=str(tmp_path))
+
     def test_deploy_configuration_success(self, deployer, tmp_path):
         cfg_file = tmp_path / "app.yaml"
         cfg_file.write_text("key: value\n")
@@ -753,8 +820,18 @@ class TestConfigurationDeployer:
             "rb_env", EnvironmentType.TESTING, config_path=str(dest)
         )
         dep = deployer.deploy_configuration("rb_env", [str(cfg_file)])
-        rollback_dep = deployer.rollback_deployment(dep.deployment_id)
-        assert rollback_dep.status == DeploymentStatus.SUCCESS
+        target = dest / cfg_file.name
+        target.write_text("rollback: changed\n")
+        with pytest.raises(NotImplementedError, match="backup"):
+            deployer.rollback_deployment(dep.deployment_id)
+        assert target.read_text() == "rollback: changed\n"
+        attempts = [
+            record
+            for record in deployer.list_deployments()
+            if record.changes.get("original_deployment") == dep.deployment_id
+        ]
+        assert [record.status for record in attempts] == [DeploymentStatus.FAILED]
+        assert dep.status == DeploymentStatus.SUCCESS
 
     def test_rollback_nonexistent_deployment_raises(self, deployer):
         from codomyrmex.exceptions import CodomyrmexError
@@ -817,7 +894,7 @@ class TestPredefinedSchemas:
                 "host": "localhost",
                 "database": "mydb",
                 "username": "admin",
-                "password": "secret",
+                "password": "secret",  # pragma: allowlist secret
             }
         )
         assert result.is_valid
@@ -839,7 +916,7 @@ class TestPredefinedSchemas:
                 "host": "localhost",
                 "database": "mydb",
                 "username": "admin",
-                "password": "secret",
+                "password": "secret",  # pragma: allowlist secret
                 "ssl_mode": "invalid_mode",
             }
         )

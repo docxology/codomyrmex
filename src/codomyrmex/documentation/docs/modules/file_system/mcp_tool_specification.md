@@ -81,4 +81,4 @@ result = file_system_list_directory(path="src", recursive=False)
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [SPEC.md](SPEC.md)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [SPEC.md](../../../../../../docs/modules/file_system/SPEC.md)

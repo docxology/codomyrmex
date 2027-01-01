@@ -14,6 +14,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -215,16 +216,19 @@ def synthesize_build_artifact(
             _copy_source(source, output)
         else:
             output.parent.mkdir(parents=True, exist_ok=True)
-            if source.suffix == ".py":
-                content = source.read_text(encoding="utf-8")
-                content = "import sys  # build artifact runtime marker\n" + content
-                output.write_text(content, encoding="utf-8")
-            else:
-                shutil.copy2(source, output)
-            try:
-                output.chmod(output.stat().st_mode | 0o111)
-            except OSError:
-                logger.debug("Could not mark build artifact executable: %s", output)
+            # Keep the file private even while writing or copying its contents.
+            with tempfile.TemporaryDirectory(dir=output.parent) as staging:
+                executable = Path(staging) / output.name
+                if source.suffix == ".py":
+                    content = source.read_text(encoding="utf-8")
+                    executable.write_text(
+                        "import sys  # build artifact runtime marker\n" + content,
+                        encoding="utf-8",
+                    )
+                else:
+                    shutil.copy2(source, executable)
+                executable.chmod(0o700)
+                executable.replace(output)
         return output.exists()
     except (OSError, UnicodeError, ValueError) as exc:
         logger.error("Failed to synthesize build artifact %s: %s", output, exc)

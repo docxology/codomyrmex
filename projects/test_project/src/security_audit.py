@@ -51,22 +51,33 @@ except ImportError:
 
 logger = get_logger(__name__)
 
-# Security imports are conditional since some backends may not be available
-_scan_paths_for_sensitive_patterns = None  # type: ignore[assignment]
+# The digital package exposes each optional backend independently.
 try:
-    from codomyrmex.security import (
-        audit_code_security,
-        scan_vulnerabilities,
-    )
-    from codomyrmex.security import (
-        scan_directory_for_secrets as _scan_paths_for_sensitive_patterns,
-    )
-
-    HAS_DIGITAL_SECURITY = True
+    from codomyrmex.security import digital
 except ImportError:
-    HAS_DIGITAL_SECURITY = False
-    audit_code_security = None  # type: ignore[assignment]
-    scan_vulnerabilities = None  # type: ignore[assignment]
+    digital = None
+
+scan_vulnerabilities = getattr(digital, "scan_vulnerabilities", None)
+scan_secrets = getattr(digital, "scan_secrets", None)
+audit_code_security = getattr(digital, "audit_code_security", None)
+HAS_DIGITAL_SECURITY = any(
+    callable(backend)
+    for backend in (scan_vulnerabilities, scan_secrets, audit_code_security)
+)
+
+
+def _code_summary(report: Any) -> dict[str, dict[str, Any]]:
+    """Summarize a code-only report without exposing individual matches."""
+    if report.scan_status != "completed":
+        return {
+            "vulnerabilities": {"error": "scan_failed"},
+            "code_audit": {"error": "audit_failed"},
+        }
+    findings = report.vulnerabilities
+    return {
+        "vulnerabilities": {"count": len(findings), "type": type(report).__name__},
+        "code_audit": {"count": len(findings), "result_type": type(findings).__name__},
+    }
 
 
 class SecurityAudit:
@@ -139,8 +150,8 @@ class SecurityAudit:
     def audit_path(self, path: str | Path) -> dict[str, Any]:
         """Run security audit on a file or directory.
 
-        Invokes vulnerability scanning and secret detection from
-        codomyrmex.security.digital when available.
+        Summarizes local code and pattern checks when available. Dependency
+        services and raw matches are excluded from this example.
 
         Args:
             path: Path to file or directory to audit.
@@ -164,33 +175,40 @@ class SecurityAudit:
         if not HAS_DIGITAL_SECURITY:
             result["note"] = "Digital security backend not installed"
             return result
+        if not Path(path).exists():
+            result["error"] = "path_not_found"
+            return result
 
-        try:
-            vuln = scan_vulnerabilities(path_str)
-            result["vulnerabilities"] = {
-                "count": len(vuln.findings) if hasattr(vuln, "findings") else 0,
-                "type": type(vuln).__name__,
-            }
-        except Exception:
-            result["vulnerabilities"] = {"error": "scan_failed"}
+        if scan_vulnerabilities is not None:
+            try:
+                # The code audit helper performs this same check. Reuse its data.
+                report = scan_vulnerabilities(path_str, scan_types=["code"])
+                result.update(_code_summary(report))
+            except Exception:
+                result["vulnerabilities"] = {"error": "scan_failed"}
+                result["code_audit"] = {"error": "audit_failed"}
 
-        try:
-            path_hits = _scan_paths_for_sensitive_patterns(path_str)
-            result["pattern_hits"] = {
-                "count": len(path_hits) if path_hits else 0,
-            }
-        except Exception:
-            result["pattern_hits"] = {"error": "scan_failed"}
+        else:
+            result["vulnerabilities"] = {"error": "backend_unavailable"}
+            if audit_code_security is None:
+                result["code_audit"] = {"error": "backend_unavailable"}
+            else:
+                try:
+                    audit = audit_code_security(path_str)
+                    result["code_audit"] = {
+                        "result_type": type(audit).__name__,
+                        "count": len(audit),
+                    }
+                except Exception:
+                    result["code_audit"] = {"error": "audit_failed"}
 
-        try:
-            audit = audit_code_security(path_str)
-            result["code_audit"] = (
-                audit
-                if isinstance(audit, dict)
-                else {"result_type": type(audit).__name__}
-            )
-        except Exception:
-            result["code_audit"] = {"error": "audit_failed"}
+        if scan_secrets is None:
+            result["pattern_hits"] = {"error": "backend_unavailable"}
+        else:
+            try:
+                result["pattern_hits"] = {"count": len(scan_secrets(path_str))}
+            except Exception:
+                result["pattern_hits"] = {"error": "scan_failed"}
 
         return result
 
@@ -240,8 +258,7 @@ class SecurityAudit:
     def project_deps(self, path: str | Path = ".") -> dict[str, Any]:
         """Analyze project structure and dependencies via maintenance.
 
-        Uses codomyrmex.maintenance functions to inspect project
-        layout and dependency configuration.
+        Inspect the requested directory and the current Python environment.
 
         Args:
             path: Path to project root directory.
@@ -268,7 +285,7 @@ class SecurityAudit:
             result["structure"] = {"error": str(e)}
 
         try:
-            deps = check_dependencies(path_str)
+            deps = check_dependencies()
             result["dependencies"] = (
                 deps if isinstance(deps, dict) else {"raw": str(deps)}
             )

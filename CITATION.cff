@@ -19,9 +19,6 @@ keywords:
   - python
   - zero-mock-testing
 abstract: >-
-  Codomyrmex is a modular, AI-native coding workspace with 130 top-level
-  modules and 627 production MCP tool decorators. Its current merged runtime
-  manifest exposes 612 tools. It provides multi-agent
-  orchestration for Claude, Gemini, GPT, and 10+ agent providers,
-  integrated with the Personal AI Infrastructure (PAI) via the Model
-  Context Protocol.
+  Codomyrmex is a modular Python workspace for software development,
+  testing and analysis. It supports multi-agent orchestration and integrates
+  with Personal AI Infrastructure (PAI) through the Model Context Protocol.

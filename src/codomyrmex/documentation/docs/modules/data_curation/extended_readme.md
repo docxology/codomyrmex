@@ -46,5 +46,5 @@ print(f"Kept {stats['unique_documents']}/{stats['total_documents']}")
 ## Navigation
 
 - **Parent Directory**: [codomyrmex](../README.md)
-- **Documentation**: [SPEC.md](SPEC.md) | [API_SPECIFICATION.md](API_SPECIFICATION.md) | [PAI.md](PAI.md) | [AGENTS.md](AGENTS.md) | [MCP_TOOL_SPECIFICATION.md](MCP_TOOL_SPECIFICATION.md)
+- **Documentation**: [SPEC.md](SPEC.md) | [API_SPECIFICATION.md](api_specification.md) | [PAI.md](PAI.md) | [AGENTS.md](AGENTS.md) | [MCP_TOOL_SPECIFICATION.md](mcp_tool_specification.md)
 - **Project Root**: [../../../README.md](../../../README.md)

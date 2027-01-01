@@ -1,33 +1,30 @@
 #!/usr/bin/env python3
-"""
+"""Repair single-line Markdown files written with literal newline escapes."""
 
-"""
-from codomyrmex.logging_monitoring import get_logger
+from pathlib import Path
 
-logger = get_logger(__name__)
+if __package__:
+    from ._repair import directories, eligible, options
+else:
+    from _repair import directories, eligible, options
 
-def fix_newlines(directory):
 
-    for root, dirs, files in os.walk(directory):
-        if any(exclude in root for exclude in ['.git', 'venv', 'node_modules', '__pycache__']):
-            continue
-        for file in files:
-            if file.endswith('.md'):
-                path = os.path.join(root, file)
-                try:
-                    with open(path, encoding='utf-8') as f:
-                        content = f.read()
+def fix_newlines(directory, *, apply: bool = True):
+    """Preserve multiline documents, including escapes in code examples."""
+    root = Path(directory)
+    for parent, files in directories(root):
+        for name in files:
+            path = parent / name
+            if path.suffix != ".md" or not eligible(path):
+                continue
+            text = path.read_text(encoding="utf-8")
+            if "\\n" not in text or "\n" in text.rstrip("\n"):
+                continue
+            print(path.relative_to(root))
+            if apply:
+                path.write_text(text.replace("\\n", "\n"), encoding="utf-8")
 
-                    if '\\n' in content:
-                        print(f"Fixing {path}")
-                        # Be careful not to replace legitimate code examples that might have \\n
-                        # But in this case, the whole file is likely one line.
-                        # The doc_scaffolder bug writes the whole file with \\n instead of \n
-                        new_content = content.replace('\\n', '\n')
-                        with open(path, 'w', encoding='utf-8') as f:
-                            f.write(new_content)
-                except Exception as e:
-                    print(f"Error processing {path}: {e}")
 
 if __name__ == "__main__":
-    fix_newlines(".")
+    args = options(__doc__)
+    fix_newlines(args.repo_root, apply=args.apply)

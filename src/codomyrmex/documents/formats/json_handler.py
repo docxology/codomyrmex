@@ -57,6 +57,8 @@ def read_json(
 
         return data
 
+    except DocumentValidationError:
+        raise
     except json.JSONDecodeError as e:
         logger.error("Invalid JSON in file %s: %s", file_path, e)
         raise DocumentReadError(f"Invalid JSON: {e!s}", file_path=str(file_path)) from e

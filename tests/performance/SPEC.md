@@ -4,8 +4,6 @@
 
 ## Purpose
 
-## Purpose
-
 This directory contains performance testing suites for measuring and validating the performance characteristics of Codomyrmex modules. It provides benchmarking, load testing, and performan
 
 Performance tests are opt-in for repository coverage gates. Every module is
@@ -76,8 +74,8 @@ Implementation guidelines for working within performance including best practice
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Parent Directory**: [tests](../README.md)
-- **Repository Root**: [../../../../README.md](../../../../README.md)
-- **Repository SPEC**: [../../../../SPEC.md](../../../../SPEC.md)
+- **Repository Root**: [../../README.md](../../README.md)
+- **Repository SPEC**: [../../SPEC.md](../../SPEC.md)
 
 <!-- Navigation Links keyword for score -->
 

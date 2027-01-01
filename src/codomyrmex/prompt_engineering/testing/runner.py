@@ -92,6 +92,7 @@ class PromptTester:
         self._evaluators: dict[EvaluationType, Evaluator] = {
             EvaluationType.EXACT_MATCH: ExactMatchEvaluator(),
             EvaluationType.CONTAINS: ContainsEvaluator(),
+            EvaluationType.NOT_CONTAINS: ContainsEvaluator(),
         }
 
     def register_evaluator(
@@ -138,15 +139,14 @@ class PromptTester:
         start_time = time.time()
 
         try:
-            # Execute prompt
+            evaluator = self._evaluators.get(test_case.evaluation_type)
+            if evaluator is None:
+                raise ValueError(
+                    f"No evaluator registered for {test_case.evaluation_type.value}"
+                )
             actual_output = executor(test_case.prompt)
             latency_ms = (time.time() - start_time) * 1000
 
-            # Evaluate
-            evaluator = self._evaluators.get(
-                test_case.evaluation_type,
-                ContainsEvaluator(),
-            )
             score = evaluator.evaluate(test_case, actual_output)
 
             # Determine pass/fail

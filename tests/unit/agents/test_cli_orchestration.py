@@ -1,6 +1,7 @@
 """Tests for CLI orchestration commands."""
 
 import json
+import sys
 
 import pytest
 
@@ -63,8 +64,13 @@ class TestCLICommands:
 
     def test_unknown_command_handling(self):
         """Test handling of unknown commands."""
-        # This would be tested by calling main() with unknown command
-        # In practice, argparse would handle this
+        from fire.core import FireExit
+
+        from codomyrmex.cli.core import main
+
+        with pytest.raises(FireExit) as exc:
+            main(["agent", "unknown-command"])
+        assert exc.value.code != 0
 
     def test_cli_error_handling(self):
         """Test CLI error handling."""
@@ -679,3 +685,35 @@ class TestMessageBusCommands:
         assert len(handler_called) > 0
         history = bus.get_message_history()
         assert len(history) > 0
+
+
+@pytest.mark.unit
+def test_cli_stream_keeps_lines_across_pauses_and_eof(tmp_path):
+    from codomyrmex.agents.opencode import OpenCodeClient
+
+    client = OpenCodeClient(
+        config={"opencode_command": sys.executable, "opencode_timeout": 10}
+    )
+    script = (
+        "import time; print('first', flush=True); time.sleep(1.25); "
+        "print('second'); print('third'); print('last', end='')"
+    )
+    assert list(client._stream_command(["-c", script], cwd=tmp_path)) == [
+        "first",
+        "second",
+        "third",
+        "last",
+    ]
+
+
+@pytest.mark.unit
+def test_cli_stream_timeout_during_partial_line(tmp_path):
+    from codomyrmex.agents.opencode import OpenCodeClient
+
+    client = OpenCodeClient(
+        config={"opencode_command": sys.executable, "opencode_timeout": 0.3}
+    )
+    script = "import time; print('partial', end='', flush=True); time.sleep(20)"
+    assert list(client._stream_command(["-c", script], cwd=tmp_path)) == [
+        "Error: CLI stream exceeded timeout"
+    ]

@@ -12,7 +12,7 @@ The `terminal_interface` module provides a set of tools for building interactive
 
 - [Module README](./README.md)
 - [Usage Examples](../README.md) (See README for examples)
-- [MCP Tool Specification](./MCP_TOOL_SPECIFICATION.md) (if applicable)
+- [MCP Tool Specification](mcp_tool_specification.md) (if applicable)
 
 ---
 

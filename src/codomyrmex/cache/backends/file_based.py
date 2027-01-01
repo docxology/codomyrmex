@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 class FileBasedCache(Cache):
     """File-based cache implementation."""
 
-    def __init__(self, cache_dir: Path | None = None, default_ttl: int | None = None):
+    def __init__(self, cache_dir: Path | None = None, default_ttl: float | None = None):
         """Initialize file-based cache.
 
         Args:
@@ -92,11 +92,10 @@ class FileBasedCache(Cache):
                 json.dump(value, f, default=str)  # SECURITY: JSON instead of pickle
 
             # Write metadata
-            ttl = ttl or self.default_ttl
             meta = {
                 "key": key,
                 "timestamp": time.time(),
-                "ttl": ttl,
+                "ttl": ttl or self.default_ttl,
             }
             with open(meta_path, "w") as f:
                 json.dump(meta, f)

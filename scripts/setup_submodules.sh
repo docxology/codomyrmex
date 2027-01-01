@@ -31,5 +31,8 @@ fi
 
 echo ""
 echo "==> Submodule setup complete."
-echo "    gitnexus (Node.js): run 'npm install' in src/codomyrmex/git_analysis/vendor/gitnexus/ if needed."
-echo "    vibeship-spawner-skills, dark-pdf, openfang: no Python deps."
+echo "    Vendored reference docs (not submodules): git_analysis/vendor/gitnexus and agents/openfang/vendor/openfang."
+echo "    gitnexus (Node.js): use 'npx gitnexus', 'npm install -g gitnexus', or clone https://github.com/abhigyanpatwari/GitNexus"
+echo "    into src/codomyrmex/git_analysis/vendor/gitnexus/ and run 'npm install && npm run build' there."
+echo "    openfang: install from https://github.com/RightNow-AI/openfang, or clone it and pass vendor_dir= to build_from_source()."
+echo "    vibeship-spawner-skills, dark-pdf: no Python deps."

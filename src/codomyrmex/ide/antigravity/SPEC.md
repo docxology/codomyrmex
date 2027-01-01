@@ -36,17 +36,17 @@ graph TD
         Artifacts[ArtifactManager]
         Session[SessionManager]
     end
-    
+
     subgraph "Antigravity IDE"
         API[Antigravity API]
         Browser[Browser Context]
         Memory[Conversation Memory]
     end
-    
+
     Client --> Session
     Client --> Tools
     Client --> Artifacts
-    
+
     Session --> API
     Tools --> API
     Artifacts --> Memory
@@ -74,6 +74,8 @@ graph TD
 2. Create new artifacts
 3. Update existing artifacts
 4. Delete artifacts
+
+Artifact names, conversation IDs and relay channels must be single, nonempty path components. Child symlinks are rejected for direct access and ignored during discovery. An invalid artifact path raises `ArtifactError`. An invalid relay channel raises `ValueError`. The task indicator reflects the current scan for `task.md`, including after a conversation switch or deletion.
 
 ### Context Access
 
@@ -131,7 +133,7 @@ class AntigravityClient(IDEClient):
     def get_active_file(self) -> Optional[str]: ...
     def open_file(self, path: str) -> bool: ...
     def get_open_files(self) -> List[str]: ...
-    
+
     # Antigravity-specific methods
     def get_conversation_id(self) -> Optional[str]: ...
     def get_context(self) -> Optional[ConversationContext]: ...

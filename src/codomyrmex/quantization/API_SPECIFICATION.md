@@ -3,6 +3,7 @@
 **Version**: v1.0.0 | **Status**: Active | **Last Updated**: March 2026
 
 ## 1. Overview
+
 The `quantization` module provides Int8 and FP4 (4-bit float) quantization for neural network weights. Supports symmetric/asymmetric Int8 quantization and FP4 quantization with nibble-packed storage, plus error metrics utilities.
 
 ## 2. Core Components
@@ -10,16 +11,16 @@ The `quantization` module provides Int8 and FP4 (4-bit float) quantization for n
 ### 2.1 Int8 Quantization
 
 | Class/Function | Description |
-|----------------|-------------|
-| `Int8Quantizer` | Configurable Int8 quantizer (symmetric/asymmetric, per-tensor/per-channel) |
-| `QuantizedTensor` | Container for Int8 quantized data with scale and zero-point |
-| `quantize_int8` | `(tensor, symmetric=True) -> QuantizedTensor` — Quantize float tensor to Int8 |
+| --- | --- |
+| `Int8Quantizer` | Reuses explicit or first-input calibration until `calibrate(x)` is called again. Per-channel calibration uses axis 0 and requires a matching channel count. |
+| `QuantizedTensor` | Int8 data, scale, zero point, scheme, original dtype and optional `channel_axis` used during dequantization. |
+| `quantize_int8` | `(x, scheme="asymmetric", per_channel=False, axis=0) -> QuantizedTensor` — Quantize float tensor to Int8 |
 | `dequantize_int8` | `(qtensor) -> ndarray` — Restore float tensor from Int8 |
 
 ### 2.2 FP4 Quantization
 
 | Class/Function | Description |
-|----------------|-------------|
+| --- | --- |
 | `FP4Quantizer` | 4-bit floating-point quantizer with nibble packing |
 | `FP4Tensor` | Container for FP4 quantized data |
 | `quantize_fp4` | `(tensor) -> FP4Tensor` — Quantize float tensor to FP4 |
@@ -28,7 +29,7 @@ The `quantization` module provides Int8 and FP4 (4-bit float) quantization for n
 ### 2.3 Utilities
 
 | Function | Signature | Description |
-|----------|-----------|-------------|
+| --- | --- | --- |
 | `compute_scale_zero_point` | `(tensor, bits, symmetric) -> tuple` | Compute quantization parameters |
 | `per_channel_scale` | `(tensor, axis, bits) -> ndarray` | Compute per-channel scales |
 | `quantization_error` | `(original, dequantized) -> dict` | Compute MSE, max error, and SNR |

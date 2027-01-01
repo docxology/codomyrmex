@@ -44,7 +44,14 @@ class Chunk:
 
 @dataclass
 class ChunkConfig:
-    """Configuration for chunking."""
+    """Configuration for chunking.
+
+    Fixed-size windows require 0 <= chunk_overlap < chunk_size. Recursive
+    splitting uses the ordered separators and falls back to hard character cuts.
+    It treats min_chunk_size as a grouping preference, retaining shorter spans
+    when combining them would exceed chunk_size. Separator whitespace can be
+    omitted between chunks. Punctuation stays in the source spans.
+    """
 
     strategy: ChunkStrategy = ChunkStrategy.RECURSIVE
     chunk_size: int = 1000
@@ -65,6 +72,8 @@ class DocumentChunker:
 
     def chunk(self, text: str, metadata: dict[str, Any] | None = None) -> list[Chunk]:
         """Chunk text using the configured strategy."""
+        if self._config.chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
         strategy = self._config.strategy
         if strategy == ChunkStrategy.FIXED_SIZE:
             return self._chunk_fixed(text, metadata)
@@ -81,23 +90,27 @@ class DocumentChunker:
         chunks: list[Chunk] = []
         size = self._config.chunk_size
         overlap = self._config.chunk_overlap
-        start = 0
-        idx = 0
-        while start < len(text):
+        # A short semantic fallback has no overlapping windows.
+        if self._config.strategy == ChunkStrategy.SEMANTIC and len(text) <= size:
+            overlap = 0
+        if not 0 <= overlap < size:
+            raise ValueError("chunk_overlap must be >= 0 and less than chunk_size")
+
+        for start in range(0, len(text), size - overlap):
             end = min(start + size, len(text))
             chunk_text = text[start:end]
             if len(chunk_text.strip()) >= self._config.min_chunk_size or start == 0:
                 chunks.append(
                     Chunk(
                         text=chunk_text,
-                        index=idx,
+                        index=len(chunks),
                         start_char=start,
                         end_char=end,
                         metadata=metadata or {},
                     )
                 )
-                idx += 1
-            start = end - overlap if end < len(text) else end
+            if end == len(text):
+                break
         return chunks
 
     def _chunk_sentences(
@@ -180,57 +193,50 @@ class DocumentChunker:
                 )
             ]
 
-        sep = separators[0] if separators else " "
-        parts = text.split(sep)
-
+        size = self._config.chunk_size
         chunks: list[Chunk] = []
-        current_parts: list[str] = []
-        current_len = 0
-        idx = 0
-        char_pos = 0
 
-        for part in parts:
-            if current_len + len(part) > self._config.chunk_size and current_parts:
-                chunk_text = sep.join(current_parts)
-                if len(chunk_text.strip()) >= self._config.min_chunk_size:
+        def split(start: int, end: int, depth: int) -> None:
+            """Split a half-open span without losing its original offsets."""
+            if start == end:
+                return
+            if end - start <= size or depth == len(separators) or not separators[depth]:
+                for left in range(start, end, size):
+                    right = min(left + size, end)
+                    # A hard cut can leave a small tail before the next group.
+                    # Rejoin it with its original separator only if both fit.
                     if (
-                        len(chunk_text) > self._config.chunk_size
-                        and len(separators) > 1
+                        chunks
+                        and right - chunks[-1].start_char <= size
+                        and min(chunks[-1].char_count, right - left)
+                        < self._config.min_chunk_size
                     ):
-                        sub_chunks = self._chunk_recursive(
-                            chunk_text, separators[1:], metadata
+                        previous = chunks[-1]
+                        previous.end_char = right
+                        previous.text = text[previous.start_char : right]
+                        continue
+                    chunks.append(
+                        Chunk(
+                            text=text[left:right],
+                            index=len(chunks),
+                            start_char=left,
+                            end_char=right,
+                            metadata=metadata or {},
                         )
-                        for sc in sub_chunks:
-                            sc.index = idx
-                            idx += 1
-                        chunks.extend(sub_chunks)
-                    else:
-                        chunks.append(
-                            Chunk(
-                                text=chunk_text,
-                                index=idx,
-                                start_char=char_pos - len(chunk_text),
-                                end_char=char_pos,
-                                metadata=metadata or {},
-                            )
-                        )
-                        idx += 1
-                current_parts = []
-                current_len = 0
-            current_parts.append(part)
-            current_len += len(part) + len(sep)
-            char_pos += len(part) + len(sep)
-
-        if current_parts:
-            chunk_text = sep.join(current_parts)
-            if len(chunk_text.strip()) >= self._config.min_chunk_size:
-                chunks.append(
-                    Chunk(
-                        text=chunk_text,
-                        index=idx,
-                        start_char=max(0, char_pos - len(chunk_text)),
-                        end_char=char_pos,
-                        metadata=metadata or {},
                     )
-                )
+                return
+
+            sep = separators[depth]
+            group_start = part_start = start
+            for part in text[start:end].split(sep):
+                part_end = part_start + len(part)
+                if part_end - group_start > size and part_start > group_start:
+                    # Retain punctuation such as the period in the default ". ".
+                    boundary = part_start - len(sep) + len(sep.rstrip())
+                    split(group_start, boundary, depth + 1)
+                    group_start = part_start
+                part_start = part_end + len(sep)
+            split(group_start, end, depth + 1)
+
+        split(0, len(text), 0)
         return chunks

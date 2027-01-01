@@ -239,53 +239,41 @@ class TestHermesClientAdvancedOperations:
         assert len(results) == 2
         assert all(isinstance(r, dict) for r in results)
 
-    def test_gateway_methods(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        client = HermesClient()
-        # Usually http requests, test failure handling
-        try:
-            status = client.get_gateway_status()
-            assert isinstance(status, dict)
+    def test_gateway_methods(self, tmp_path: Path) -> None:
+        client = HermesClient(config={"hermes_command": str(tmp_path / "missing")})
+        status = client.get_gateway_status()
+        assert status["success"] is False
+        assert status["instances"] == []
+        assert "not available" in status["error"]
 
-            info = client.get_model_info("test")
-            assert isinstance(info, dict)
+        info = client.get_model_info("test/model")
+        assert info["model_id"] == "test/model"
+        assert info["provider"] == "test"
 
-            cmd_res = client.send_gateway_command("ping")
-            assert isinstance(cmd_res, dict)
-        except Exception:
-            # Depending on if they handle connection errors
-            pass
+        command = client.send_gateway_command("ping")
+        assert command["success"] is False
+        assert "not available" in command["error"]
 
-    def test_install_skill(self) -> None:
-        client = HermesClient()
-        try:
-            res = client.install_skill("https://fake.url/repo")
-            assert isinstance(res, dict)
-        except Exception:
-            pass
+    def test_install_skill(self, tmp_path: Path) -> None:
+        client = HermesClient(config={"hermes_command": str(tmp_path / "missing")})
+        result = client.install_skill("https://example.invalid/repo")
+        assert result["success"] is False
+        assert "not available" in result["error"]
 
-    def test_scaffold_fastmcp(self, tmp_path) -> None:
-        client = HermesClient()
-        try:
-            client.scaffold_fastmcp(str(tmp_path / "test_mcp"), "test_mcp")
-        except Exception:
-            pass
+    def test_scaffold_fastmcp(self, tmp_path: Path) -> None:
+        client = HermesClient(config={"hermes_command": str(tmp_path / "missing")})
+        target = tmp_path / "project"
+        result = client.scaffold_fastmcp(str(target), "test_mcp")
+        assert result["success"], result["error"]
+        assert (target / "test_mcp" / "server.py").is_file()
 
-    def test_run_coverage_loop(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        client = HermesClient()
-        # Mock out the inner loop that calls pytest
-        monkeypatch.setattr(
-            "subprocess.run",
-            lambda *args, **kwargs: type(
-                "Mock",
-                (),
-                {"returncode": 0, "stdout": b"Coverage: 100%", "stderr": b""},
-            ),
-        )
-        try:
-            res = client._run_coverage_loop("/tmp")
-            assert isinstance(res, dict)
-        except Exception:
-            pass
+    def test_run_coverage_loop(self, tmp_path: Path) -> None:
+        client = HermesClient(config={"hermes_command": str(tmp_path / "missing")})
+        missing = tmp_path / "missing-tests"
+        result = client._run_coverage_loop(str(missing))
+        assert result["status"] == "error"
+        assert "does not exist" in result["message"]
+        assert str(missing) in result["message"]
 
     def test_heal_environment_refuses_packages_outside_the_allowlist(self) -> None:
         """The refusal path is the only one a test may take.

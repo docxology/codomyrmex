@@ -23,6 +23,22 @@ from ._visualization import FPFCombinatoricsVisualizationMixin
 logger = get_logger(__name__)
 
 
+def _json_safe(value: Any) -> Any:
+    """Return a JSON-serializable copy with tuple dictionary keys flattened."""
+    if isinstance(value, dict):
+        return {
+            (
+                "-".join(str(part) for part in key)
+                if isinstance(key, tuple)
+                else str(key)
+            ): _json_safe(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
+
+
 class FPFCombinatoricsAnalyzer(
     FPFCombinatoricsAnalysisMixin,
     FPFCombinatoricsVisualizationMixin,
@@ -91,7 +107,7 @@ class FPFCombinatoricsAnalyzer(
         # Export results
         output_path = self.output_dir / "combinatorics_analysis.json"
         with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(results, f, indent=2, default=str)
+            json.dump(_json_safe(results), f, indent=2, default=str)
         self.logger.info("Exported analysis to %s", output_path)
 
         # Generate visualizations

@@ -14,7 +14,7 @@ Specification for the `ssm` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/ssm/
     __init__.py
     test_ssm.py
@@ -32,4 +32,4 @@ tests/unit/ssm/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../ssm/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/ssm/)

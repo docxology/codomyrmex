@@ -44,6 +44,9 @@ This document specifies the Application Programming Interface (API) for the Depe
 
 #### Method: `resolve(interface)`
 
+Both `Optional[T]` and `T | None` resolve a registered `T` and return `None`
+when it is absent. The same rule applies to constructor injection.
+
 - **Description**: Resolve an instance of the requested type. Behavior depends on the registered scope. Constructor dependencies are resolved recursively via type hints.
 - **Parameters**:
     - `interface` (Type[T]): The type to resolve.

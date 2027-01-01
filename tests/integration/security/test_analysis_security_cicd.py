@@ -9,12 +9,17 @@ quality checks, security scans, and deployment automation work together seamless
 
 import contextlib
 import os
+import shutil
 import tempfile
 
 import pytest
 
 from codomyrmex.ci_cd_automation import create_pipeline, validate_pipeline_config
-from codomyrmex.coding.static_analysis import analyze_file, analyze_project
+from codomyrmex.coding.static_analysis import (
+    AnalysisType,
+    analyze_file,
+    analyze_project,
+)
 from codomyrmex.logging_monitoring import (
     get_logger,
     setup_logging,
@@ -37,8 +42,6 @@ class TestAnalysisSecurityCICDWorkflow:
 
     def teardown_method(self):
         """Clean up test environment."""
-        import shutil
-
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
     def _create_test_files(self) -> dict[str, str]:
@@ -355,38 +358,35 @@ django==3.2.0
             avg_time_per_step = total_time / workflow_steps
             assert avg_time_per_step < 10  # Each step should take less than 10 seconds
 
+    @pytest.mark.skipif(shutil.which("ruff") is None, reason="Requires Ruff on PATH")
     def test_data_flow_between_modules(self):
         """Test that data flows correctly between analysis modules."""
-        # Test that analysis results can be used by security audit
         python_file = self.test_files["python_file"]
 
-        analysis_data = {}
-        security_data = {}
+        # Both local analyzers should identify the same source line.
+        with open(python_file, "a", encoding="utf-8") as stream:
+            stream.write("\nimport random\nsample = random.random() + missing_value\n")
 
-        # Collect analysis data
-
-        analysis_results = analyze_file(python_file)
-        analysis_data["static_analysis"] = analysis_results
-
-        # Collect security data
+        analysis_results = analyze_file(python_file, [AnalysisType.STYLE])
         from codomyrmex.security import analyze_file_security
 
         security_findings = analyze_file_security(python_file)
-        security_data["security_analysis"] = security_findings
 
-        # Verify data structures are compatible
-        assert isinstance(analysis_data, dict)
-        assert isinstance(security_data, dict)
-
-        # Both should be able to analyze the same file
-        if analysis_data and security_data:
-            # Could potentially correlate findings here
-            analysis_count = len(analysis_data.get("static_analysis", []))
-            security_count = len(security_data.get("security_analysis", []))
-
-            # Both should produce some form of results
-            assert analysis_count >= 0
-            assert security_count >= 0
+        assert isinstance(analysis_results, list)
+        lines = {
+            issue.line_number
+            for issue in analysis_results
+            if os.path.basename(issue.file_path) == os.path.basename(python_file)
+            and issue.rule_id == "F821"
+            and "missing_value" in issue.message
+        }
+        assert lines
+        assert any(
+            finding.file_path == python_file
+            and "random.random()" in finding.code_snippet
+            and finding.line_number in lines
+            for finding in security_findings
+        )
 
 
 if __name__ == "__main__":

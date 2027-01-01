@@ -4,7 +4,7 @@
 
 ## Overview
 
-Contains components for the src system.
+Vendored upstream OpenFang reference documentation and release assets for the Codomyrmex openfang agent module.
 
 ## Directory Contents
 - `README.md` – File

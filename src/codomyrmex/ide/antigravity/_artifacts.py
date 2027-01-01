@@ -5,8 +5,10 @@ Extracted from client.py.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
+from ._paths import local_child, valid_component
 from .models import Artifact, ArtifactError, ConversationContext
 
 
@@ -31,13 +33,28 @@ class AntigravityArtifactsMixin:
         context = ConversationContext(conversation_id=self._conversation_id)
         context.artifacts = self._scan_artifacts()
 
-        # Try to load task.md for task info
-        task_artifact = self._get_artifact_by_name("task")
-        if task_artifact:
+        if any(artifact.name == "task" for artifact in context.artifacts):
             context.task_name = "Current Task"
             context.task_status = "Active"
 
         return context
+
+    def _conversation_directory(self) -> Path:
+        if not self._conversation_id:
+            raise ArtifactError("No active conversation")
+        try:
+            return local_child(self.artifact_dir, self._conversation_id)
+        except ValueError as exc:
+            raise ArtifactError("Invalid conversation directory") from exc
+
+    def _artifact_path(self, name: str) -> Path:
+        try:
+            path = local_child(self._conversation_directory(), name, ".md")
+        except ValueError as exc:
+            raise ArtifactError("Invalid artifact name or path") from exc
+        if path.exists() and not path.is_file():
+            raise ArtifactError("Artifact must be a regular file")
+        return path
 
     def _scan_artifacts(self) -> list[Artifact]:
         """Scan the conversation directory for artifacts."""
@@ -45,12 +62,17 @@ class AntigravityArtifactsMixin:
         if not self._conversation_id:
             return artifacts
 
-        conversation_dir = self.artifact_dir / self._conversation_id
+        conversation_dir = self._conversation_directory()
         if not conversation_dir.exists():
             return artifacts
 
         for item in conversation_dir.iterdir():
-            if item.is_file() and item.suffix == ".md":
+            if (
+                item.suffix == ".md"
+                and valid_component(item.stem)
+                and not item.is_symlink()
+                and item.is_file()
+            ):
                 # Determine artifact type from name
                 artifact_type = "other"
                 if item.stem == "task":
@@ -109,8 +131,7 @@ class AntigravityArtifactsMixin:
         if not self._connected or not self._conversation_id:
             return None
 
-        conversation_dir = self.artifact_dir / self._conversation_id
-        artifact_path = conversation_dir / f"{name}.md"
+        artifact_path = self._artifact_path(name)
 
         if not artifact_path.exists():
             return None
@@ -149,11 +170,9 @@ class AntigravityArtifactsMixin:
         if artifact_type not in self.ARTIFACT_TYPES:
             raise ArtifactError(f"Invalid artifact type: {artifact_type}")
 
-        conversation_dir = self.artifact_dir / self._conversation_id
+        artifact_path = self._artifact_path(name)
         try:
-            conversation_dir.mkdir(parents=True, exist_ok=True)
-
-            artifact_path = conversation_dir / f"{name}.md"
+            artifact_path.parent.mkdir(parents=True, exist_ok=True)
             artifact_path.write_text(content)
 
             # Refresh context
@@ -187,8 +206,7 @@ class AntigravityArtifactsMixin:
         if not self._connected or not self._conversation_id:
             raise ArtifactError("Not connected to Antigravity session")
 
-        conversation_dir = self.artifact_dir / self._conversation_id
-        artifact_path = conversation_dir / f"{name}.md"
+        artifact_path = self._artifact_path(name)
 
         if not artifact_path.exists():
             raise ArtifactError(f"Artifact not found: {name}")
@@ -225,8 +243,7 @@ class AntigravityArtifactsMixin:
         if not self._connected or not self._conversation_id:
             raise ArtifactError("Not connected to Antigravity session")
 
-        conversation_dir = self.artifact_dir / self._conversation_id
-        artifact_path = conversation_dir / f"{name}.md"
+        artifact_path = self._artifact_path(name)
 
         if not artifact_path.exists():
             raise ArtifactError(f"Artifact not found: {name}")

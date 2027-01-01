@@ -1,11 +1,11 @@
 import ast
 import json
-import os
 import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from codomyrmex.documentation.scripts._audit_files import discover_markdown
 from codomyrmex.logging_monitoring import get_logger
 
 """
@@ -38,7 +38,9 @@ class CodeExample:
             self.api_mismatches = []
 
 
-def extract_code_blocks(content: str, file_path: Path) -> list[CodeExample]:
+def extract_code_blocks(
+    content: str, file_path: Path, *, project_root: Path | None = None
+) -> list[CodeExample]:
     """Extract all code blocks from markdown content."""
     examples = []
 
@@ -55,7 +57,7 @@ def extract_code_blocks(content: str, file_path: Path) -> list[CodeExample]:
 
         if language in ["python", "py"]:
             example = CodeExample(
-                file_path=str(file_path.relative_to(Path.cwd())),
+                file_path=file_path.relative_to(project_root or Path.cwd()).as_posix(),
                 line_number=line_num,
                 language="python",
                 code=code,
@@ -116,23 +118,21 @@ def validate_code_example(example: CodeExample) -> CodeExample:
     return example
 
 
-def find_all_documentation_files(docs_dir: Path) -> list[Path]:
+def find_all_documentation_files(
+    docs_dir: Path, *, errors: list[str] | None = None
+) -> list[Path]:
     """Find all markdown documentation files."""
-    markdown_files = []
-    for root, dirs, files in os.walk(docs_dir):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
-        for file in files:
-            if file.endswith(".md"):
-                markdown_files.append(Path(root) / file)
-    return sorted(markdown_files)
+    return discover_markdown(docs_dir, errors=errors)
 
 
 def main():
     """Main function."""
 
-    script_dir = Path(__file__).parent
-    project_root = script_dir.parent.parent
+    project_root = Path(__file__).resolve().parents[4]
     docs_dir = project_root / "docs"
+    if not docs_dir.is_dir():
+        print(f"Documentation directory not found: {docs_dir}", file=sys.stderr)
+        return 1
     output_dir = project_root / "@output"
     output_dir.mkdir(exist_ok=True)
 
@@ -140,17 +140,23 @@ def main():
     print("=" * 80)
 
     all_examples = []
-    docs_files = find_all_documentation_files(docs_dir)
+    errors: list[str] = []
+    docs_files = find_all_documentation_files(docs_dir, errors=errors)
+    processing_errors = [(Path("docs") / path).as_posix() for path in errors]
+    for path in processing_errors:
+        print(f"Incomplete scan: cannot enumerate {path}", file=sys.stderr)
 
     for doc_file in docs_files:
         try:
             content = doc_file.read_text(encoding="utf-8")
-            examples = extract_code_blocks(content, doc_file)
+            examples = extract_code_blocks(content, doc_file, project_root=project_root)
             for example in examples:
                 validated = validate_code_example(example)
                 all_examples.append(validated)
         except Exception as e:
-            print(f"Error processing {doc_file}: {e}", file=sys.stderr)
+            relative = doc_file.relative_to(project_root).as_posix()
+            processing_errors.append(relative)
+            print(f"Error processing {relative}: {e}", file=sys.stderr)
 
     print(f"\nFound {len(all_examples)} code examples")
 
@@ -163,6 +169,8 @@ def main():
 
     # Save report
     report = {
+        "complete": not processing_errors,
+        "processing_errors": sorted(processing_errors),
         "total_examples": len(all_examples),
         "valid_syntax": valid_count,
         "invalid_syntax": invalid_count,
@@ -184,7 +192,7 @@ def main():
                 print(f"\n{example.file_path}:{example.line_number}")
                 print(f"Code snippet: {example.code[:100]}...")
 
-    return 0 if invalid_count == 0 else 1
+    return 1 if processing_errors or invalid_count else 0
 
 
 if __name__ == "__main__":

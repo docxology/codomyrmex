@@ -15,7 +15,7 @@ Theraulaz and Bonabeau (1999) distinguished *quantitative* stigmergy (stimulus m
 ## Architectural Mapping
 
 | Stigmergic Construct | Module | Source Path | Implementation |
-|---------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Marker deposition | events | [`event_bus.py:EventBus`](../../src/codomyrmex/events/) | Publish to shared medium without addressing any receiver |
 | Marker evaporation | cache | [`cache/`](../../src/codomyrmex/cache/) | TTL-based entries expire unless reinforced by access |
 | Pheromone simulation | bio_simulation | [`ant_colony/colony.py:Colony`](../../src/codomyrmex/bio_simulation/ant_colony/colony.py) | PheromoneGrid with deposition rates, evaporation constants, diffusion |
@@ -52,7 +52,7 @@ Theraulaz and Bonabeau (1999) distinguished *quantitative* stigmergy (stimulus m
 - [Stigmergy and the Pheromone Trail](../bio/stigmergy.md) -- The biological treatment of the same concept
 - [Swarm Intelligence](../bio/swarm_intelligence.md) -- Collective decision-making that depends on stigmergic coordination
 
-*Docxology references*: [gfacs](https://github.com/docxology/gfacs) (GFlowNets with Ant Colony Sampling -- the direct combination of ACO and GFlowNet approaches)
+*Docxology references*: gfacs (GFlowNets with Ant Colony Sampling -- the direct combination of ACO and GFlowNet approaches)
 
 ---
 

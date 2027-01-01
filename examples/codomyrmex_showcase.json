@@ -34,21 +34,20 @@
       "chunks": [
         {
           "id": "abstract-c",
-          "text": "A modular agentic ecosystem of one hundred thirty Python modules, governed by a Colony Control Plane that learns from every action. Agents earn authority. Failures tighten the gate. The colony remembers.",
+          "text": "A modular Python ecosystem for agents, governed by a Colony Control Plane that learns from every action. Agents earn authority. Failures tighten the gate. The colony remembers.",
           "actions": [
             {
               "type": "open_file",
               "params": {
-                "path": "The whole idea"
+                "path": "src/codomyrmex/colony_kernel/README.md"
               },
-              "trigger_word": "glance"
+              "trigger_word": "ecosystem"
             }
           ]
         }
       ],
       "context": {
-        "section": "At a glance",
-        "background_image": "/Users/hum/Documents/GitHub/HumOS/projects/platform/hum-docxology/repos/public/codomyrmex/output/figures/colony_pressure_loop.png"
+        "section": "At a glance"
       }
     },
     {
@@ -196,7 +195,7 @@
             {
               "type": "open_file",
               "params": {
-                "path": "The closed feedback loop"
+                "path": "src/codomyrmex/colony_kernel/kernel.py"
               },
               "trigger_word": "loop"
             }
@@ -204,8 +203,7 @@
         }
       ],
       "context": {
-        "section": "The Loop",
-        "background_image": "/Users/hum/Documents/GitHub/HumOS/projects/platform/hum-docxology/repos/public/codomyrmex/output/figures/colony_pressure_loop.png"
+        "section": "The Loop"
       }
     },
     {
@@ -264,16 +262,15 @@
             {
               "type": "open_file",
               "params": {
-                "path": "Adversarial falsification before the gate"
+                "path": "src/codomyrmex/colony_kernel/falsification/worker.py"
               },
-              "trigger_word": "falsify"
+              "trigger_word": "falsification"
             }
           ]
         }
       ],
       "context": {
-        "section": "Falsification",
-        "background_image": "/Users/hum/Documents/GitHub/HumOS/projects/platform/hum-docxology/repos/public/codomyrmex/output/figures/falsification_vectors.png"
+        "section": "Falsification"
       }
     },
     {
@@ -288,7 +285,7 @@
             {
               "type": "open_file",
               "params": {
-                "path": "Trust trajectory"
+                "path": "src/codomyrmex/colony_kernel/role_adapter.py"
               },
               "trigger_word": "trust"
             }
@@ -296,8 +293,7 @@
         }
       ],
       "context": {
-        "section": "Trust",
-        "background_image": "/Users/hum/Documents/GitHub/HumOS/projects/platform/hum-docxology/repos/public/codomyrmex/output/figures/trust_trajectory.png"
+        "section": "Trust"
       }
     },
     {

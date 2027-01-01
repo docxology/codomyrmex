@@ -87,7 +87,7 @@ The `concurrency` module provides synchronization primitives to ensure data inte
 
 - `register_lock(name: str, lock: BaseLock)`
 - `get_lock(name: str) -> BaseLock | None`
-- `acquire_all(names: List[str], timeout: float = 10.0) -> bool`
+- `acquire_all(names: List[str], timeout: float = 10.0) -> bool` validates every name before acquisition. An unknown name raises `ValueError`. Contention returns `False`.
 - `release_all(names: List[str]) -> None`
 - `list_locks() -> List[str]`
 - `@property stats() -> LockStats`
@@ -113,6 +113,8 @@ The `concurrency` module provides synchronization primitives to ensure data inte
 - `@property stats() -> PoolStats`
 
 ### `DeadLetterQueue`
+
+New entries and replay records use ISO 8601 timestamps with an explicit UTC offset.
 
 - `add(operation: str, args: dict, error: str, metadata: dict) -> str`
 - `list_entries(operation: str, since: datetime, include_replayed: bool) -> List[dict]`

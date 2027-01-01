@@ -129,17 +129,18 @@ class LockManager:
             ...     finally:
             ...         manager.release_all(["db", "file"])
         """
-        sorted_names = sorted(names)
+        with self._manager_lock:
+            requested = []
+            for name in sorted(names):
+                lock = self._locks.get(name)
+                if lock is None:
+                    raise ValueError(f"Lock '{name}' not registered")
+                requested.append((name, lock))
+
         acquired: list[BaseLock] = []
         start_time = time.time()
-
         try:
-            for name in sorted_names:
-                with self._manager_lock:
-                    lock = self._locks.get(name)
-                    if not lock:
-                        raise ValueError(f"Lock '{name}' not registered")
-
+            for name, lock in requested:
                 remaining_timeout = max(0.1, timeout - (time.time() - start_time))
                 if lock.acquire(timeout=remaining_timeout):
                     acquired.append(lock)

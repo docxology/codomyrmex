@@ -349,6 +349,6 @@ for md_file in input_dir.glob("*.md"):
 
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
-- **API Reference**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
+- **API Reference**: [API_SPECIFICATION.md](api_specification.md)
 
 <!-- Navigation Links keyword for score -->

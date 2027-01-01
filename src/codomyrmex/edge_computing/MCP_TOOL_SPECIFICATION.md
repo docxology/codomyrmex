@@ -64,7 +64,7 @@ None.
   "status": "success",
   "node_statuses": ["online", "offline", "degraded", "syncing", "maintenance"],
   "deployment_strategies": ["rolling", "blue_green", "canary"],
-  "schedule_types": ["once", "interval", "cron_like"]
+  "schedule_types": ["once", "interval"]
 }
 ```
 

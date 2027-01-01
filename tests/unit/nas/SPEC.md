@@ -14,7 +14,7 @@ Specification for the `nas` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/nas/
     __init__.py
     test_nas.py
@@ -32,4 +32,4 @@ tests/unit/nas/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../nas/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/nas/)

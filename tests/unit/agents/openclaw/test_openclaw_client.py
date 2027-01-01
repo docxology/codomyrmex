@@ -47,15 +47,13 @@ class TestOpenClawClient:
         client = OpenClawClient()
         request = AgentRequest(prompt="write unit tests")
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            assert "command" in response.metadata  # type: ignore
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        assert response.is_success()
+        assert response.metadata["success"] is True
+        assert response.metadata["command"] == client.command
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_openclaw_client_execute_with_context(self):
@@ -66,14 +64,10 @@ class TestOpenClawClient:
             context={"thinking": "high", "language": "python"},
         )
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_openclaw_client_execute_with_doctor(self):
@@ -81,16 +75,12 @@ class TestOpenClawClient:
         client = OpenClawClient()
         request = AgentRequest(prompt="health check", context={"doctor": True})
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            command = response.metadata.get("command_full", "")
-            assert "doctor" in command.lower()
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        command = response.metadata.get("command_full", "")
+        assert "doctor" in command.lower()
 
     def test_openclaw_client_execute_failure_invalid_command(self):
         """Test handling when command is not found."""
@@ -111,16 +101,13 @@ class TestOpenClawClient:
         client = OpenClawClient()
         request = AgentRequest(prompt="test task")
 
-        try:
-            # Test that streaming returns an iterator
-            stream = client.stream(request)
-            chunks = list(stream)
-
-            # Verify we got some response (even if empty or error)
-            assert isinstance(chunks, list)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        stream = client.stream(request)
+        assert iter(stream) is stream
+        chunks = list(stream)
+        assert chunks
+        assert all(isinstance(chunk, str) for chunk in chunks)
+        assert any(chunk.strip() for chunk in chunks)
+        assert not any(chunk.startswith("Error:") for chunk in chunks)
 
     def test_openclaw_client_get_version_when_cli_is_unavailable(self):
         """Version reporting is deterministic when the configured CLI is absent."""
@@ -141,30 +128,22 @@ class TestOpenClawClient:
         """Test doctor health check with real CLI."""
         client = OpenClawClient()
 
-        try:
-            result = client.run_doctor()
+        result = client.run_doctor()
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_openclaw_client_send_message(self):
         """Test sending message via channel routing with real CLI."""
         client = OpenClawClient()
 
-        try:
-            result = client.send_message(target="test-channel", message="hello")
+        result = client.send_message(target="test-channel", message="hello")
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
 
 
 class TestOpenClawIntegrationAdapter:
@@ -182,33 +161,21 @@ class TestOpenClawIntegrationAdapter:
         client = OpenClawClient()
         adapter = OpenClawIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="create a test function", language="python"
-            )
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="create a test function", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(code, str)
 
-    @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
-    def test_adapter_ai_code_editing_failure(self):
-        """Test adapter handles code generation failures."""
-        client = OpenClawClient()
+    def test_adapter_ai_code_editing_failure(self, tmp_path):
+        """A missing executable must produce a real adapter error."""
+        client = OpenClawClient(
+            config={"openclaw_command": str(tmp_path / "missing-cli")}
+        )
         adapter = OpenClawIntegrationAdapter(client)
-
-        # Use invalid prompt that might fail
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="invalid prompt that should fail", language="python"
-            )
-            # If it doesn't fail, that's also valid
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if code generation fails
-            pass
+        with pytest.raises(RuntimeError, match="(?i)code generation failed"):
+            adapter.adapt_for_ai_code_editing(prompt="test", language="python")
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_adapter_llm_integration(self):
@@ -221,18 +188,14 @@ class TestOpenClawIntegrationAdapter:
             {"role": "assistant", "content": "Hi there"},
         ]
 
-        try:
-            result = adapter.adapt_for_llm(messages)
+        result = adapter.adapt_for_llm(messages)
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "content" in result
-            assert result["model"] == "openclaw"
-            assert "usage" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "content" in result
+        assert result["model"] == "openclaw"
+        assert "usage" in result
+        assert "metadata" in result
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_adapter_code_execution(self):
@@ -240,19 +203,15 @@ class TestOpenClawIntegrationAdapter:
         client = OpenClawClient()
         adapter = OpenClawIntegrationAdapter(client)
 
-        try:
-            result = adapter.adapt_for_code_execution(
-                code="print('hello')", language="python"
-            )
+        result = adapter.adapt_for_code_execution(
+            code="print('hello')", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-            assert "output" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
+        assert "output" in result
+        assert "metadata" in result
 
 
 class TestOpenClawOrchestration:
@@ -275,15 +234,11 @@ class TestOpenClawOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_parallel(request)
+        responses = orchestrator.execute_parallel(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_openclaw_with_orchestrator_sequential(self):
@@ -293,15 +248,11 @@ class TestOpenClawOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_sequential(request)
+        responses = orchestrator.execute_sequential(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not OPENCLAW_AVAILABLE, reason="openclaw CLI not installed")
     def test_openclaw_with_orchestrator_fallback(self):
@@ -311,14 +262,10 @@ class TestOpenClawOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            response = orchestrator.execute_with_fallback(request)
+        response = orchestrator.execute_with_fallback(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("OpenClaw CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
 
     def test_openclaw_capability_selection(self):
         """Test selecting OpenClaw by capability."""

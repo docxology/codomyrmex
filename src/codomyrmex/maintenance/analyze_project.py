@@ -24,9 +24,15 @@ logger = get_logger(__name__)
 logger = get_logger(__name__)
 
 
-def analyze_project_structure() -> dict[str, Any]:
-    """Analyze the overall project structure."""
-    project_root = Path(__file__).parent.parent.parent.parent
+def analyze_project_structure(root_path: str | Path | None = None) -> dict[str, Any]:
+    """Analyze a directory, defaulting to the source checkout."""
+    project_root = (
+        Path(root_path).resolve()
+        if root_path is not None
+        else Path(__file__).resolve().parents[3]
+    )
+    if not project_root.is_dir():
+        raise NotADirectoryError(project_root)
 
     structure = {"directories": {}, "files": {}, "total_size": 0, "file_types": {}}
 

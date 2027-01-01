@@ -137,9 +137,9 @@ the manifest.
 
 ## Navigation
 
-- [API specification](API_SPECIFICATION.md)
+- [API specification](api_specification.md)
 - [Functional specification](SPEC.md)
-- [MCP tools](MCP_TOOL_SPECIFICATION.md)
-- [PAI integration](PAI.md)
+- [MCP tools](mcp_tool_specification.md)
+- [PAI integration](../../../../../../docs/modules/release/PAI.md)
 - [Agent guide](AGENTS.md)
 - [Module documentation mirror](../../../docs/modules/release/README.md)

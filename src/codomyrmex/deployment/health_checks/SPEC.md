@@ -15,7 +15,7 @@ Template method pattern: `HealthCheck` (ABC) defines `check()` and provides a de
 ### `HealthCheck` (ABC)
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `check` | -- | `HealthCheckResult` | Abstract; perform the health check |
 | `check_async` | -- | `HealthCheckResult` | Runs `check()` in a thread executor via `asyncio` |
 
@@ -23,8 +23,10 @@ Constructor: `(name: str, timeout: float = 5.0, critical: bool = True)`
 
 ### `HTTPHealthCheck`
 
+Status and body matching also applies to HTTP errors. A configured 3xx status checks the original response before following redirects. Other statuses retain the standard redirect policy.
+
 | Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `url` | `str` | -- | Endpoint URL to check |
 | `method` | `str` | `"GET"` | HTTP method |
 | `expected_status` | `int` | `200` | Expected HTTP status code |
@@ -34,14 +36,14 @@ Constructor: `(name: str, timeout: float = 5.0, critical: bool = True)`
 ### `TCPHealthCheck`
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
+| --- | --- | --- |
 | `host` | `str` | Target hostname or IP |
 | `port` | `int` | Target port number |
 
 ### `CommandHealthCheck`
 
 | Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `command` | `list[str]` | -- | Command and arguments to execute |
 | `expected_exit_code` | `int` | `0` | Expected process exit code |
 | `expected_output` | `str \ | None` | `None` Substring that must appear in stdout |
@@ -50,14 +52,14 @@ Constructor: `(name: str, timeout: float = 5.0, critical: bool = True)`
 ### `MemoryHealthCheck`
 
 | Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `warning_threshold` | `float` | `80.0` | Percent usage triggering DEGRADED |
 | `critical_threshold` | `float` | `95.0` | Percent usage triggering UNHEALTHY |
 
 ### `DiskHealthCheck`
 
 | Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `path` | `str` | `"/"` | Filesystem path to check |
 | `warning_threshold` | `float` | `80.0` | Percent usage triggering DEGRADED |
 | `critical_threshold` | `float` | `95.0` | Percent usage triggering UNHEALTHY |
@@ -65,7 +67,7 @@ Constructor: `(name: str, timeout: float = 5.0, critical: bool = True)`
 ### `HealthChecker`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `add_check` | `check: HealthCheck` | `HealthChecker` | Fluent API; appends check |
 | `run_all` | -- | `AggregatedHealth` | Runs all checks synchronously |
 | `run_all_async` | -- | `AggregatedHealth` | Runs all checks concurrently via `asyncio.gather` |

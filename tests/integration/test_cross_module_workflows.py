@@ -6,9 +6,11 @@ This integration test validates end-to-end workflows that span multiple modules,
 ensuring that different components work together seamlessly in complex scenarios.
 """
 
+import asyncio
 import contextlib
 import os
 import re
+import shutil
 import tempfile
 import time
 
@@ -38,7 +40,7 @@ except ImportError:
     MODULE_AVAILABILITY["code_execution"] = False
 
 try:
-    from codomyrmex.coding.static_analysis import analyze_file
+    from codomyrmex.coding.static_analysis import AnalysisType, analyze_file
 
     MODULE_AVAILABILITY["static_analysis"] = True
 except ImportError:
@@ -104,8 +106,6 @@ class TestCrossModuleWorkflows:
 
     def teardown_method(self):
         """Clean up test environment."""
-        import shutil
-
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
     def _create_test_project(self) -> dict[str, str]:
@@ -274,6 +274,7 @@ for email in emails:
         ),
         reason="Required modules not available",
     )
+    @pytest.mark.skipif(shutil.which("ruff") is None, reason="Requires Ruff on PATH")
     def test_ci_cd_quality_gate_workflow(self):
         """Test CI/CD quality gate workflow: analysis → security → deployment."""
         perf_logger = (
@@ -290,9 +291,12 @@ for email in emails:
             test_files = self._create_test_project()
 
             # Step 1: Static analysis
-            from codomyrmex.coding.static_analysis import analyze_file
-
-            analysis_results = analyze_file(test_files["main"])
+            # Exercise the local analyzers on a known source line.
+            with open(test_files["main"], "a", encoding="utf-8") as stream:
+                stream.write(
+                    "\nimport random\nsample = random.random() + missing_value\n"
+                )
+            analysis_results = analyze_file(test_files["main"], [AnalysisType.STYLE])
 
             # Step 2: Security audit
             from codomyrmex.security import analyze_file_security
@@ -357,8 +361,19 @@ for email in emails:
             pipeline = create_pipeline(pipeline_config)
 
             # Validate workflow results
-            assert len(analysis_results) >= 0  # May find issues or not
-            assert len(security_findings) >= 0
+            assert isinstance(analysis_results, list)
+            lines = {
+                issue.line_number
+                for issue in analysis_results
+                if issue.rule_id == "F821" and "missing_value" in issue.message
+            }
+            assert lines
+            assert any(
+                finding.file_path == test_files["main"]
+                and finding.line_number in lines
+                and "random.random()" in finding.code_snippet
+                for finding in security_findings
+            )
             assert len(compliance_results) > 0
             assert pipeline is not None
 
@@ -478,74 +493,38 @@ print("Result:", algorithm_b({10000}))
                 "resource_monitored": True,
             }
 
+    @pytest.mark.skipif(
+        not (
+            MODULE_AVAILABILITY["static_analysis"] and MODULE_AVAILABILITY["security"]
+        ),
+        reason="Requires the analysis and security modules",
+    )
     def test_workflow_coordination_and_reporting(self):
         """Test coordination between multiple workflows and final reporting."""
-        # This test validates that multiple workflows can run and their results can be coordinated
+        from codomyrmex.orchestrator.workflows.workflow import Workflow
+        from codomyrmex.security import analyze_file_security
 
-        # Run available workflow tests
-        available_workflows = []
+        files = self._create_test_project()
+        workflow = Workflow("quality-report")
+        workflow.add_task(
+            "analysis", action=analyze_file, args=[files["main"], [AnalysisType.STYLE]]
+        )
+        workflow.add_task(
+            "security",
+            action=analyze_file_security,
+            args=[files["main"]],
+            dependencies=["analysis"],
+        )
+        asyncio.run(workflow.run())
 
-        if all(
-            [
-                MODULE_AVAILABILITY.get("ai_code_editing", False),
-                MODULE_AVAILABILITY.get("code_execution", False),
-                MODULE_AVAILABILITY.get("static_analysis", False),
-            ]
-        ):
-            available_workflows.append("development")
-
-        if all(
-            [
-                MODULE_AVAILABILITY.get("static_analysis", False),
-                MODULE_AVAILABILITY.get("security", False),
-                MODULE_AVAILABILITY.get("ci_cd", False),
-            ]
-        ):
-            available_workflows.append("cicd")
-
-        if all(
-            [
-                MODULE_AVAILABILITY.get("code_execution", False),
-                MODULE_AVAILABILITY.get("performance", False),
-                MODULE_AVAILABILITY.get("data_visualization", False),
-            ]
-        ):
-            available_workflows.append("performance")
-
-        # Generate a summary report of workflow results
-        report = {
-            "workflows_executed": len(self.workflow_results),
-            "available_workflows": available_workflows,
-            "results": self.workflow_results,
-            "timestamp": time.time(),
-            "summary": {},
-        }
-
-        # Calculate summary statistics
-        if self.workflow_results:
-            total_execution_time = sum(
-                result.get("execution_time", 0)
-                for result in self.workflow_results.values()
-                if isinstance(result, dict)
-            )
-
-            report["summary"] = {
-                "total_workflows": len(self.workflow_results),
-                "workflows_with_results": len(
-                    [r for r in self.workflow_results.values() if r]
-                ),
-                "estimated_total_time": total_execution_time,
-            }
-
-        # Validate report structure
-        assert isinstance(report, dict)
-        assert "workflows_executed" in report
-        assert "results" in report
-        assert "summary" in report
-
-        # Should have some results if workflows were executed
-        if available_workflows:
-            assert len(self.workflow_results) >= 0
+        report = workflow.get_summary()
+        assert report["success"], report["tasks"]
+        assert report["total_tasks"] == report["completed"] == 2
+        assert set(report["tasks"]) == {"analysis", "security"}
+        for name in report["tasks"]:
+            result = workflow.get_task_result(name)
+            assert result is not None and result.success
+            assert isinstance(result.value, list)
 
     @pytest.mark.smoke
     def test_error_handling_across_workflows(self):

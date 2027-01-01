@@ -71,6 +71,9 @@ class PipelineManager(
 
         Returns:
             Pipeline: Created pipeline object
+
+        Raises:
+            ValueError: If the stages list is missing or a stage or job is invalid.
         """
         source = "mapping" if isinstance(config, Mapping) else os.fspath(config)
         try:
@@ -95,6 +98,14 @@ class PipelineManager(
 
     def _parse_pipeline_config(self, config: dict[str, Any]) -> Pipeline:
         """Parse pipeline configuration into Pipeline object."""
+        if not isinstance(config, Mapping):
+            raise ValueError("Pipeline configuration must be a mapping")
+        if "stages" not in config:
+            raise ValueError("Missing required field: stages")
+
+        # Validate before constructing models, which always have names and lists.
+        stages = config["stages"]
+        self._check_execution_stages(stages)
         pipeline = Pipeline(
             name=config.get("name", "unnamed_pipeline"),
             description=config.get("description", ""),
@@ -104,9 +115,9 @@ class PipelineManager(
         )
 
         # Parse stages
-        for stage_config in config.get("stages", []):
+        for stage_config in stages:
             stage = PipelineStage(
-                name=stage_config.get("name", "unnamed_stage"),
+                name=stage_config["name"],
                 dependencies=stage_config.get("dependencies", []),
                 environment=stage_config.get("environment", {}),
                 allow_failure=stage_config.get("allow_failure", False),
@@ -114,10 +125,10 @@ class PipelineManager(
             )
 
             # Parse jobs
-            for job_config in stage_config.get("jobs", []):
+            for job_config in stage_config["jobs"]:
                 job = PipelineJob(
-                    name=job_config.get("name", "unnamed_job"),
-                    commands=job_config.get("commands", []),
+                    name=job_config["name"],
+                    commands=job_config["commands"],
                     environment=job_config.get("environment", {}),
                     artifacts=job_config.get("artifacts", []),
                     dependencies=job_config.get("dependencies", []),

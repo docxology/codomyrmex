@@ -14,7 +14,7 @@ Specification for the `quantization` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/quantization/
     __init__.py
     test_quantization.py
@@ -32,4 +32,4 @@ tests/unit/quantization/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../quantization/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/quantization/)

@@ -104,6 +104,24 @@ class TestAdvancedHealthMonitoring:
 
 @pytest.mark.unit
 class TestEdgeSchedulerExecution:
+    def test_cron_placeholder_cannot_register_an_always_due_job(self):
+        scheduler = EdgeScheduler()
+        with pytest.raises(ValueError, match="CRON_LIKE"):
+            scheduler.add_job("periodic", "echo", ScheduleType.CRON_LIKE)
+        assert scheduler.get_job("periodic") is None
+        assert scheduler.get_due_jobs() == []
+
+    @pytest.mark.parametrize(
+        "unsupported", [ScheduleType.CRON_LIKE, "cron_like", "bad"]
+    )
+    def test_rejected_replacement_leaves_the_existing_schedule(self, unsupported):
+        scheduler = EdgeScheduler()
+        existing = scheduler.add_job("job", "original", ScheduleType.ONCE)
+        with pytest.raises(ValueError):
+            scheduler.add_job("job", "replacement", unsupported)
+        assert scheduler.get_job("job") is existing
+        assert scheduler.get_due_jobs() == [existing]
+
     def test_scheduler_execute_tick(self):
         cluster = EdgeCluster()
         node = EdgeNode(id="n1", name="test")

@@ -16,11 +16,89 @@ After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.
 
 ### Security
 
+- Bind sessions to the verified user. Custom session providers must implement
+  `authenticate_subject`. Bearer tokens created without a user remain usable
+  for standalone validation only. Enforce per-key request limits
+  and reject rotation of revoked or expired keys (#830, #824).
+- Use AES-256-GCM for wallet entries. Re-enter legacy values from a trusted
+  source. Preserve original byte lengths in new secret shares and include that
+  metadata in their commitments (#817, #816).
+
 - Remove `shell=True` from the Claude `SystemOpsMixin.run_command` path: string
   commands are parsed with `shlex.split` and executed as argv with `shell=False`
   by default; callers requiring shell syntax must pass `allow_shell=True`
   explicitly, with regression tests for metacharacters, command substitution,
   and argv execution (#798).
+
+- Restrict key, artifact, conversation and relay names to local path components.
+  The default key store moves to `~/.codomyrmex/keys`. Existing directories
+  remain selectable by explicit path or `CODOMYRMEX_KEY_DIR`. No temporary
+  store is imported automatically. Refresh tokens before they expire.
+
+### Fixed
+
+- Reject omitted pipeline stages, missing stage or job fields, duplicate stage
+  names, invalid job commands and non-boolean `allow_failure` values on stages
+  or jobs before scheduling. Explicit empty stage and job lists still run as
+  no-ops. Execute parallel pipeline commands, retry failures in place and
+  skip stages whose prerequisites did not succeed (#826, #813, #812).
+- Pass workflow results only to actions that accept them and propagate skipped
+  dependencies through the graph (#821, #820).
+- Preserve streamed lines across pauses and retain the shared lock file between
+  processes (#815, #814).
+- Honor subprocess timeout retry policy, preserve explicit script options
+  across subcommands and merge them over environment and file settings.
+  Report early configuration warnings safely (#840, #839, #838).
+- Keep both location indexes current, reload full physical object state and
+  include each object’s mass in center-of-mass calculations (#837, #836, #835).
+- Require registered prompt evaluators, save independent prompt versions, reuse
+  Int8 calibration and resolve modern optional type hints (#834, #833, #832, #831).
+- Apply cache lifetimes and isolate named file caches. Reject frozen ledger
+  entries before posting and account for reversals and current earnings
+  (#825, #823, #822).
+- Make unit-test imports independent of collection order and reject invalid
+  documentation baselines on older Bash (#819, #818).
+- Build and serve both dashboard images with HTTP readiness checks and
+  retain Project Manager records across Compose restarts (#811).
+
+- Verify applied definitions, dependencies and database timestamps before
+  rollback. Reject indeterminate tracking statuses and unverifiable legacy
+  checksums. Use driver-specific parameters and a fresh transaction for each
+  migration. SQLite and PostgreSQL schema changes now commit with tracking.
+  MySQL migrations support simple InnoDB data changes and reject schema
+  statements that would implicitly commit.
+- Default agent memory to isolated in-memory storage. Keep persistent tools
+  on explicit SQLite stores and reject corrupt vector snapshots before saving.
+- Detect JSON and safe YAML while keeping pickle an explicit trusted choice.
+  Preserve public serialization and document schema errors, and reject invalid
+  fixed-size chunk overlap before splitting. Recursive chunks preserve
+  punctuation and exact source offsets within the configured size.
+- Condition Bayesian factors on observed parents and children before allocating
+  tables. Exact inference sums over hidden variables in log space and checks
+  that the evidence is possible before returning an observed value.
+
+- Persist new wallet addresses, refuse duplicate creation, recover interrupted
+  registrations and call pre-rotation observers before recording a rotation.
+  Legacy registrations without metadata last for one manager instance.
+  Contract calls encode supported static arguments and validate arity.
+- Drain asynchronous event bursts in order, including nested handler batches.
+  Finish workflows whose dependencies fail, dispatch queued tasks when workers
+  gain capabilities or become idle, and let callbacks submit recovery work.
+  Retrying a terminal task replaces its prior result. Unknown lock names
+  raise `ValueError`. Dead-letter timestamps carry a single UTC offset.
+- Enforce maintenance deadlines and retry delays. A timed-out callback may
+  finish later and cannot overlap a retry of the same name. Noncritical
+  failures degrade aggregate health. Critical failures make it unhealthy.
+  HTTP checks can match redirects and error responses. Edge scheduling rejects
+  reserved cron-like jobs until a cron parser is available.
+- Reopen saved configuration environments while preserving relative target
+  paths. Persist targeting rules without changing in-memory flag values.
+  Share alert rules and a compatible public alert record between both
+  telemetry engines. Allow offline resource sizing without the optional
+  container SDK.
+- Reset daily budget pauses and warning guards at UTC midnight. Resolve task
+  metadata from the current conversation. Preserve exception details in CLI
+  context and correct compound template conditions and raw Mustache tags.
 
 ### Documentation
 
@@ -29,6 +107,21 @@ After `1.3.1`, package versions use [UTC CalVer](docs/reference/migration-guide.
   index, manuscript contract files, and repository-standard tests.
 - Close RASP documentation gaps by adding AGENTS.md/README.md files for the new
   standard documentation subdirectories.
+- Correct CLI examples, repair relative links and use a shared inventory for
+  package and tool counts. Specification repair preserves written sections
+  and replaces only recognized boilerplate.
+
+### Utilities and verification
+
+- Honor utility format and output options, including bzip2 compression and
+  custom SAIR rules. Compression and decompression require `--overwrite`
+  to replace an existing file, reject linked destinations and publish output
+  only after the codec and streams close successfully.
+- Preserve relative paths in JSON module documentation. Check for collisions
+  and links before writing, publish complete files and require `--overwrite`
+  to refresh matching documents.
+- Correct workflow reports, restore logger state after tests and replace
+  simulated cloud client calls with local service checks.
 
 ## [2026.12.0] - In development
 

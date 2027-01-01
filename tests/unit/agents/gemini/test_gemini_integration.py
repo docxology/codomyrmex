@@ -8,7 +8,7 @@ conversion logic is tested with real data structures.
 import pytest
 from tests.unit.agents.helpers import GEMINI_AVAILABLE
 
-from codomyrmex.agents.core import AgentRequest
+from codomyrmex.agents.core import AgentRequest, AgentResponse
 from codomyrmex.agents.gemini import GeminiClient, GeminiIntegrationAdapter
 from codomyrmex.agents.generic import AgentOrchestrator
 
@@ -34,15 +34,11 @@ class TestGeminiIntegrationAdapter:
         client = GeminiClient()
         adapter = GeminiIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="Create a fibonacci function", language="python"
-            )
-            # Test real result structure
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="Create a fibonacci function", language="python"
+        )
+        # Test real result structure
+        assert isinstance(code, str)
 
     @pytest.mark.skipif(not GEMINI_AVAILABLE, reason="gemini CLI not installed")
     def test_adapt_for_ai_code_editing_with_files(self):
@@ -50,15 +46,11 @@ class TestGeminiIntegrationAdapter:
         client = GeminiClient()
         adapter = GeminiIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="Create a function", language="python", files=["src/models.py"]
-            )
-            # Test real result structure
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="Create a function", language="python", files=["src/models.py"]
+        )
+        # Test real result structure
+        assert isinstance(code, str)
 
     @pytest.mark.skipif(not GEMINI_AVAILABLE, reason="gemini CLI not installed")
     def test_adapt_for_llm(self):
@@ -71,17 +63,13 @@ class TestGeminiIntegrationAdapter:
             {"role": "assistant", "content": "Hi there"},
         ]
 
-        try:
-            result = adapter.adapt_for_llm(messages)
+        result = adapter.adapt_for_llm(messages)
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "content" in result
-            assert "model" in result
-            assert "usage" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "content" in result
+        assert "model" in result
+        assert "usage" in result
 
     @pytest.mark.skipif(not GEMINI_AVAILABLE, reason="gemini CLI not installed")
     def test_adapt_for_llm_with_model(self):
@@ -91,15 +79,11 @@ class TestGeminiIntegrationAdapter:
 
         messages = [{"role": "user", "content": "Test"}]
 
-        try:
-            result = adapter.adapt_for_llm(messages, model="gemini-1.5-pro")
+        result = adapter.adapt_for_llm(messages, model="gemini-1.5-pro")
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert result["model"] == "gemini-1.5-pro"
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert result["model"] == "gemini-1.5-pro"
 
     @pytest.mark.skipif(not GEMINI_AVAILABLE, reason="gemini CLI not installed")
     def test_adapt_for_code_execution(self):
@@ -107,18 +91,14 @@ class TestGeminiIntegrationAdapter:
         client = GeminiClient()
         adapter = GeminiIntegrationAdapter(client)
 
-        try:
-            result = adapter.adapt_for_code_execution(
-                code="def test(): pass", language="python"
-            )
+        result = adapter.adapt_for_code_execution(
+            code="def test(): pass", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-            assert "output" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
+        assert "output" in result
 
     def test_adapt_for_code_execution_structure(self):
         """Test code execution adapter structure (without executing)."""
@@ -151,17 +131,11 @@ class TestGeminiOrchestration:
 
         request = AgentRequest(prompt="test prompt")
 
-        try:
-            responses = orchestrator.execute_parallel(request)
+        responses = orchestrator.execute_parallel(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(
-                responses[0], type(gemini.execute(AgentRequest(prompt="")))
-            )
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not GEMINI_AVAILABLE, reason="gemini CLI not installed")
     def test_gemini_fallback(self):
@@ -171,11 +145,7 @@ class TestGeminiOrchestration:
 
         request = AgentRequest(prompt="test prompt")
 
-        try:
-            response = orchestrator.execute_with_fallback(request)
+        response = orchestrator.execute_with_fallback(request)
 
-            # Test real response structure
-            assert isinstance(response, type(gemini.execute(AgentRequest(prompt=""))))
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Gemini CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)

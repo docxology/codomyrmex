@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import inspect
 import threading
+import types
 import typing
 import uuid
 from collections.abc import Callable, Iterable
@@ -459,7 +460,7 @@ class Container:
             return []
 
         # Handle Optional[T] / Union[T, None]
-        if origin is typing.Union:
+        if origin in (typing.Union, types.UnionType):
             args = get_args(interface)
             if type(None) in args:
                 real_type = next(a for a in args if a is not type(None))
@@ -477,7 +478,7 @@ class Container:
 
         if descriptor is None:
             raise KeyError(
-                f"No registration found for {interface.__name__}"
+                f"No registration found for {getattr(interface, '__name__', interface)}"
                 + (f" (name='{name}')" if name else "")
                 + ". "
                 "Register it with container.register() first."

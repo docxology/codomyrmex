@@ -15,12 +15,12 @@ Three-layer design: **Models** (dataclasses and enums for pipeline/stage/job), *
 ### `PipelineManager`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `create_pipeline` | `config_path: str` | `Pipeline` | Parse YAML/JSON config into Pipeline object |
+| --- | --- | --- | --- |
+| `create_pipeline` | `config` mapping or file path | `Pipeline` | Check stage definitions and parse a mapping or YAML/JSON file |
 | `run_pipeline` | `pipeline_name: str, variables: dict` | `Pipeline` | Execute pipeline synchronously (handles event loop) |
 | `run_pipeline_async` | `pipeline_name: str, variables: dict` | `Pipeline` | Execute pipeline asynchronously |
 | `validate_pipeline_config` | `config: dict` | `tuple[bool, list[str]]` | Validate config with detailed errors |
-| `validate_stage_dependencies` | `stages: list[dict]` | `tuple[bool, list[str]]` | Detect missing deps, self-deps, cycles |
+| `validate_stage_dependencies` | `stages: list[dict]` | `tuple[bool, list[str]]` | Detect duplicate stage names, missing dependencies, self-dependencies and cycles |
 | `generate_pipeline_visualization` | `pipeline: Pipeline` | `str` | Mermaid diagram string |
 | `parallel_pipeline_execution` | `stages: list[dict]` | `dict` | Execute stages respecting dependencies |
 | `optimize_pipeline_schedule` | `pipeline: Pipeline` | `dict` | Analyse parallelism opportunities |
@@ -31,7 +31,7 @@ Three-layer design: **Models** (dataclasses and enums for pipeline/stage/job), *
 ### `AsyncPipelineManager`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `async_trigger_pipeline` | `pipeline_name, repo_owner, repo_name, workflow_id, ref, inputs` | `AsyncPipelineResult` | Trigger GitHub Actions workflow dispatch |
 | `async_get_pipeline_status` | `repo_owner, repo_name, run_id, workflow_id` | `AsyncPipelineResult` | Get workflow run status |
 | `async_wait_for_completion` | `repo_owner, repo_name, run_id, poll_interval, timeout` | `AsyncPipelineResult` | Poll until terminal state |
@@ -41,7 +41,7 @@ Three-layer design: **Models** (dataclasses and enums for pipeline/stage/job), *
 ### `PipelineMonitor`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `start_monitoring` | `pipeline_name: str` | `str` | Start monitoring, returns execution_id |
 | `record_stage_completion` | `execution_id, stage_name, success` | `None` | Record stage completion |
 | `record_job_completion` | `execution_id, job_name, success` | `None` | Record job completion |
@@ -68,7 +68,25 @@ Three-layer design: **Models** (dataclasses and enums for pipeline/stage/job), *
 
 - All errors are logged via `codomyrmex.logging_monitoring` before propagation.
 - `run_pipeline_async` catches all exceptions, sets pipeline status to FAILURE, and records timestamps.
-- Job failures with `allow_failure=True` are logged but do not propagate.
+- `create_pipeline` checks the original `stages` list before registration.
+  Omitting `stages` raises `ValueError`. An explicit `stages: []` creates a
+  no-op pipeline, and `parallel_pipeline_execution([])` reports zero stages.
+  The stricter `validate_pipeline_config` requires at least one stage.
+- Each stage requires a unique name and a jobs list. An explicit `jobs: []`
+  succeeds without running any commands. Each job requires a name and a
+  nonempty list of nonblank command strings. Missing fields and invalid stage
+  or job definitions raise `ValueError` during creation or before parallel
+  scheduling. The regular runner rechecks the current stages before starting
+  any command and marks the pipeline failed if an edit made them invalid.
+- Both local execution paths run trusted shell commands. Each command gets up to
+  `retry_count` additional attempts. Exhausted retries stop the job.
+- On stages and jobs, `allow_failure` must be a boolean and defaults to `False`.
+  Quoted values such as `"false"` fail validation. A job with `allow_failure=True`
+  still records its failure without failing the stage. A stage with
+  `allow_failure=True` can satisfy dependencies even if a required job fails.
+- Stages require successful prerequisites. Failed and skipped stages block their
+  dependents. The parallel summary counts completed and failed stages separately
+  and reports skipped stages in `stage_results`.
 - `AsyncPipelineManager` methods return `AsyncPipelineResult` with `error` field rather than raising on HTTP failures.
 - `PipelineMonitor.finish_monitoring` raises `CodomyrmexError` if the execution_id is unknown.
 

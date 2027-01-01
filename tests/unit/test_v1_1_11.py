@@ -7,9 +7,11 @@ Zero-Mock: All tests use real implementations.
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 from tests.support.repo_paths import PACKAGE_ROOT, REPO_ROOT
 
 # ── F1: Schema Verifier ──────────────────────────────────────────
@@ -214,6 +216,42 @@ class TestHermeticDistribution:
         assert "FROM python:3.13-slim" in content
         assert "HEALTHCHECK" in content
         assert "USER codo" in content
+
+    def test_builder_includes_package_metadata_before_sync(self) -> None:
+        project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["project"]
+        dockerfile = (REPO_ROOT / "Dockerfile").read_text()
+        before_sync, command, _ = dockerfile.partition("RUN uv sync")
+        assert command
+        inputs = {
+            name
+            for line in before_sync.splitlines()
+            if line.startswith("COPY ") and line.endswith(" ./")
+            for name in line.split()[1:-1]
+        }
+        assert {project["readme"], project["license"]["file"], "uv.lock"} <= inputs
+
+    def test_compose_starts_both_dashboards_on_local_ports(self) -> None:
+        services = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text())[
+            "services"
+        ]
+        app = services["app"]
+        assert app["entrypoint"] == ["python", "scripts/website/launch_dashboard.py"]
+        assert "8787" in app["command"]
+        assert "127.0.0.1:8787:8787" in app["ports"]
+        pm = services["dashboard"]
+        assert pm["build"]["target"] == "pm"
+        assert pm["command"] == ["bun", "server.ts"]
+        assert "PAI_PM_PORT=8888" in pm["environment"]
+        assert "127.0.0.1:8888:8888" in pm["ports"]
+
+    def test_project_manager_persists_the_writers_state_directory(self) -> None:
+        compose = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text())
+        pm = compose["services"]["dashboard"]
+        env = dict(setting.split("=", 1) for setting in pm["environment"])
+        state = f"{env['PAI_DIR']}/MEMORY/STATE"
+        assert env.get("PAI_STATE_DIR", state) == state
+        assert "pm-state" in compose["volumes"]
+        assert f"pm-state:{state}" in pm["volumes"]
 
     def test_docker_compose_exists(self) -> None:
         repo_root = REPO_ROOT

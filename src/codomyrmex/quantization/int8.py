@@ -23,6 +23,7 @@ class QuantizedTensor:
         zero_point: Zero point offset. 0 for symmetric scheme.
         scheme: "symmetric" or "asymmetric".
         original_dtype: Original floating-point dtype before quantization.
+        channel_axis: Channel dimension for broadcasting per-channel parameters.
     """
 
     data: np.ndarray
@@ -30,6 +31,7 @@ class QuantizedTensor:
     zero_point: int | np.ndarray
     scheme: str
     original_dtype: np.dtype
+    channel_axis: int | None = None
 
     def dequantize(self) -> np.ndarray:
         """Reconstruct float32 approximation from quantized values."""
@@ -129,29 +131,48 @@ def quantize_int8(
         x, scheme=scheme, axis=channel_axis
     )
 
-    if per_channel and isinstance(scale, np.ndarray):
-        # Reshape scale/zero_point for broadcasting
-        shape = [1] * x.ndim
-        shape[axis] = -1
-        scale_broad = scale.reshape(shape)
-        zp_broad = zero_point.reshape(shape)
-    else:
-        scale_broad = scale
-        zp_broad = zero_point
+    return _quantize_with_params(x, scheme, scale, zero_point, channel_axis)
 
+
+def _broadcast_params(
+    x: np.ndarray,
+    scale: float | np.ndarray,
+    zero_point: int | np.ndarray,
+    axis: int | None,
+) -> tuple[float | np.ndarray, int | np.ndarray]:
+    if axis is None:
+        return scale, zero_point
+    if x.ndim == 0 or x.shape[axis] != np.size(scale):
+        raise ValueError("Input channel count differs from calibration")
+    shape = [1] * x.ndim
+    shape[axis] = -1
+    return np.reshape(scale, shape), np.reshape(zero_point, shape)
+
+
+def _quantize_with_params(
+    x: np.ndarray,
+    scheme: str,
+    scale: float | np.ndarray,
+    zero_point: int | np.ndarray,
+    axis: int | None,
+) -> QuantizedTensor:
+    """Apply fixed parameters and saturate before narrowing to int8."""
+    scale_broad, zp_broad = _broadcast_params(x, scale, zero_point, axis)
+    q = np.round(x / scale_broad)
     if scheme == "symmetric":
-        q = np.round(x / scale_broad).astype(np.int32)
         q = np.clip(q, -127, 127).astype(np.int8)
     else:
-        q = np.round(x / scale_broad).astype(np.int32) + zp_broad
-        q = np.clip(q, -128, 127).astype(np.int8)
+        q = np.clip(q + zp_broad, -128, 127).astype(np.int8)
 
     return QuantizedTensor(
         data=q,
-        scale=scale,
-        zero_point=zero_point,
+        scale=scale.copy() if isinstance(scale, np.ndarray) else scale,
+        zero_point=zero_point.copy()
+        if isinstance(zero_point, np.ndarray)
+        else zero_point,
         scheme=scheme,
         original_dtype=x.dtype,
+        channel_axis=axis,
     )
 
 
@@ -172,10 +193,10 @@ def dequantize_int8(qt: QuantizedTensor) -> np.ndarray:
     """
     q = qt.data.astype(np.float32)
 
-    if qt.scheme == "symmetric":
-        return q * qt.scale
-
-    return (q - qt.zero_point) * qt.scale
+    scale, zero_point = _broadcast_params(q, qt.scale, qt.zero_point, qt.channel_axis)
+    if qt.scheme != "symmetric":
+        q -= zero_point
+    return (q * scale).astype(np.float32, copy=False)
 
 
 class Int8Quantizer:
@@ -225,7 +246,11 @@ class Int8Quantizer:
         """
         if not self._calibrated:
             self.calibrate(x)
-        return quantize_int8(x, scheme=self.scheme, per_channel=self.per_channel)
+        if self.scale is None or self.zero_point is None:
+            raise RuntimeError("Missing int8 calibration parameters")
+        return _quantize_with_params(
+            x, self.scheme, self.scale, self.zero_point, 0 if self.per_channel else None
+        )
 
     def dequantize(self, qt: QuantizedTensor) -> np.ndarray:
         """Dequantize a QuantizedTensor back to float32.

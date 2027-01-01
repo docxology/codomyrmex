@@ -8,7 +8,7 @@ Smart contract interaction layer providing ABI parsing, transaction construction
 
 ## Architecture
 
-```
+```text
 Contract(name, abi_json)           TransactionBuilder()
   +-- functions: dict                +-- to / value / data / gas_limit / ...
   +-- get_function(name)             +-- validate() -> list[str]
@@ -17,7 +17,7 @@ Contract(name, abi_json)           TransactionBuilder()
   +-- payable_functions()          EventLog()
                                      +-- add(event) / query(filter)
 ContractCall(contract, fn_name)      +-- group_by_name / group_by_block
-  +-- with_args(**kwargs)            +-- event_frequency / export_json
+  +-- with_args(*args)            +-- event_frequency / export_json
   +-- with_value(wei)
   +-- encode() -> str              ContractRegistry()
   +-- to_transaction() -> Tx         +-- register / deploy / activate
@@ -29,7 +29,7 @@ ContractCall(contract, fn_name)      +-- group_by_name / group_by_block
 ### Contract Methods
 
 | Method | Returns | Description |
-|--------|---------|-------------|
+| --- | --- | --- |
 | `get_function(name)` | `ContractFunction` | Lookup by name; `KeyError` if missing |
 | `list_functions()` | `list[str]` | All function names |
 | `view_functions()` | `list[ContractFunction]` | Non-mutating functions only |
@@ -39,7 +39,7 @@ ContractCall(contract, fn_name)      +-- group_by_name / group_by_block
 ### TransactionBuilder Chain
 
 | Method | Parameter | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `.to(address)` | `str` | Recipient address |
 | `.value(amount)` | `int` | Wei amount |
 | `.data(hex_data)` | `str` | Encoded call data |
@@ -52,7 +52,7 @@ ContractCall(contract, fn_name)      +-- group_by_name / group_by_block
 ### ContractRegistry Lifecycle
 
 | Status | Transitions To | Method |
-|--------|---------------|--------|
+| --- | --- | --- |
 | `DRAFT` | `DEPLOYED` | `deploy(name, address, network)` |
 | `DEPLOYED` | `ACTIVE` | `activate(name)` |
 | `ACTIVE` | `DEPRECATED` | `deprecate(name, reason)` |
@@ -65,12 +65,12 @@ ContractCall(contract, fn_name)      +-- group_by_name / group_by_block
 
 ## Dependencies
 
-- `hashlib` (stdlib) for SHA3-256 function selectors
+- The shared `compute_selector` helper uses Keccak-256 for EVM selectors.
 - `uuid`, `datetime`, `json`, `enum` (stdlib)
 
 ## Constraints
 
-- ABI parsing is JSON-based; binary ABI formats are not supported.
+- ABI parsing is JSON-based. Call encoding supports positional `address`, `uint256`, and `bool` arguments. Invalid values, unsupported types, and mismatched argument counts raise `ValueError`.
 - Gas estimation uses simplified heuristic (base 21000 + 68 per non-zero byte).
 - Event storage is in-memory; no persistence across process restarts.
 

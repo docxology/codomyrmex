@@ -6,12 +6,21 @@ round-trip, is_held, context-manager protocol, double-release safety,
 timeout=0 fails immediately, separate locks don't block each other).
 """
 
+import multiprocessing
+import os
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
+from tests.support.lock_contender import try_process_lock
 
-from codomyrmex.concurrency.locks.distributed_lock import BaseLock, LocalLock
+from codomyrmex.concurrency.locks.distributed_lock import (
+    BaseLock,
+    LocalLock,
+    _lock_file_descriptor,
+    _unlock_file_descriptor,
+)
 
 
 def _make_lock(name: str = "test-lock") -> tuple[LocalLock, str]:
@@ -132,13 +141,29 @@ class TestLocalLockContextManager:
         finally:
             lock.release()
 
-    def test_lock_file_removed_on_release(self):
-        lock_dir = tempfile.mkdtemp(prefix="codomyrmex-test-rm-")
-        lock = LocalLock(name="cleanup-lock", lock_dir=lock_dir)
-        lock.acquire()
+    def test_processes_contend_on_file_opened_before_release(self, tmp_path):
+        lock = LocalLock("shared", lock_dir=str(tmp_path))
+        args = (lock.name, str(tmp_path))
+        # Spawn must be able to import the worker without pytest's module aliases.
+        with multiprocessing.get_context("spawn").Pool(processes=1) as pool:
+            with ExitStack() as stack:
+                # Keep the waiter's descriptor open across the first release.
+                with lock:
+                    waiter = stack.enter_context(Path(lock.lock_path).open("r+b"))
+                fd = waiter.fileno()
+                _lock_file_descriptor(fd)
+                stack.callback(_unlock_file_descriptor, fd)
+                attempt = pool.apply_async(try_process_lock, args)
+                assert attempt.get(timeout=30) is False
+                assert os.path.samestat(os.fstat(fd), os.stat(lock.lock_path))
+
+            # A child unable to acquire any lock must not pass as contention.
+            retry = pool.apply_async(try_process_lock, args)
+            assert retry.get(timeout=30) is True
+            pool.close()
+            pool.join()
+        assert lock.acquire(timeout=0)
         lock.release()
-        lock_file = Path(lock_dir) / "cleanup-lock.lock"
-        assert not lock_file.exists()
 
     def test_name_stored(self):
         lock, _ = _make_lock("my-named-lock")

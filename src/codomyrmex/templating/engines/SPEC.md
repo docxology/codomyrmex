@@ -8,7 +8,7 @@ Three template engine implementations sharing a common ABC, plus a factory funct
 
 ## Architecture
 
-```
+```text
 engines/
 ├── __init__.py          # TemplateContext, 3 engines, create_engine()
 └── template_engine.py   # Template wrapper, TemplateEngine with Jinja2/Mako backend
@@ -19,7 +19,7 @@ engines/
 ### TemplateContext
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `get` | `(key: str, default=None) -> Any` | Look up key in data, then parent chain |
 | `set` | `(key: str, value: Any) -> None` | Set value in current context |
 | `child` | `(**kwargs) -> TemplateContext` | Create child context with this as parent |
@@ -27,7 +27,7 @@ engines/
 ### SimpleTemplateEngine
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `__init__` | `(delimiters=("{{","}}"), escape_html=False)` | Configure delimiters and escaping |
 | `render` | `(template: str, context: dict) -> str` | Regex-based interpolation with dotted paths |
 | `render_file` | `(path: str, context: dict) -> str` | Load file and render |
@@ -35,7 +35,7 @@ engines/
 ### Jinja2LikeEngine
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `__init__` | `(filters=None, autoescape=True)` | Register custom filters, configure HTML escaping |
 | `render` | `(template: str, context: dict) -> str` | Process for loops, if blocks, then variables |
 | `render_file` | `(path: str, context: dict) -> str` | Load file and render |
@@ -47,7 +47,7 @@ For-loop context variables: `loop.index` (1-based), `loop.index0`, `loop.first`,
 ### MustacheEngine
 
 | Method | Signature | Description |
-|--------|-----------|-------------|
+| --- | --- | --- |
 | `render` | `(template: str, context: dict) -> str` | Process sections then variables |
 | `render_file` | `(path: str, context: dict) -> str` | Load file and render |
 
@@ -69,7 +69,7 @@ create_engine("mustache")  # -> MustacheEngine
 ## Constraints
 
 - Nested for loops are processed iteratively (innermost first via `while pattern.search`).
-- `Jinja2LikeEngine` condition evaluation uses string splitting, not a full expression parser; complex nested expressions may not evaluate correctly.
+- Conditions use comparison and membership operators (including `not in`), followed by `not`, `and` and `or` in decreasing precedence. Parentheses group conditions. The engine resolves template paths, literals and filters without executing Python expressions. Dotted fields such as `record.class` and list indexes such as `items.0` remain valid inside comparisons.
 - `MustacheEngine` does not support partials or lambdas.
 
 ## Navigation

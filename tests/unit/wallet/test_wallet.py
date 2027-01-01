@@ -1,6 +1,8 @@
 """Tests for the wallet module (recovery, key_rotation, exceptions, core)."""
 
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Event
 
 import pytest
 
@@ -285,6 +287,29 @@ class TestKeyRotation:
         self.kr.record_rotation("u1", "0xold", "0xnew")
         assert len(hook_calls) == 1
 
+    def test_pre_hooks_observe_unmodified_state_and_isolate_failures(self):
+        self.kr.register_wallet("u1", "original")
+        self.kr.record_rotation("u1", "original", "old")
+        self.kr.record_signature("u1")
+        events = []
+
+        def before(user_id, old_id):
+            history = self.kr.get_rotation_history(user_id)
+            events.append(
+                (user_id, old_id, len(history), self.kr._signature_counts[user_id])
+            )
+
+        def fail(user_id, old_id):
+            raise RuntimeError("observer failed")
+
+        self.kr.add_pre_rotate_hook(fail)
+        self.kr.add_pre_rotate_hook(before)
+        self.kr.add_post_rotate_hook(events.append)
+        record = self.kr.record_rotation("u1", "old", "new")
+        assert events == [("u1", "old", 1, 1), record]
+        assert self.kr._signature_counts["u1"] == 0
+        assert self.kr.get_rotation_history("u1")[-1] == record
+
     def test_post_rotate_hook_error_caught(self):
         self.kr.add_post_rotate_hook(lambda rec: 1 / 0)
         self.kr.register_wallet("u1", "0xold")
@@ -296,10 +321,186 @@ class TestKeyRotation:
 class TestWalletManager:
     """Tests for the WalletManager class (requires KeyManager)."""
 
-    def setup_method(self):
+    @pytest.fixture(autouse=True)
+    def _wallet_store(self, tmp_path):
         from codomyrmex.wallet.core import WalletManager
 
-        self.mgr = WalletManager()
+        self.mgr = WalletManager(storage_path=tmp_path)
+
+    def test_reopen_reflects_rotation_and_deletion(self, tmp_path):
+        from codomyrmex.wallet.core import WalletManager
+
+        self.mgr.create_wallet("sample")
+        rotated = self.mgr.rotate_keys("sample")
+        reopened = WalletManager(tmp_path)
+        assert reopened.get_wallet_address("sample") == rotated
+        reopened.delete_wallet("sample")
+        assert WalletManager(tmp_path).list_wallets() == {}
+
+    def test_stale_manager_cannot_replace_another_registration(self, tmp_path):
+        from codomyrmex.wallet.core import WalletManager
+
+        other = WalletManager(tmp_path)
+        created = self.mgr.create_wallet("sample")
+        with pytest.raises(WalletError):
+            other.create_wallet("sample")
+        assert WalletManager(tmp_path).get_wallet_address("sample") == created
+
+    def test_interrupted_creation_only_reclaims_its_own_reservation(self, tmp_path):
+        from codomyrmex.wallet.core import WalletManager
+
+        files = self.mgr._registration("sample")
+        files.pending.write_text("{}")
+        files.metadata.hardlink_to(files.pending)
+        reopened = WalletManager(tmp_path)
+        assert not reopened.has_wallet("sample")
+        assert not files.metadata.exists()
+        assert not files.pending.exists()
+        created = reopened.create_wallet("sample")
+        assert self.mgr.get_wallet_address("sample") == created
+
+    def test_key_file_collision_during_publication_preserves_unregistered_file(
+        self, tmp_path
+    ):
+        files = self.mgr._registration("sample")
+        with pytest.raises(FileExistsError):
+            with files.locked(), files.publish("0x" + "a" * 32, rotate=False):
+                files.key.write_bytes(b"independent fixture")
+                with files.key.open("xb"):
+                    pass
+        assert files.key.read_bytes() == b"independent fixture"
+        assert not files.pending.exists()
+        assert not files.metadata.exists()
+        assert self.mgr.list_wallets() == {}
+
+    def test_interrupted_rotation_recovers_before_reopen(self, tmp_path):
+        from codomyrmex.wallet.core import WalletManager
+
+        self.mgr.create_wallet("sample")
+        before = self.mgr.backup_wallet("sample")
+        files = self.mgr._registration("sample")
+        # Materialize the on-disk state after replacing the first file, before
+        # committing the second. A stopped writer has released its OS lock.
+        files.pending.write_text("{}")
+        files.previous.hardlink_to(files.key)
+        replacement = tmp_path / "replacement"
+        replacement.write_bytes(b"interrupted fixture")
+        replacement.replace(files.key)
+
+        reopened = WalletManager(tmp_path)
+        restored = reopened.backup_wallet("sample")
+        for field in ("wallet_id", "created_at", "key_hash"):
+            assert restored[field] == before[field]
+        assert not files.previous.exists()
+        assert not files.pending.exists()
+
+    def test_reopen_waits_for_failed_publication_and_sees_prior_generation(
+        self, tmp_path
+    ):
+        from codomyrmex.wallet.core import WalletManager
+
+        self.mgr.create_wallet("sample")
+        before = self.mgr.backup_wallet("sample")
+        files = self.mgr._registration("sample")
+        started = Event()
+
+        def read_registration():
+            started.set()
+            return WalletManager(tmp_path).backup_wallet("sample")
+
+        reader = None
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with pytest.raises(FileNotFoundError):
+                with files.locked(), files.publish("0x" + "a" * 32, rotate=True):
+                    replacement = tmp_path / "replacement"
+                    replacement.write_bytes(b"uncommitted fixture")
+                    replacement.replace(files.key)
+                    reader = pool.submit(read_registration)
+                    assert started.wait(2)
+                    with pytest.raises(TimeoutError):
+                        reader.result(timeout=0.05)
+                    # A real filesystem error before metadata publication.
+                    (tmp_path / "missing").replace(files.metadata)
+            assert reader is not None
+            restored = reader.result(timeout=3)
+        current = self.mgr.backup_wallet("sample")
+        for field in ("wallet_id", "created_at", "key_hash"):
+            assert before[field] == restored[field] == current[field]
+        assert not files.previous.exists()
+        assert not files.pending.exists()
+
+    def test_two_managers_serialize_rotation_and_deletion(self, tmp_path):
+        from codomyrmex.wallet.core import WalletManager
+
+        self.mgr.create_wallet("sample")
+        other = WalletManager(tmp_path)
+        barrier = Barrier(2, timeout=3)
+
+        def rotate(manager):
+            barrier.wait()
+            return manager.rotate_keys("sample")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            rotations = [pool.submit(rotate, manager) for manager in (self.mgr, other)]
+            addresses = {operation.result(timeout=5) for operation in rotations}
+        assert len(addresses) == 2
+        current = WalletManager(tmp_path).get_wallet_address("sample")
+        assert current in addresses
+        assert self.mgr.list_wallets() == other.list_wallets() == {"sample": current}
+
+        def delete():
+            barrier.wait()
+            return other.delete_wallet("sample")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            rotating = pool.submit(rotate, self.mgr)
+            deleting = pool.submit(delete)
+            assert deleting.result(timeout=5)
+            try:
+                rotated = rotating.result(timeout=5)
+            except WalletNotFoundError:
+                pass  # Deletion held the lock first.
+            else:
+                assert rotated not in addresses
+        assert self.mgr.get_wallet_address("sample") is None
+        assert other.list_wallets() == WalletManager(tmp_path).list_wallets() == {}
+        with pytest.raises(WalletNotFoundError):
+            self.mgr.rotate_keys("sample")
+
+    def test_recovery_keeps_a_committed_rotation_and_restores_an_interrupted_delete(
+        self, tmp_path
+    ):
+        from codomyrmex.wallet.core import WalletManager
+
+        self.mgr.create_wallet("sample")
+        files = self.mgr._registration("sample")
+        prior = tmp_path / "prior"
+        prior.hardlink_to(files.key)
+        committed = self.mgr.rotate_keys("sample")
+        current = self.mgr.backup_wallet("sample")
+        # A previous link alone can remain after committing the metadata.
+        prior.replace(files.previous)
+        assert WalletManager(tmp_path).get_wallet_address("sample") == committed
+        assert not files.previous.exists()
+        # The old metadata still exists if deletion stopped after its first step.
+        files.key.replace(files.previous)
+        recovered = WalletManager(tmp_path).backup_wallet("sample")
+        assert recovered["wallet_id"] == committed
+        assert recovered["key_hash"] == current["key_hash"]
+        assert not files.previous.exists()
+
+    def test_legacy_registration_is_local_and_cannot_relabel_persisted_data(
+        self, tmp_path
+    ):
+        from codomyrmex.wallet.core import WalletManager
+
+        (tmp_path / "wallet_legacy_private.key").write_bytes(b"legacy fixture")
+        assert self.mgr.register_wallet("legacy", "known")
+        assert self.mgr.get_wallet_address("legacy") == "known"
+        assert not WalletManager(tmp_path).has_wallet("legacy")
+        address = self.mgr.create_wallet("sample")
+        assert not self.mgr.register_wallet("sample", "different")
+        assert self.mgr.get_wallet_address("sample") == address
 
     def test_create_wallet(self):
         addr = self.mgr.create_wallet("u1")

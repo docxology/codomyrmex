@@ -788,26 +788,26 @@ class TestRunWithRetry:
         )
         assert not result.success
 
-    def test_retry_on_timeout_default(self):
+    @pytest.mark.parametrize(
+        ("options", "expected"),
+        [
+            ({}, [1]),
+            ({"retry_on_timeout": False}, []),
+            ({"retry_on_timeout": True, "retry_on_codes": []}, [1]),
+        ],
+    )
+    def test_timeout_retry_policy_is_independent_of_exit_codes(self, options, expected):
+        attempts = []
         result = run_with_retry(
             [sys.executable, "-c", "import time; time.sleep(30)"],
             max_attempts=2,
-            delay=0.01,
-            backoff=1.0,
+            delay=0,
             timeout=0.2,
+            on_retry=lambda attempt, _result: attempts.append(attempt),
+            **options,
         )
-        assert not result.success
-
-    def test_retry_on_timeout_disabled(self):
-        result = run_with_retry(
-            [sys.executable, "-c", "import time; time.sleep(30)"],
-            max_attempts=3,
-            delay=0.01,
-            retry_on_timeout=False,
-            timeout=0.2,
-        )
-        # Should return after first attempt, not retry
         assert result.timed_out
+        assert attempts == expected
 
 
 # ---------------------------------------------------------------------------

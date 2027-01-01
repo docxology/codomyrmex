@@ -158,13 +158,13 @@ Execute build automation.
 codomyrmex build project [--config FILE]
 ```
 
-### `codomyrmex module`
+### `codomyrmex test` and `codomyrmex demo`
 
 Operate on individual modules.
 
 ```bash
-codomyrmex module test <module_name>
-codomyrmex module demo <module_name>
+codomyrmex test <module_name>
+codomyrmex demo <module_name>
 ```
 
 - `test` — run the module's tests.

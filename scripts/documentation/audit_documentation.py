@@ -36,11 +36,6 @@ class DocumentationAudit(ScriptBase):
             default=Path.cwd() / "src/codomyrmex",
             help="Target directory to scan",
         )
-        parser.add_argument(
-            "--fix",
-            action="store_true",
-            help="Attempt to create missing files (Dry run recommended first)",
-        )
 
     def scan_directory(self, path: Path) -> dict[str, Any]:
         """Scan a single directory for documentation status."""

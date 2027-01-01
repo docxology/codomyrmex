@@ -1,9 +1,9 @@
-version: '3.8'
+version: "3.8"
 
 services:
   codomyrmex:
     build:
-      context: ..
+      context: ../..
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
@@ -14,8 +14,8 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     volumes:
-      - ../data:/app/data
-      - ../output:/app/output
+      - ../../data:/app/data
+      - ../../output:/app/output
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s

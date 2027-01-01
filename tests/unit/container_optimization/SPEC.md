@@ -14,7 +14,7 @@ Specification for the `container_optimization` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/container_optimization/
     __init__.py
     test_optimization.py
@@ -32,4 +32,4 @@ tests/unit/container_optimization/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../container_optimization/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/container_optimization/)

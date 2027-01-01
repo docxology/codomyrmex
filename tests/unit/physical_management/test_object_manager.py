@@ -1809,3 +1809,74 @@ class TestPhysicalObjectManager:
         obj = mgr.create_object("test", "Test", ObjectType.DEVICE, 1, 2, 3)
         assert mgr.registry.get_object("test") is not None
         assert mgr.registry.get_object("test") is obj
+
+
+@pytest.mark.unit
+def test_move_replace_and_remove_keep_registry_indexes_in_sync():
+    manager = PhysicalObjectManager()
+    registry = manager.registry
+    obj = _make_obj(location=(1, 1, 1))
+    registry.register_object(obj)
+    assert manager.update_object_location(obj.id, 50, 50, 50)
+    assert registry.get_objects_in_area(1, 1, 1, 2) == []
+    assert registry.get_objects_in_area(50, 50, 50, 2) == [obj]
+    assert registry.spatial_index.get_nearby_cells(1, 1, 1, 2) == set()
+    assert registry.spatial_index.get_nearby_cells(50, 50, 50, 2) == {obj.id}
+
+    replacement = _make_obj(location=(51, 50, 50))
+    registry.register_object(replacement)
+    assert registry.get_objects_in_area(50, 50, 50, 2) == [replacement]
+    assert registry.unregister_object(obj.id) is replacement
+    for point in ((1, 1, 1), (50, 50, 50), (51, 50, 50)):
+        assert registry.get_objects_in_area(*point, 2) == []
+        assert registry.spatial_index.get_nearby_cells(*point, 2) == set()
+    assert not registry._location_index
+
+
+@pytest.mark.unit
+def test_registry_round_trip_preserves_physical_state_and_legacy_defaults(tmp_path):
+    registry = ObjectRegistry()
+    obj = _make_obj(material=MaterialType.WOOD, mass=5, volume=3, temperature=290)
+    obj.tags.add("outdoor")
+    obj.connections.add("controller")
+    obj.metadata["details"] = {"source": "sensor"}
+    registry.register_object(obj)
+    path = tmp_path / "objects.json"
+    registry.save_to_file(path)
+
+    restored = ObjectRegistry()
+    restored.load_from_file(path)
+    assert restored.get_object(obj.id) == obj
+
+    legacy = json.loads(path.read_text())
+    for key in (
+        "material",
+        "mass",
+        "volume",
+        "temperature",
+        "connections",
+        "tags",
+        "metadata",
+    ):
+        del legacy["objects"][0][key]
+    path.write_text(json.dumps(legacy))
+    restored.load_from_file(path)
+    loaded = restored.get_object(obj.id)
+    assert loaded is not None
+    assert loaded.material is MaterialType.UNKNOWN
+    assert loaded.mass == loaded.volume == 1.0
+    assert loaded.temperature == 293.15
+    assert loaded.connections == loaded.tags == set()
+    assert loaded.metadata == {}
+
+
+@pytest.mark.unit
+def test_center_of_mass_uses_weights_and_falls_back_for_zero_total():
+    manager = PhysicalObjectManager()
+    a = _make_obj("a", location=(0, 4, 2), mass=1)
+    b = _make_obj("b", location=(8, 0, 6), mass=3)
+    for obj in (a, b):
+        manager.registry.register_object(obj)
+    assert manager.calculate_center_of_mass() == (6, 1, 5)
+    a.mass = b.mass = 0
+    assert manager.calculate_center_of_mass(["a", "b"]) == (4, 2, 4)

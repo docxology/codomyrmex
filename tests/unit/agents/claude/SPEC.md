@@ -14,7 +14,7 @@ Specification for the `agents/claude` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/agents/claude/
     __init__.py
     test_claude_mixins.py
@@ -32,4 +32,4 @@ tests/unit/agents/claude/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../agents/claude/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../../src/codomyrmex/agents/claude/)

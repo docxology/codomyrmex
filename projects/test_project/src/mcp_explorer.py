@@ -193,7 +193,7 @@ class MCPExplorer:
         """Scan for installed plugins via plugin_system.
 
         Uses PluginRegistry to list all known plugins and their
-        states (loaded, enabled, disabled, error).
+        runtime states (loaded, active, disabled, error).
 
         Returns:
             Dictionary with:
@@ -217,18 +217,15 @@ class MCPExplorer:
         }
 
         try:
-            plugins = self.plugin_registry.list_plugins()
-            result["plugin_count"] = len(plugins) if plugins else 0
-            result["plugins"] = [
-                {
-                    "name": p.name,
-                    "version": getattr(p, "version", "unknown"),
-                    "state": p.state.value
-                    if hasattr(p.state, "value")
-                    else str(p.state),
-                }
-                for p in (plugins or [])
-            ]
+            for info in self.plugin_registry.list_plugins():
+                plugin = self.plugin_registry.get(info.name)
+                state = (
+                    plugin.get_state() if plugin is not None else PluginState.UNKNOWN
+                )
+                result["plugins"].append(
+                    {"name": info.name, "version": info.version, "state": state.value}
+                )
+            result["plugin_count"] = len(result["plugins"])
         except Exception as e:
             logger.warning(f"PluginRegistry.list_plugins() failed: {e}")
             result["error"] = str(e)

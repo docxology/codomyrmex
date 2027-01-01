@@ -337,3 +337,42 @@ class TestMCPTools:
         assert "int8" in result
         assert "fp4" in result
         assert "size" in result
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("scheme", ["symmetric", "asymmetric"])
+@pytest.mark.parametrize("per_channel", [False, True])
+def test_quantize_reuses_calibration_and_saturates(scheme, per_channel):
+    calibration = np.array([[-2, 1], [-4, 8]], dtype=np.float32)
+    quantizer = Int8Quantizer(scheme, per_channel).calibrate(calibration)
+    data = np.array([[-100, 0, 100], [-100, 0, 100]], dtype=np.float32)
+    tensor = quantizer.quantize(data)
+    np.testing.assert_array_equal(tensor.scale, quantizer.scale)
+    np.testing.assert_array_equal(tensor.zero_point, quantizer.zero_point)
+    np.testing.assert_array_equal(
+        tensor.data[:, 0], -127 if scheme == "symmetric" else -128
+    )
+    np.testing.assert_array_equal(tensor.data[:, 1], quantizer.zero_point)
+    np.testing.assert_array_equal(tensor.data[:, 2], 127)
+    restored = quantizer.dequantize(tensor)
+    assert restored.shape == data.shape
+    assert restored.dtype == np.float32
+    np.testing.assert_allclose(restored[:, 1], 0)
+    assert np.all(np.abs(restored) < 9)
+    if per_channel:
+        assert restored[0, 2] < restored[1, 2]
+        assert isinstance(tensor.scale, np.ndarray)
+        assert isinstance(tensor.zero_point, np.ndarray)
+        assert not np.shares_memory(tensor.scale, quantizer.scale)
+        assert not np.shares_memory(tensor.zero_point, quantizer.zero_point)
+        with pytest.raises(ValueError, match="channel"):
+            quantizer.quantize(data[:1])
+
+
+@pytest.mark.unit
+def test_int8_auto_calibration_is_stable_until_recalibration():
+    quantizer = Int8Quantizer("symmetric")
+    first = quantizer.quantize(np.array([-1.0, 1.0], dtype=np.float32))
+    larger = np.array([2.0], dtype=np.float32)
+    assert quantizer.quantize(larger).scale == first.scale
+    assert quantizer.calibrate(larger).quantize(larger).scale == 2 * first.scale

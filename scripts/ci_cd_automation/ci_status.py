@@ -3,7 +3,7 @@
 CI/CD pipeline status and management utilities.
 
 Usage:
-    python ci_status.py [--provider PROVIDER] [--repo REPO]
+    python ci_status.py [--provider github|gitlab|all] [--list-workflows] [--context]
 """
 
 import logging
@@ -48,12 +48,14 @@ def parse_github_workflow(path: Path) -> dict:
 
         with open(path) as f:
             data = yaml.safe_load(f)
+        # PyYAML's default schema also reads an unquoted "on" key as True.
+        triggers = data.get("on", data.get(True)) or []
+        if isinstance(triggers, str):
+            triggers = [triggers]
         return {
             "name": data.get("name", path.name),
-            "triggers": list(data.get("on", {}).keys())
-            if isinstance(data.get("on"), dict)
-            else [str(data.get("on", ""))],
-            "jobs": list(data.get("jobs", {}).keys()),
+            "triggers": [str(name) for name in triggers],
+            "jobs": [str(name) for name in data.get("jobs") or {}],
         }
     except ImportError:
         return {"name": path.name, "error": "PyYAML not installed"}
@@ -93,31 +95,51 @@ def main():
         "--list-workflows", "-l", action="store_true", help="List workflows"
     )
     parser.add_argument("--context", "-c", action="store_true", help="Show CI context")
-    parser.parse_args()
+    args = parser.parse_args()
+    show_context = args.context or not args.list_workflows
+    show_configs = args.list_workflows or not args.context
 
     print("🔄 CI/CD Status\n")
 
-    # Git context
-    git_info = get_git_info()
-    if git_info:
-        print("📌 Current context:")
-        print(f"   Branch: {git_info.get('branch', 'unknown')}")
-        print(f"   Commit: {git_info.get('commit', 'unknown')}")
-        print(f"   Message: {git_info.get('message', '')}")
-        print()
+    if show_context:
+        # Git context
+        git_info = get_git_info()
+        if git_info:
+            print("📌 Current context:")
+            print(f"   Branch: {git_info.get('branch', 'unknown')}")
+            print(f"   Commit: {git_info.get('commit', 'unknown')}")
+            print(f"   Message: {git_info.get('message', '')}")
+            print()
+
+        # CI environment variables
+        ci_vars = ["CI", "GITHUB_ACTIONS", "GITLAB_CI", "JENKINS_URL", "CIRCLECI"]
+        detected = [v for v in ci_vars if os.environ.get(v)]
+        if detected:
+            print(f"🏃 Running in CI: {', '.join(detected)}")
+        else:
+            print("💻 Running locally (not in CI environment)")
+
+    if not show_configs:
+        return 0
 
     # Find CI configs
     configs = find_ci_configs()
+    if args.provider == "github":
+        configs = [
+            path for path in configs if path.parts[:2] == (".github", "workflows")
+        ]
+    elif args.provider == "gitlab":
+        configs = [path for path in configs if path.name == ".gitlab-ci.yml"]
 
     if not configs:
         print("📋 No CI/CD configurations found")
-        print("   Looking for: .github/workflows/, .gitlab-ci.yml, Jenkinsfile, etc.")
+        print(f"   Provider: {args.provider}")
         return 0
 
     print(f"📋 CI/CD Configurations ({len(configs)}):\n")
 
     for config in configs:
-        if ".github/workflows" in str(config):
+        if config.parts[:2] == (".github", "workflows"):
             info = parse_github_workflow(config)
             print(f"   🐙 GitHub: {info['name']}")
             if "error" not in info:
@@ -132,14 +154,6 @@ def main():
         else:
             print(f"   📄 {config}")
         print()
-
-    # CI environment variables
-    ci_vars = ["CI", "GITHUB_ACTIONS", "GITLAB_CI", "JENKINS_URL", "CIRCLECI"]
-    detected = [v for v in ci_vars if os.environ.get(v)]
-    if detected:
-        print(f"🏃 Running in CI: {', '.join(detected)}")
-    else:
-        print("💻 Running locally (not in CI environment)")
 
     return 0
 

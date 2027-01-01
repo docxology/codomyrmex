@@ -1,6 +1,7 @@
 import ast
 import sys
 from collections import defaultdict
+from importlib.util import resolve_name
 from pathlib import Path
 
 from codomyrmex.logging_monitoring import get_logger, setup_logging
@@ -97,6 +98,10 @@ class DependencyAnalyzer:
                 content = f.read()
 
             tree = ast.parse(content, filename=str(file_path))
+            package = None
+            if file_path.is_relative_to(self.src_path):
+                relative = file_path.parent.relative_to(self.src_path)
+                package = ".".join(("codomyrmex", *relative.parts))
 
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
@@ -105,9 +110,22 @@ class DependencyAnalyzer:
                             module_name = alias.name.split(".")[1]  # Get module name
                             imports.add(module_name)
                 elif isinstance(node, ast.ImportFrom):
-                    if node.module and node.module.startswith("codomyrmex."):
-                        module_name = node.module.split(".")[1]  # Get module name
-                        imports.add(module_name)
+                    source = node.module or ""
+                    if node.level:
+                        if package is None:
+                            continue
+                        try:
+                            source = resolve_name("." * node.level + source, package)
+                        except ImportError:
+                            continue  # Relative import beyond the package root.
+                    if source == "codomyrmex":
+                        imports.update(
+                            alias.name
+                            for alias in node.names
+                            if (self.src_path / alias.name).is_dir()
+                        )
+                    elif source.startswith("codomyrmex."):
+                        imports.add(source.split(".")[1])
 
         except SyntaxError as e:
             logger.warning("Syntax error in %s: %s", file_path, e)
@@ -119,29 +137,36 @@ class DependencyAnalyzer:
     def scan_module(self, module_name: str) -> None:
         """Scan a module for imports."""
         module_path = self.src_path / module_name
-        if not module_path.exists():
+        self.modules.discard(module_name)
+        self.imports.pop(module_name, None)
+        if not module_path.is_dir():
             return
 
-        self.modules.add(module_name)
-        module_imports = set()
-
-        # Scan all Python files in the module
+        module_imports: set[str] = set()
         for py_file in module_path.rglob("*.py"):
-            if py_file.name.startswith("test_") or py_file.name == "__init__.py":
-                continue  # Skip test files and __init__.py for now
+            if (
+                py_file.name.startswith("test_")
+                or "tests" in py_file.relative_to(module_path).parts
+                or not py_file.is_file()
+            ):
+                continue
+            self.modules.add(module_name)
+            module_imports.update(self.extract_imports(py_file))
 
-            file_imports = self.extract_imports(py_file)
-            module_imports.update(file_imports)
-
-        self.imports[module_name] = module_imports
+        # Imports within a package are not dependencies between modules.
+        if module_name in self.modules:
+            module_imports.discard(module_name)
+            self.imports[module_name] = module_imports
 
     def scan_all_modules(self) -> None:
         """Scan all modules in the repository."""
-        if not self.src_path.exists():
+        self.modules.clear()
+        self.imports.clear()
+        if not self.src_path.is_dir():
             logger.error("Source path not found: %s", self.src_path)
             return
 
-        for item in self.src_path.iterdir():
+        for item in sorted(self.src_path.iterdir()):
             if (
                 item.is_dir()
                 and not item.name.startswith("_")
@@ -150,37 +175,24 @@ class DependencyAnalyzer:
                 self.scan_module(item.name)
 
     def detect_circular_dependencies(self) -> list[tuple[str, str]]:
-        """Detect circular import dependencies."""
-        circular = []
-
-        # Build dependency graph
-        graph: dict[str, set[str]] = {
-            module: set(self.imports[module]) for module in self.modules
-        }
-
-        def has_cycle(
-            start: str, current: str, visited: set[str], path: list[str]
-        ) -> bool:
-            """Check if there's a cycle from start to current."""
-            if current in visited:
-                return current == start
-
-            visited.add(current)
-            path.append(current)
-
-            for neighbor in graph.get(current, set()):
-                if has_cycle(start, neighbor, visited.copy(), path.copy()):
-                    return True
-
-            return False
-
-        # Check each module for cycles
+        """Return each directed import edge that belongs to at least one cycle."""
+        importers: dict[str, set[str]] = defaultdict(set)
         for module in self.modules:
-            if has_cycle(module, module, set(), []):
-                # Find the actual cycle path
-                for dep in self.imports[module]:
-                    if dep in self.modules and module in self.imports.get(dep, set()):
-                        circular.append((module, dep))
+            for dependency in self.imports.get(module, set()) & self.modules:
+                importers[dependency].add(module)
+
+        circular = []
+        for module in sorted(self.modules):
+            # An edge module -> dependency is circular exactly when a path
+            # leads from dependency back to module. Walk the reverse graph once.
+            reachable: set[str] = set()
+            pending = importers[module].copy()
+            while pending:
+                current = pending.pop()
+                reachable.add(current)
+                pending.update(importers[current] - reachable)
+            for dependency in sorted(self.imports.get(module, set()) & reachable):
+                circular.append((module, dependency))
 
         self.circular_deps = circular
         return circular
@@ -196,7 +208,7 @@ class DependencyAnalyzer:
 
             allowed = self.allowed_dependencies[module]
 
-            for imported_module in imports:
+            for imported_module in sorted(imports):
                 if imported_module not in self.modules:
                     continue  # External import, skip
 
@@ -238,7 +250,7 @@ class DependencyAnalyzer:
             lines.append("❌ **Circular dependencies detected:**")
             lines.append("")
             for mod1, mod2 in self.circular_deps:
-                lines.append(f"- `{mod1}` ↔ `{mod2}` (circular dependency)")
+                lines.append(f"- `{mod1}` → `{mod2}` (circular dependency)")
             lines.append("")
         else:
             lines.append("✅ **No circular dependencies detected**")
@@ -343,11 +355,14 @@ class DependencyAnalyzer:
 def main() -> int:
     """Main entry point."""
     setup_logging()
-    repo_root = Path(__file__).parent.parent.parent.parent
+    repo_root = Path(__file__).resolve().parents[4]
     analyzer = DependencyAnalyzer(repo_root)
 
     logger.info("Starting dependency analysis...")
     results = analyzer.analyze()
+    if not results["modules"]:
+        print(f"No modules found under {analyzer.src_path}", file=sys.stderr)
+        return 2
 
     # Print summary
     print("\n" + "=" * 60)
@@ -360,7 +375,7 @@ def main() -> int:
     if results["circular_dependencies"]:
         print("\n❌ Circular dependencies found:")
         for mod1, mod2 in results["circular_dependencies"]:
-            print(f"  - {mod1} ↔ {mod2}")
+            print(f"  - {mod1} → {mod2}")
 
     if results["violations"]:
         print("\n❌ Hierarchy violations found:")

@@ -10,13 +10,13 @@ The `maintenance` module provides a suite of command-line utilities and helper f
 
 ### 2.1 Analysis Functions
 
-- **`analyze_project_structure(root_path: str) -> dict`**: Scans the project directory and returns a structural report.
+- `analyze_project_structure(root_path: str | Path | None = None) -> dict` scans a local directory and defaults to the source checkout. An invalid directory raises `NotADirectoryError`.
 - **`analyze_code_quality(files: List[str]) -> dict`**: Runs quality metrics on specified files.
 - **`analyze_project_dependencies(root_path: str) -> dict`**: Analyzes imports and external requirements.
 
 ### 2.2 Dependency Management
 
-- **`check_dependencies(requirements_file: str) -> bool`**: Validates installed packages against requirements.
+- `check_dependencies() -> dict` returns import status for packages grouped by category in the current Python environment.
 - **`consolidate_dependencies(files: List[str]) -> dict`**: Merges multiple dependency files into a canonical list.
 - **`add_deprecation_notice(file_path: str, package: str) -> None`**: marks a package as deprecated in requirements files.
 
@@ -42,11 +42,8 @@ from codomyrmex.maintenance import analyze_project_structure, check_dependencies
 
 # Analyze structure
 report = analyze_project_structure("./src")
-print(f"Found {len(report['modules'])} modules")
+print(f"Found {len(report['directories'])} directories")
 
 # Check deps
-if check_dependencies("pyproject.toml"):
-    print("Dependencies valid")
-else:
-    print("Missing dependencies")
+print(check_dependencies()["core"])
 ```

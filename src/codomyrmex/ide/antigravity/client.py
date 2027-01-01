@@ -6,6 +6,7 @@ from codomyrmex.logging_monitoring import get_logger
 
 from ._artifacts import AntigravityArtifactsMixin
 from ._files import AntigravityFilesMixin
+from ._paths import local_child, valid_component
 from ._tools import AntigravityToolsMixin
 
 if TYPE_CHECKING:
@@ -109,7 +110,10 @@ class AntigravityClient(
             conversations = [
                 d
                 for d in self.artifact_dir.iterdir()
-                if d.is_dir() and not d.name.startswith(".")
+                if not d.name.startswith(".")
+                and valid_component(d.name)
+                and not d.is_symlink()
+                and d.is_dir()
             ]
             if conversations:
                 # Sort by modification time, most recent first
@@ -194,12 +198,21 @@ class AntigravityClient(
         dirs = [
             d
             for d in self.artifact_dir.iterdir()
-            if d.is_dir() and not d.name.startswith(".")
+            if not d.name.startswith(".")
+            and valid_component(d.name)
+            and not d.is_symlink()
+            and d.is_dir()
         ]
         dirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
 
         for d in dirs[:limit]:
-            artifacts = list(d.glob("*.md"))
+            artifacts = [
+                item
+                for item in d.glob("*.md")
+                if valid_component(item.stem)
+                and not item.is_symlink()
+                and item.is_file()
+            ]
             conversations.append(
                 {
                     "id": d.name,
@@ -221,8 +234,11 @@ class AntigravityClient(
         Returns:
             bool: True if switch successful.
         """
-        conversation_dir = self.artifact_dir / conversation_id
-        if not conversation_dir.exists():
+        try:
+            conversation_dir = local_child(self.artifact_dir, conversation_id)
+        except ValueError:
+            return False
+        if not conversation_dir.is_dir():
             return False
 
         self._conversation_id = conversation_id

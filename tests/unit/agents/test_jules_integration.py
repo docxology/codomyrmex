@@ -58,15 +58,13 @@ class TestJulesClient:
         client = JulesClient()
         request = AgentRequest(prompt="write unit tests")
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            assert "command" in response.metadata  # type: ignore
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        assert response.is_success()
+        assert response.metadata["success"] is True
+        assert response.metadata["command"] == client.command
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_jules_client_execute_with_context(self):
@@ -76,17 +74,14 @@ class TestJulesClient:
             prompt="write unit tests", context={"repo": "test/repo", "parallel": 2}
         )
 
-        try:
-            response = client.execute(request)
+        response = client.execute(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-            # Verify command was built with context
-            command = response.metadata.get("command", "")
-            assert "new" in command or "test" in command.lower()
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
+        # Verify command was built with context
+        assert response.metadata["command_full"] == (
+            f"{client.command} new --repo test/repo --parallel 2 write unit tests"
+        )
 
     def test_jules_client_execute_failure_invalid_command(self):
         """Test handling when command is not found."""
@@ -105,16 +100,13 @@ class TestJulesClient:
         client = JulesClient()
         request = AgentRequest(prompt="test task")
 
-        try:
-            # Test that streaming returns an iterator
-            stream = client.stream(request)
-            chunks = list(stream)
-
-            # Verify we got some response (even if empty or error)
-            assert isinstance(chunks, list)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        stream = client.stream(request)
+        assert iter(stream) is stream
+        chunks = list(stream)
+        assert chunks
+        assert all(isinstance(chunk, str) for chunk in chunks)
+        assert any(chunk.strip() for chunk in chunks)
+        assert not any(chunk.startswith("Error:") for chunk in chunks)
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_jules_client_get_help(self):
@@ -135,15 +127,11 @@ class TestJulesClient:
         """Test direct command execution with real CLI."""
         client = JulesClient()
 
-        try:
-            result = client.execute_jules_command("help")
+        result = client.execute_jules_command("help")
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "exit_code" in result or "output" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "exit_code" in result or "output" in result
 
 
 class TestJulesBuildArgs:
@@ -288,33 +276,19 @@ class TestJulesIntegrationAdapter:
         client = JulesClient()
         adapter = JulesIntegrationAdapter(client)
 
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="create a test function", language="python"
-            )
+        code = adapter.adapt_for_ai_code_editing(
+            prompt="create a test function", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(code, str)
 
-    @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
-    def test_adapter_ai_code_editing_failure(self):
-        """Test adapter handles code generation failures."""
-        client = JulesClient()
+    def test_adapter_ai_code_editing_failure(self, tmp_path):
+        """A missing executable must produce a real adapter error."""
+        client = JulesClient(config={"jules_command": str(tmp_path / "missing-cli")})
         adapter = JulesIntegrationAdapter(client)
-
-        # Use invalid prompt that might fail
-        try:
-            code = adapter.adapt_for_ai_code_editing(
-                prompt="invalid prompt that should fail", language="python"
-            )
-            # If it doesn't fail, that's also valid
-            assert isinstance(code, str)
-        except RuntimeError:
-            # Expected if code generation fails
-            pass
+        with pytest.raises(RuntimeError, match="(?i)code generation failed"):
+            adapter.adapt_for_ai_code_editing(prompt="test", language="python")
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_adapter_llm_integration(self):
@@ -327,18 +301,14 @@ class TestJulesIntegrationAdapter:
             {"role": "assistant", "content": "Hi there"},
         ]
 
-        try:
-            result = adapter.adapt_for_llm(messages)
+        result = adapter.adapt_for_llm(messages)
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "content" in result
-            assert result["model"] == "jules"
-            assert "usage" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "content" in result
+        assert result["model"] == "jules"
+        assert "usage" in result
+        assert "metadata" in result
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_adapter_code_execution(self):
@@ -346,19 +316,15 @@ class TestJulesIntegrationAdapter:
         client = JulesClient()
         adapter = JulesIntegrationAdapter(client)
 
-        try:
-            result = adapter.adapt_for_code_execution(
-                code="print('hello')", language="python"
-            )
+        result = adapter.adapt_for_code_execution(
+            code="print('hello')", language="python"
+        )
 
-            # Test real result structure
-            assert isinstance(result, dict)
-            assert "success" in result
-            assert "output" in result
-            assert "metadata" in result
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real result structure
+        assert isinstance(result, dict)
+        assert "success" in result
+        assert "output" in result
+        assert "metadata" in result
 
 
 class TestJulesOrchestration:
@@ -381,15 +347,11 @@ class TestJulesOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_parallel(request)
+        responses = orchestrator.execute_parallel(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_jules_with_orchestrator_sequential(self):
@@ -399,15 +361,11 @@ class TestJulesOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            responses = orchestrator.execute_sequential(request)
+        responses = orchestrator.execute_sequential(request)
 
-            # Test real response structure
-            assert len(responses) == 1
-            assert isinstance(responses[0], AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real response structure
+        assert len(responses) == 1
+        assert isinstance(responses[0], AgentResponse)
 
     @pytest.mark.skipif(not JULES_AVAILABLE, reason="jules CLI not installed")
     def test_jules_with_orchestrator_fallback(self):
@@ -417,14 +375,10 @@ class TestJulesOrchestration:
 
         request = AgentRequest(prompt="test task")
 
-        try:
-            response = orchestrator.execute_with_fallback(request)
+        response = orchestrator.execute_with_fallback(request)
 
-            # Test real response structure
-            assert isinstance(response, AgentResponse)
-        except Exception:
-            # Expected if authentication fails or CLI error
-            pytest.skip("Jules CLI authentication or execution failed")
+        # Test real response structure
+        assert isinstance(response, AgentResponse)
 
     def test_jules_with_multiple_agents_structure(self):
         """Test Jules alongside other agents in orchestration structure."""

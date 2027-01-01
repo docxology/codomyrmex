@@ -14,7 +14,7 @@ Specification for the `neural` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/neural/
     __init__.py
     test_neural.py
@@ -32,4 +32,4 @@ tests/unit/neural/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../neural/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/neural/)

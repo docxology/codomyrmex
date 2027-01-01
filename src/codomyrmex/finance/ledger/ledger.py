@@ -110,7 +110,7 @@ class Transaction:
     id: str
     entries: list[TransactionEntry]
     description: str
-    timestamp: datetime = field(default_factory=datetime.now)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_balanced(self) -> bool:
@@ -124,8 +124,8 @@ class Ledger:
     Usage::
 
         ledger = Ledger("My Company")
-        cash = ledger.create_account("Cash", AccountType.ASSET)
-        revenue = ledger.create_account("Sales Revenue", AccountType.REVENUE)
+        cash = ledger.create_account("Assets:Cash", AccountType.ASSET)
+        revenue = ledger.create_account("Revenue:Sales", AccountType.REVENUE)
         ledger.post_transaction(
             [
                 {"account_id": cash.id, "amount": 1000},
@@ -200,16 +200,19 @@ class Ledger:
 
         Raises:
             LedgerError: If the entries do not balance or reference unknown
-                accounts.
+                or frozen accounts.
         """
         if not entries:
             raise LedgerError("A transaction must have at least one entry.")
 
-        # Validate accounts exist
+        # Validate every account before changing any balance.
         for entry_dict in entries:
             aid = entry_dict.get("account_id")
             if aid not in self.accounts:
                 raise LedgerError(f"Account '{aid}' not found in the ledger.")
+            account = self.accounts[aid]
+            if account.frozen:
+                raise LedgerError(f"Account '{account.name}' is frozen.")
 
         # Build TransactionEntry objects
         tx_entries: list[TransactionEntry] = []
@@ -241,9 +244,6 @@ class Ledger:
         # Apply to account balances using normal-balance rules
         for entry in tx_entries:
             acct = self.accounts[entry.account_id]
-            if acct.frozen:
-                raise LedgerError(f"Account '{acct.name}' is frozen.")
-
             if acct.is_debit_normal:
                 acct.balance += entry.amount
             else:
@@ -272,12 +272,13 @@ class Ledger:
 
         Returns a dict with keys ``assets``, ``liabilities``, ``equity``,
         each mapping account names to their balances, plus ``total_assets``,
-        ``total_liabilities``, ``total_equity``, and a boolean
-        ``balanced`` flag.
+        ``total_liabilities``, ``net_income``, ``total_equity``, and a boolean
+        ``balanced`` flag. Total equity includes unclosed net income.
         """
         assets: dict[str, Decimal] = {}
         liabilities: dict[str, Decimal] = {}
         equity: dict[str, Decimal] = {}
+        net_income = Decimal("0.00")
 
         for acct in self.accounts.values():
             if acct.account_type == AccountType.ASSET:
@@ -286,10 +287,14 @@ class Ledger:
                 liabilities[acct.name] = acct.balance
             elif acct.account_type == AccountType.EQUITY:
                 equity[acct.name] = acct.balance
+            elif acct.account_type == AccountType.REVENUE:
+                net_income += acct.balance
+            elif acct.account_type == AccountType.EXPENSE:
+                net_income -= acct.balance
 
         total_a = sum(assets.values(), Decimal("0.00"))
         total_l = sum(liabilities.values(), Decimal("0.00"))
-        total_e = sum(equity.values(), Decimal("0.00"))
+        total_e = sum(equity.values(), net_income)
 
         return {
             "assets": assets,
@@ -297,6 +302,7 @@ class Ledger:
             "equity": equity,
             "total_assets": total_a,
             "total_liabilities": total_l,
+            "net_income": net_income,
             "total_equity": total_e,
             "balanced": total_a == (total_l + total_e),
         }
@@ -309,7 +315,8 @@ class Ledger:
         """Generate an income statement (profit & loss) for a date range.
 
         If *start* or *end* is ``None`` they default to the minimum or
-        maximum possible range respectively.
+        maximum possible range respectively. Bounds are inclusive. Naive
+        bounds and legacy transaction timestamps are interpreted as UTC.
 
         Returns a dict with ``revenue``, ``expenses``, ``total_revenue``,
         ``total_expenses``, and ``net_income``.
@@ -317,12 +324,18 @@ class Ledger:
         revenue: dict[str, Decimal] = {}
         expenses: dict[str, Decimal] = {}
 
-        # Filter transactions by date range
+        def as_utc(value: datetime) -> datetime:
+            if value.utcoffset() is None:
+                return value.replace(tzinfo=UTC)
+            return value.astimezone(UTC)
+
         filtered_txns = self.transactions
         if start is not None:
-            filtered_txns = [t for t in filtered_txns if t.timestamp >= start]
+            start = as_utc(start)
+            filtered_txns = [t for t in filtered_txns if as_utc(t.timestamp) >= start]
         if end is not None:
-            filtered_txns = [t for t in filtered_txns if t.timestamp <= end]
+            end = as_utc(end)
+            filtered_txns = [t for t in filtered_txns if as_utc(t.timestamp) <= end]
 
         # Accumulate entry amounts for revenue/expense accounts
         for txn in filtered_txns:
@@ -331,13 +344,13 @@ class Ledger:
                 if acct is None:
                     continue
                 if acct.account_type == AccountType.REVENUE:
-                    revenue[acct.name] = revenue.get(acct.name, Decimal("0.00")) + abs(
-                        entry.amount
+                    revenue[acct.name] = (
+                        revenue.get(acct.name, Decimal("0.00")) - entry.amount
                     )
                 elif acct.account_type == AccountType.EXPENSE:
-                    expenses[acct.name] = expenses.get(
-                        acct.name, Decimal("0.00")
-                    ) + abs(entry.amount)
+                    expenses[acct.name] = (
+                        expenses.get(acct.name, Decimal("0.00")) + entry.amount
+                    )
 
         total_rev = sum(revenue.values(), Decimal("0.00"))
         total_exp = sum(expenses.values(), Decimal("0.00"))

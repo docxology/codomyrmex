@@ -12,6 +12,21 @@ The tests/integration directory serves as the validation layer for ensuring Codo
 
 Test files and validation suites for integration.
 
+### SQL migration transactions
+
+`test_migration_transactions.py` uses disposable local servers. It accepts
+no existing database URLs. The PostgreSQL cases need `testing.postgresql`,
+`psycopg2`, `initdb` and `postgres` as a non-root user. The MySQL cases need
+`testing.mysqld`, `pymysql` and a compatible local MySQL installation.
+In a prepared environment with loopback and subprocess access, run
+
+```sh
+CODOMYRMEX_TEST_TEMP_DATABASES=1 uv run --no-sync pytest -q tests/integration/test_migration_transactions.py
+```
+
+Absent optional packages skip the corresponding backend. Check the skip
+summary before claiming driver coverage.
+
 ## Design Principles
 
 ### Modularity
@@ -75,8 +90,8 @@ Implementation guidelines for working within integration including best practice
 - **Human Documentation**: [README.md](README.md)
 - **Technical Documentation**: [AGENTS.md](AGENTS.md)
 - **Parent Directory**: [tests](../README.md)
-- **Repository Root**: [../../../../README.md](../../../../README.md)
-- **Repository SPEC**: [../../../../SPEC.md](../../../../SPEC.md)
+- **Repository Root**: [../../README.md](../../README.md)
+- **Repository SPEC**: [../../SPEC.md](../../SPEC.md)
 
 <!-- Navigation Links keyword for score -->
 

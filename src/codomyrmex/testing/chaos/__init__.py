@@ -63,16 +63,29 @@ class FaultInjector:
                 return True
         return False
 
+    def _supported_config(self, name: str) -> FaultConfig | None:
+        """Reject unsupported types before selection or execution."""
+        config = self._active_faults.get(name)
+        if config and config.fault_type not in (
+            FaultType.LATENCY,
+            FaultType.ERROR,
+            FaultType.TIMEOUT,
+        ):
+            raise NotImplementedError(
+                f"Unsupported fault type: {config.fault_type.value}"
+            )
+        return config
+
     def should_inject(self, name: str) -> bool:
         """Check if fault should be injected."""
-        config = self._active_faults.get(name)
+        config = self._supported_config(name)
         if not config:
             return False
         return random.random() < config.probability
 
     def inject(self, name: str) -> None:
         """Inject the fault (call after should_inject)."""
-        config = self._active_faults.get(name)
+        config = self._supported_config(name)
         if not config:
             return
 

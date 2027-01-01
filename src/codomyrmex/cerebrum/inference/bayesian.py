@@ -208,6 +208,10 @@ class InferenceEngine:
 
         Returns:
             Dictionary of variable -> posterior distribution
+
+        Raises:
+            InferenceError: Exact inference cannot condition a posterior on
+                unknown variables or evidence with zero probability.
         """
         evidence = evidence or {}
 
@@ -216,6 +220,37 @@ class InferenceEngine:
         if self.method == "mcmc":
             return self._mcmc_inference(query, evidence)
         raise InferenceError(f"Unknown inference method: {self.method}")
+
+    def _conditioned_factor(
+        self, node: str, observed: dict[str, int], position: dict[str, int]
+    ) -> tuple[tuple[str, ...], np.ndarray]:
+        """Build a log factor with observed domain indices fixed before allocation."""
+        nodes = self.network.nodes
+        parents = self.network.parents[node]
+        free = [parent for parent in parents if parent not in observed]
+        free.sort(key=position.__getitem__)
+        scope = tuple(free) if node in observed else (*free, node)
+        shape = tuple(len(nodes[name]["values"]) for name in scope)
+        # Missing CPT rows use the uniform distribution over the full child domain.
+        table = np.full(shape, 1.0 / len(nodes[node]["values"]))
+
+        # Axes follow topological order for broadcasting, but CPT keys always
+        # follow edge insertion order, including the fixed parents.
+        indices = {p: observed[p] for p in parents if p in observed}
+        for index in np.ndindex(shape[: len(free)]):
+            indices.update(zip(free, index, strict=True))
+            key = tuple(nodes[p]["values"][indices[p]] for p in parents)
+            row = self.network.cpt[node].get(key)
+            if row is not None:
+                table[index] = (
+                    row.probabilities[observed[node]]
+                    if node in observed
+                    else row.probabilities
+                )
+        # A fully observed family contributes a scalar, including log(0).
+        with np.errstate(divide="ignore"):
+            np.log(table, out=table)
+        return scope, table
 
     def _variable_elimination(
         self, query: dict[str, Any], evidence: dict[str, Any]
@@ -229,32 +264,74 @@ class InferenceEngine:
         Returns:
             Posterior distributions
         """
-        # For small networks, use brute force enumeration
-        # In practice, this would use proper variable elimination algorithm
-        results = {}
-
         for var in query:
             if var not in self.network.nodes:
                 raise InferenceError(f"Query variable {var} not in network")
+        observed: dict[str, int] = {}
+        for var, value in evidence.items():
+            if var not in self.network.nodes:
+                raise InferenceError(f"Evidence variable {var} not in network")
+            try:
+                observed[var] = self.network.nodes[var]["values"].index(value)
+            except ValueError as exc:
+                raise InferenceError(
+                    f"Evidence has zero probability for {var}"
+                ) from exc
+        if not query and not evidence:
+            return {}
 
-            # Get all possible values
-            values = self.network.nodes[var]["values"]
-            probabilities = []
+        order = self.network.get_topological_order()
+        # Unobserved descendants outside the query sum to one. Avoid building
+        # their tables, which may contain many irrelevant parent combinations.
+        required = set(query) | set(evidence)
+        for node in reversed(order):
+            if node in required:
+                required.update(self.network.parents[node])
+        order = [node for node in order if node in required]
+        position = {node: index for index, node in enumerate(order)}
+        domains = {node: self.network.nodes[node]["values"] for node in order}
+        factors = [self._conditioned_factor(node, observed, position) for node in order]
+        free_order = [node for node in order if node not in observed]
+        targets = [name for name in query if name not in observed]
+        posteriors: dict[str, list[float]] = {}
+        # When every requested value is observed, eliminate all remaining
+        # variables once to check joint support before returning point masses.
+        for target in targets or [None]:
+            active = factors.copy()
+            for hidden in reversed(free_order):
+                if hidden == target:
+                    continue
+                # Sum out a variable only after multiplying every factor that
+                # contains it, including likelihoods from observed descendants.
+                bucket = [factor for factor in active if hidden in factor[0]]
+                active = [factor for factor in active if hidden not in factor[0]]
+                names = {name for axes, _ in bucket for name in axes}
+                scope = tuple(sorted(names, key=position.__getitem__))
+                log_joint = np.zeros(tuple(len(domains[n]) for n in scope))
+                for axes, log_table in bucket:
+                    shape = tuple(len(domains[n]) if n in axes else 1 for n in scope)
+                    log_joint += log_table.reshape(shape)
+                reduced = np.logaddexp.reduce(log_joint, axis=scope.index(hidden))
+                active.append((tuple(n for n in scope if n != hidden), reduced))
 
-            # Compute marginal by summing over all configurations
-            for value in values:
-                prob = self._compute_joint_probability({**evidence, var: value})
-                probabilities.append(prob)
+            weight_shape = () if target is None else (len(domains[target]),)
+            log_weights = np.zeros(weight_shape)
+            for _, factor in active:
+                log_weights += factor
+            peak = log_weights.max()
+            if peak == -np.inf:
+                raise InferenceError("Evidence has zero probability")
+            if target is not None:
+                posteriors[target] = np.exp(log_weights - peak).tolist()
 
-            # Normalize
-            total = sum(probabilities)
-            if total > 0:
-                probabilities = [p / total for p in probabilities]
+        results = {}
+        for var in query:
+            if var in observed:
+                probabilities = [0.0] * len(domains[var])
+                probabilities[observed[var]] = 1.0
             else:
-                probabilities = [1.0 / len(values)] * len(values)
-
-            results[var] = Distribution(values, probabilities)
-
+                probabilities = posteriors[var]
+            results[var] = Distribution(domains[var], probabilities)
         return results
 
     def _compute_joint_probability(self, assignment: dict[str, Any]) -> float:

@@ -24,4 +24,4 @@ launching multiagent dispatch.
 
 - **Human overview**: [README.md](README.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)
-- **Source module**: [../../../../agents/codex](../../../../agents/codex)
+- **Source module**: [../../../../src/codomyrmex/agents/codex](../../../../src/codomyrmex/agents/codex)

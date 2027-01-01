@@ -36,7 +36,7 @@ class SemanticRouter:
 
     Routes are defined by example utterances. During routing, the input is embedded
     and compared to all route examples via cosine similarity.
-    The route with highest mean similarity (above threshold) is selected.
+    Select the highest-scoring example that meets its route's threshold.
     """
 
     def __init__(self, embedding_dim: int = 64):
@@ -87,7 +87,7 @@ class SemanticRouter:
 
         query_emb = self._embed_fn(text)
 
-        best_route = None
+        best_match = None
         best_score = -1.0
 
         for route in self.routes.values():
@@ -99,14 +99,16 @@ class SemanticRouter:
             sims = np.where(norms > 1e-9, dots / norms, 0.0)
             score = float(np.max(sims))
 
-            if score > best_score:
-                best_score = score
-                best_route = route
+            best_score = max(best_score, score)
+            if score >= route.threshold and (
+                best_match is None or score > best_match.score
+            ):
+                best_match = RouteMatch(
+                    route_name=route.name, score=score, matched=True
+                )
 
-        if best_route and best_score >= best_route.threshold:
-            return RouteMatch(
-                route_name=best_route.name, score=best_score, matched=True
-            )
+        if best_match is not None:
+            return best_match
 
         return RouteMatch(route_name="no_match", score=best_score, matched=False)
 

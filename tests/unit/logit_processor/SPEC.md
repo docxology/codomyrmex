@@ -14,7 +14,7 @@ Specification for the `logit_processor` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/logit_processor/
     __init__.py
     test_logit_processor.py
@@ -32,4 +32,4 @@ tests/unit/logit_processor/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../logit_processor/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/logit_processor/)

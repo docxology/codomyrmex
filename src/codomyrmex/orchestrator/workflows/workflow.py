@@ -214,26 +214,27 @@ class Workflow:
         failed_tasks: set[str],
         skipped_tasks: set[str],
     ) -> bool:
-        """Mark pending tasks with failed dependencies as SKIPPED.
+        """Skip pending tasks whose dependencies failed or were skipped.
 
         Returns True if at least one task was newly skipped (so the main
         loop should re-evaluate), False if a deadlock is detected.
         """
         any_skipped = False
         for name, task in self.tasks.items():
-            if task.status == TaskStatus.PENDING:
-                if not task.dependencies.isdisjoint(failed_tasks):
-                    self.logger.warning(
-                        "Task '%s' skipped due to failed dependencies.", name
-                    )
-                    task.status = TaskStatus.SKIPPED
-                    task.error = Exception("Dependency failed")
-                    skipped_tasks.add(name)
-                    self.task_results[name] = task.get_result()
-                    self._emit_progress(
-                        name, "skipped", {"reason": "dependency_failed"}
-                    )
-                    any_skipped = True
+            if task.status != TaskStatus.PENDING:
+                continue
+            failed = not task.dependencies.isdisjoint(failed_tasks)
+            if failed or not task.dependencies.isdisjoint(skipped_tasks):
+                reason = "failed" if failed else "skipped"
+                self.logger.warning(
+                    "Task '%s' skipped because a dependency %s.", name, reason
+                )
+                task.status = TaskStatus.SKIPPED
+                task.error = WorkflowError(f"Dependency {reason}")
+                skipped_tasks.add(name)
+                self.task_results[name] = task.get_result()
+                self._emit_progress(name, "skipped", {"reason": f"dependency_{reason}"})
+                any_skipped = True
         return any_skipped
 
     async def _launch_batch(self, runnable: list["Task"]) -> list[Any]:
@@ -443,8 +444,15 @@ class Workflow:
             # Inject task results into kwargs if action accepts them
             kwargs = task.kwargs.copy()
             if "_task_results" not in kwargs:
-                # Allow tasks to access previous results
-                kwargs["_task_results"] = self.task_results
+                try:
+                    inspect.signature(task.action).bind_partial(
+                        *task.args, **kwargs, _task_results=self.task_results
+                    )
+                except (TypeError, ValueError):
+                    # Uninspectable callable or keyword not accepted/already bound.
+                    pass
+                else:
+                    kwargs["_task_results"] = self.task_results
 
             if inspect.iscoroutinefunction(task.action):
                 if task.timeout:
@@ -454,9 +462,6 @@ class Workflow:
                 return await task.action(*task.args, **kwargs)
             # Run sync functions in thread pool to avoid blocking
             loop = asyncio.get_running_loop()
-            # Remove injected results for sync functions that might not expect them
-            if "_task_results" in kwargs and "_task_results" not in task.kwargs:
-                del kwargs["_task_results"]
 
             def func():
                 return task.action(*task.args, **kwargs)

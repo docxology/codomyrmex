@@ -3,7 +3,11 @@
 import asyncio
 import socket
 import time
+import urllib.error
+import urllib.request
 from abc import ABC, abstractmethod
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from codomyrmex.logging_monitoring import get_logger
@@ -31,6 +35,13 @@ class HealthCheck(ABC):
         return await loop.run_in_executor(None, self.check)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Inspect the original redirect when a 3xx response is expected."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class HTTPHealthCheck(HealthCheck):
     """HTTP endpoint health check."""
 
@@ -54,48 +65,52 @@ class HTTPHealthCheck(HealthCheck):
 
     def check(self) -> HealthCheckResult:
         """Perform HTTP request and validate status/body."""
-        import urllib.error
-        import urllib.request
-
-        start = time.time()
+        start = time.monotonic()
         try:
             req = urllib.request.Request(
                 self.url, method=self.method, headers=self.headers
             )
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                latency_ms = (time.time() - start) * 1000
-                body = resp.read().decode("utf-8")
-                code = resp.status
-
-                if code != self.expected_status:
-                    return HealthCheckResult(
-                        self.name,
-                        HealthStatus.UNHEALTHY,
-                        f"Expected status {self.expected_status}, got {code}",
-                        latency_ms,
-                        details={"status_code": code},
-                    )
-                if self.expected_body and self.expected_body not in body:
-                    return HealthCheckResult(
-                        self.name,
-                        HealthStatus.UNHEALTHY,
-                        "Response body mismatch",
-                        latency_ms,
-                    )
-                return HealthCheckResult(
-                    self.name,
-                    HealthStatus.HEALTHY,
-                    "OK",
-                    latency_ms,
-                    details={"status_code": code},
-                )
-        except Exception as e:
-            if isinstance(e, urllib.error.HTTPError):
-                e.close()  # urlopen raised before the response could be closed
-            latency_ms = (time.time() - start) * 1000
-            logger.debug("HTTP health check failed for %s: %s", self.url, e)
+            if 300 <= self.expected_status < 400:
+                opener = urllib.request.build_opener(_NoRedirect()).open
+            else:
+                opener = urllib.request.urlopen
+            return self._check_response(partial(opener, req, timeout=self.timeout))
+        except Exception as exc:
+            logger.debug("HTTP health check failed for %s: %s", self.url, exc)
             return HealthCheckResult(
-                self.name, HealthStatus.UNHEALTHY, str(e), latency_ms
+                self.name,
+                HealthStatus.UNHEALTHY,
+                str(exc),
+                (time.monotonic() - start) * 1000,
+            )
+
+    def _check_response(self, open_response: Callable[[], Any]) -> HealthCheckResult:
+        """Validate and close both ordinary responses and urllib HTTP errors."""
+        start = time.monotonic()
+        try:
+            response = open_response()
+        except urllib.error.HTTPError as exc:
+            response = exc
+
+        with response as resp:
+            code = resp.status
+            if code != self.expected_status:
+                status = HealthStatus.UNHEALTHY
+                message = f"Expected status {self.expected_status}, got {code}"
+            elif self.expected_body and self.expected_body not in resp.read().decode(
+                "utf-8", errors="replace"
+            ):
+                status = HealthStatus.UNHEALTHY
+                message = "Response body mismatch"
+            else:
+                status = HealthStatus.HEALTHY
+                message = "OK"
+            return HealthCheckResult(
+                self.name,
+                status,
+                message,
+                (time.monotonic() - start) * 1000,
+                details={"status_code": code},
             )
 
 

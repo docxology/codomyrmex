@@ -17,23 +17,35 @@ Core implementation of test_project analysis capabilities. Provides a complete, 
 ### analyzer.py
 
 - **Class**: `AnalysisResult` (dataclass)
-  - `file_path: Path`, `metrics: Dict`, `issues: List`, `patterns: List`
+    - `file_path: Path`, `metrics: Dict`, `issues: List`, `patterns: List`
 - **Class**: `ProjectAnalyzer`
-  - `analyze(target_path: Path)` → `Dict[str, Any]`
+    - `analyze(target_path: Path)` → `Dict[str, Any]`
+    - Excludes `test_*` filenames and configured directory trees before running quality and complexity checks.
+
+### Local integrations
+
+- `KnowledgeSearch.full_text_search` searches the current index or replaces it
+  with the supplied documents, preserving identifiers and metadata.
+- `GitWorkflow.analyze_history` returns up to ten files from the repository's
+  code churn report. `max_commits` bounds the commit count. Contributor and
+  churn summaries use all available repository history.
+- `SecurityAudit.project_deps` reports the requested directory layout and the
+  current environment's package import status. `audit_path` reports counts
+  for available local code and pattern checks without contacting dependency services.
 
 ### visualizer.py
 
 - **Class**: `ChartConfig` (dataclass)
 - **Class**: `DataVisualizer`
-  - `create_dashboard(results)` → `Path`
-  - `visualize_metrics(metrics, config)` → `Path`
+    - `create_dashboard(results)` → `Path`
+    - `visualize_metrics(metrics, config)` → `Path`
 
 ### reporter.py
 
 - **Class**: `ReportConfig` (dataclass)
 - **Class**: `ReportGenerator`
-  - `generate(results, config)` → `Path`
-  - `generate_all_formats(results)` → `Dict[str, Path]`
+    - `generate(results, config)` → `Path`
+    - `generate_all_formats(results)` → `Dict[str, Path]`
 
 ### pipeline.py
 
@@ -41,8 +53,8 @@ Core implementation of test_project analysis capabilities. Provides a complete, 
 - **Class**: `PipelineStep` (dataclass)
 - **Class**: `PipelineResult` (dataclass)
 - **Class**: `AnalysisPipeline`
-  - `add_step(name, handler, dependencies)` → `None`
-  - `execute(target_path)` → `PipelineResult`
+    - `add_step(name, handler, dependencies)` → `None`
+    - `execute(target_path)` → `PipelineResult`
 
 ## Navigation
 

@@ -1,6 +1,8 @@
 """Jinja2LikeEngine: control structures (for/if) + filters."""
 
+import ast
 import html
+import operator
 import re
 from collections.abc import Callable
 from typing import Any
@@ -10,6 +12,48 @@ from codomyrmex.logging_monitoring import get_logger
 from .base import TemplateEngine
 
 logger = get_logger(__name__)
+
+_COMPARISONS: dict[type[ast.cmpop], Callable[[Any, Any], bool]] = {
+    ast.Eq: operator.eq,
+    ast.NotEq: operator.ne,
+    ast.Gt: operator.gt,
+    ast.GtE: operator.ge,
+    ast.Lt: operator.lt,
+    ast.LtE: operator.le,
+    ast.In: lambda value, items: value in items,
+    ast.NotIn: lambda value, items: value not in items,
+}
+
+# Skip quoted text, indexes and filter arguments before recognizing operators.
+# Only a synthetic sequence of operand names and these operators reaches ast.
+_QUOTED = r"""(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")"""
+_CONDITION_TOKEN = re.compile(
+    rf"""{_QUOTED}|\[[^\]]*\]|\|\s*\w+\s*\((?:{_QUOTED}|[^'"()])*\)"""
+    r"|(?P<op>==|!=|>=|<=|[<>()]|(?<![\w.])(?:and|or|not|in)(?![\w.]))"
+)
+
+
+def _condition_syntax(condition: str) -> tuple[ast.expr, dict[str, str]]:
+    """Parse operator precedence while preserving the original template operands."""
+    operands: dict[str, str] = {}
+    tokens = []
+    start = 0
+
+    def operand(text: str) -> None:
+        if text.strip():
+            name = f"term{len(operands)}"
+            operands[name] = text.strip()
+            tokens.append(name)
+
+    for match in _CONDITION_TOKEN.finditer(condition):
+        if match["op"] is None:
+            continue
+        operand(condition[start : match.start()])
+        tokens.append(match["op"])
+        start = match.end()
+    operand(condition[start:])
+    return ast.parse(" ".join(tokens), mode="eval").body, operands
+
 
 _VAR_PATTERN = re.compile(r"\{\{\s*(.+?)\s*\}\}")
 _FOR_PATTERN = re.compile(
@@ -176,39 +220,36 @@ class Jinja2LikeEngine(TemplateEngine):
         return template
 
     def _evaluate_condition(self, condition: str, context: dict[str, Any]) -> bool:
-        """Evaluate a condition expression supporting comparisons, and/or/not."""
+        """Parse precedence only. Resolve operands with the template language."""
         condition = condition.strip()
+        try:
+            tree, operands = _condition_syntax(condition)
+        except SyntaxError:
+            return bool(self._parse_expression(condition, context))
 
-        for op, func in [
-            (" == ", lambda a, b: a == b),
-            (" != ", lambda a, b: a != b),
-            (" >= ", lambda a, b: a >= b),
-            (" <= ", lambda a, b: a <= b),
-            (" > ", lambda a, b: a > b),
-            (" < ", lambda a, b: a < b),
-            (" in ", lambda a, b: a in b),
-        ]:
-            if op in condition:
-                left, right = condition.split(op, 1)
-                return func(
-                    self._parse_expression(left, context),
-                    self._parse_expression(right, context),
-                )
+        def resolve(node: ast.expr) -> Any:
+            if isinstance(node, ast.BoolOp):
+                combine = any if isinstance(node.op, ast.Or) else all
+                return combine(resolve(part) for part in node.values)
+            if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+                return not resolve(node.operand)
+            if isinstance(node, ast.Compare):
+                left = resolve(node.left)
+                for op, operand in zip(node.ops, node.comparators, strict=True):
+                    compare = _COMPARISONS.get(type(op))
+                    if compare is None:
+                        return False
+                    right = resolve(operand)
+                    if not compare(left, right):
+                        return False
+                    left = right
+                return True
 
-        if condition.startswith("not "):
-            return not self._evaluate_condition(condition[4:], context)
+            if isinstance(node, ast.Name):
+                return self._parse_expression(operands[node.id], context)
+            return None
 
-        if " and " in condition:
-            return all(
-                self._evaluate_condition(p, context) for p in condition.split(" and ")
-            )
-
-        if " or " in condition:
-            return any(
-                self._evaluate_condition(p, context) for p in condition.split(" or ")
-            )
-
-        return bool(self._parse_expression(condition, context))
+        return bool(resolve(tree))
 
     def _process_if_blocks(self, template: str, context: dict[str, Any]) -> str:
         """Process {% if condition %} / {% else %} / {% endif %} blocks."""

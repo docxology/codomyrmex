@@ -1,13 +1,11 @@
-"""
-Unit tests for Infomaniak base.
+"""Context management and connection validation with real resource state."""
 
-Zero ``unittest.stub`` — uses ``Stub`` from ``conftest.py``.
-"""
-
+from io import BytesIO
 from typing import Any, cast
 
 import pytest
-from _stubs import Stub
+from tests._fakes.cloud_openstack import FakeOpenStack
+from tests._fakes.cloud_storage import FakeS3
 
 # =========================================================================
 
@@ -19,20 +17,20 @@ class TestInfomaniakOpenStackBaseClass:
         """__exit__ calls close()."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub()
-        client = InfomaniakOpenStackBase(stub_conn)
+        connection = FakeOpenStack()
+        client = InfomaniakOpenStackBase(connection)
         client.__enter__()
         result = client.__exit__(None, None, None)
 
         assert result is False
-        stub_conn.close.assert_called_once()
+        assert connection.closed
 
     def test_exit_does_not_suppress_exception(self):
         """__exit__ returns False — does not suppress exceptions."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub()
-        client = InfomaniakOpenStackBase(stub_conn)
+        connection = FakeOpenStack()
+        client = InfomaniakOpenStackBase(connection)
 
         result = client.__exit__(ValueError, ValueError("boom"), None)
         assert result is False
@@ -41,37 +39,39 @@ class TestInfomaniakOpenStackBaseClass:
         """close() logs warning when conn.close() raises."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub()
-        stub_conn.close.side_effect = RuntimeError("close failed")
+        connection = BytesIO()
 
-        client = InfomaniakOpenStackBase(stub_conn)
-        # Should not raise
+        client = InfomaniakOpenStackBase(connection)
+        with connection.getbuffer():
+            # BytesIO refuses to close while a live view exists.
+            client.close()
+            assert not connection.closed
         client.close()
+        assert connection.closed
 
     def test_close_no_close_method(self):
         """close() is safe when connection has no close() method."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub(spec=[])  # no close attribute
-        client = InfomaniakOpenStackBase(stub_conn)
+        connection = object()  # no close attribute
+        client = InfomaniakOpenStackBase(connection)
         client.close()  # Should not raise
 
     def test_validate_connection_success(self):
         """validate_connection returns True on success."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub()
-        stub_conn.identity.projects.return_value = []
-        client = InfomaniakOpenStackBase(stub_conn)
+        connection = FakeOpenStack()
+        client = InfomaniakOpenStackBase(connection)
         assert client.validate_connection() is True
 
     def test_validate_connection_failure(self):
         """validate_connection returns False on exception."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakOpenStackBase
 
-        stub_conn = Stub()
-        stub_conn.identity.projects.side_effect = Exception("auth expired")
-        client = InfomaniakOpenStackBase(stub_conn)
+        connection = FakeOpenStack()
+        connection.close()
+        client = InfomaniakOpenStackBase(connection)
         assert client.validate_connection() is False
 
     def test_service_name_default(self):
@@ -88,8 +88,8 @@ class TestInfomaniakS3BaseClass:
         """Context manager protocol enters and exits cleanly."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
-        stub_client = Stub()
-        s3 = InfomaniakS3Base(stub_client)
+        storage = FakeS3()
+        s3 = InfomaniakS3Base(storage)
         assert s3.__enter__() is s3
         assert s3.__exit__(None, None, None) is False
 
@@ -97,27 +97,26 @@ class TestInfomaniakS3BaseClass:
         """close() is a no-op for S3 (boto3 doesn't need explicit close)."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
-        stub_client = Stub()
-        s3 = InfomaniakS3Base(stub_client)
+        storage = FakeS3()
+        s3 = InfomaniakS3Base(storage)
         s3.close()
-        # No assertions needed — just verify no exceptions
+        assert s3.validate_connection()
 
     def test_validate_connection_success(self):
         """validate_connection returns True when list_buckets succeeds."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
-        stub_client = Stub()
-        stub_client.list_buckets.return_value = {"Buckets": []}
-        s3 = InfomaniakS3Base(stub_client)
+        storage = FakeS3()
+        s3 = InfomaniakS3Base(storage)
         assert s3.validate_connection() is True
 
     def test_validate_connection_failure(self):
         """validate_connection returns False on exception."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
-        stub_client = Stub()
-        stub_client.list_buckets.side_effect = Exception("invalid creds")
-        s3 = InfomaniakS3Base(stub_client)
+        storage = FakeS3()
+        storage.close()
+        s3 = InfomaniakS3Base(storage)
         assert s3.validate_connection() is False
 
     def test_default_constants(self):
@@ -131,8 +130,8 @@ class TestInfomaniakS3BaseClass:
         """__exit__ returns False — does not suppress exceptions."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakS3Base
 
-        stub_client = Stub()
-        s3 = InfomaniakS3Base(stub_client)
+        storage = FakeS3()
+        s3 = InfomaniakS3Base(storage)
         result = s3.__exit__(TypeError, TypeError("bad"), None)
         assert result is False
 
@@ -152,11 +151,14 @@ class TestInfomaniakRESTBaseClass:
         from codomyrmex.cloud.infomaniak.base import InfomaniakRESTBase
 
         client = InfomaniakRESTBase(token="t")
-        stub_session = Stub()
-        stub_session.close.side_effect = RuntimeError("close boom")
-        cast("Any", client)._session = stub_session
-        # Should not raise
+        client._session.close()
+        stream = BytesIO()
+        cast("Any", client)._session = stream
+        with stream.getbuffer():
+            client.close()
+            assert not stream.closed
         client.close()
+        assert stream.closed
 
     def test_close_no_session(self):
         """close() is safe when _session doesn't exist."""
@@ -167,7 +169,7 @@ class TestInfomaniakRESTBaseClass:
         client.close()  # Should not raise
 
     def test_validate_connection_base_returns_true(self):
-        """Base validate_connection() returns True (stub)."""
+        """Base validate_connection() accepts the session."""
         from codomyrmex.cloud.infomaniak.base import InfomaniakRESTBase
 
         client = InfomaniakRESTBase(token="t")
@@ -201,8 +203,3 @@ class TestInfomaniakRESTBaseClass:
         client = InfomaniakRESTBase(token="t")
         result = client.__exit__(ValueError, ValueError("test"), None)
         assert result is False
-
-
-# =========================================================================
-# Test Auth Module
-# =========================================================================

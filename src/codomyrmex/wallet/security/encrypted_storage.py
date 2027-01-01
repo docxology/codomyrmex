@@ -14,6 +14,9 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from codomyrmex.logging_monitoring import get_logger
 
 logger = get_logger(__name__)
@@ -57,14 +60,12 @@ class EncryptedEntry:
 class EncryptedStore:
     """In-memory encrypted credential vault.
 
-    Uses HMAC-SHA256 for key derivation and XOR-based encryption
-    (a simplified model — in production, use ``cryptography.fernet``
-    or ``AES-GCM``).  The API is designed for drop-in replacement
-    with a real crypto backend.
+    Uses HMAC-SHA256 to derive an entry-specific AES-256-GCM key from
+    a high-entropy master key. The credential label is authenticated.
 
     Usage::
 
-        store = EncryptedStore(master_key=b"my-secret-key")
+        store = EncryptedStore()
         store.put("api_key", "sk-abc123")
         value = store.get("api_key")
         assert value == "sk-abc123"
@@ -92,11 +93,10 @@ class EncryptedStore:
         Returns:
             The stored ``EncryptedEntry``.
         """
-        nonce = os.urandom(16)
-        derived_key = self._derive_key(key, nonce)
-        plaintext_bytes = value.encode("utf-8")
-        ciphertext_bytes = self._xor_encrypt(plaintext_bytes, derived_key)
-        tag = hmac.new(derived_key, ciphertext_bytes, hashlib.sha256).digest()
+        nonce = os.urandom(12)
+        cipher = AESGCM(self._derive_key(key, nonce))
+        sealed = cipher.encrypt(nonce, value.encode("utf-8"), key.encode("utf-8"))
+        ciphertext_bytes, tag = sealed[:-16], sealed[-16:]
 
         now = time.time()
         entry = EncryptedEntry(
@@ -119,25 +119,24 @@ class EncryptedStore:
             key: Credential identifier.
 
         Returns:
-            Decrypted value, or ``None`` if not found.
+            Decrypted value, or ``None`` if missing, malformed or unauthenticated.
         """
         entry = self._entries.get(key)
         if entry is None:
             return None
 
-        nonce = base64.b64decode(entry.nonce)
-        derived_key = self._derive_key(key, nonce)
-        ciphertext_bytes = base64.b64decode(entry.ciphertext)
-
-        # Verify integrity
-        expected_tag = hmac.new(derived_key, ciphertext_bytes, hashlib.sha256).digest()
-        actual_tag = base64.b64decode(entry.tag)
-        if not hmac.compare_digest(expected_tag, actual_tag):
-            logger.error("Integrity check failed", extra={"key": key})
+        try:
+            nonce = base64.b64decode(entry.nonce, validate=True)
+            ciphertext = base64.b64decode(entry.ciphertext, validate=True)
+            tag = base64.b64decode(entry.tag, validate=True)
+            if entry.key != key or len(nonce) != 12 or len(tag) != 16:
+                return None
+            cipher = AESGCM(self._derive_key(key, nonce))
+            plaintext = cipher.decrypt(nonce, ciphertext + tag, key.encode("utf-8"))
+            return plaintext.decode("utf-8")
+        except (InvalidTag, TypeError, ValueError):
+            logger.error("Credential integrity check failed")
             return None
-
-        plaintext_bytes = self._xor_encrypt(ciphertext_bytes, derived_key)
-        return plaintext_bytes.decode("utf-8")
 
     def delete(self, key: str) -> bool:
         """Delete a credential.
@@ -175,24 +174,19 @@ class EncryptedStore:
         Returns:
             Number of credentials re-encrypted.
         """
-        # Decrypt all with old key, re-encrypt with new
-        decrypted: dict[str, str] = {}
-        for key in list(self._entries.keys()):
+        if not new_key:
+            raise ValueError("A nonempty master key is required")
+        replacement = EncryptedStore(new_key)
+        for key, entry in self._entries.items():
             value = self.get(key)
-            if value is not None:
-                decrypted[key] = value
+            if value is None:
+                raise ValueError("Cannot rotate after an integrity check failure")
+            replacement.put(key, value).created_at = entry.created_at
 
-        self._master_key = new_key
-        self._entries.clear()
-
-        for key, value in decrypted.items():
-            self.put(key, value)
-
-        logger.info(
-            "Master key rotated",
-            extra={"credentials_rotated": len(decrypted)},
-        )
-        return len(decrypted)
+        self._master_key = replacement._master_key
+        self._entries = replacement._entries
+        logger.info("Master key rotated", extra={"credentials_rotated": self.size})
+        return self.size
 
     def _derive_key(self, label: str, nonce: bytes) -> bytes:
         """Derive an entry-specific key from master key + label + nonce."""
@@ -201,12 +195,6 @@ class EncryptedStore:
             label.encode("utf-8") + nonce,
             hashlib.sha256,
         ).digest()
-
-    @staticmethod
-    def _xor_encrypt(data: bytes, key: bytes) -> bytes:
-        """XOR-based encryption (symmetric — same for encrypt/decrypt)."""
-        key_extended = key * (len(data) // len(key) + 1)
-        return bytes(a ^ b for a, b in zip(data, key_extended, strict=False))
 
 
 __all__ = [

@@ -15,7 +15,7 @@ The Bayesian brain hypothesis (Tenenbaum et al., 2011) reframes cognition as pro
 ## Architectural Mapping
 
 | Cognitive Architecture Component | Module | Source Path | Implementation |
-|---------------------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Declarative memory (semantic) | agentic_memory | [`memory.py`](../../src/codomyrmex/agentic_memory/) | Persistent stores; retrieval by similarity and activation |
 | Working memory buffer | cerebrum/core | [`core/`](../../src/codomyrmex/cerebrum/core/) | Bounded short-term state for active reasoning context |
 | Case-Based Reasoning | cerebrum/core | [`core/`](../../src/codomyrmex/cerebrum/core/) | CaseBase, CaseRetriever with similarity metrics; 4R cycle |
@@ -59,7 +59,7 @@ The Bayesian brain hypothesis (Tenenbaum et al., 2011) reframes cognition as pro
 - [Memory and Forgetting](../bio/memory_and_forgetting.md) -- The biological perspective on memory architecture
 - [Free Energy Principle](../bio/free_energy.md) -- The biological framing of Bayesian brain theory
 
-*Docxology references*: [enactive_inference_model](https://github.com/docxology/enactive_inference_model) (hierarchical cognitive model with Thoughtseeds framework), [InsightSpike-AI](https://github.com/docxology/InsightSpike-AI) (computational model of cognitive insight via structural isomorphism), [cogames](https://github.com/docxology/cogames) (multi-agent cooperative cognition)
+*Docxology references*: [enactive_inference_model](https://github.com/docxology/enactive_inference_model) (hierarchical cognitive model with Thoughtseeds framework), InsightSpike-AI (computational model of cognitive insight via structural isomorphism), cogames (multi-agent cooperative cognition)
 
 ---
 

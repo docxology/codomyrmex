@@ -15,7 +15,7 @@ In-memory key store with `dict[str, APIKey]` backing. Keys are prefixed tokens g
 ### `APIKeyManager`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `generate` | `user_id, permissions, ttl_seconds, rate_limit, label` | `str` | Generate a new API key with optional TTL and rate limit |
 | `validate` | `key_str: str` | `APIKey \ | None` Validate key; returns metadata if valid, `None` if expired/revoked/unknown |
 | `revoke` | `key_str: str` | `bool` | Revoke a key (marks `revoked=True`) |
@@ -28,11 +28,11 @@ Constructor: `prefix: str = "codomyrmex"`
 ### `APIKey` (dataclass)
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | `key` | `str` | The API key string |
 | `user_id` | `str` | Key owner |
 | `permissions` | `list[str]` | Granted permissions |
-| `expires_at` | `float \ | None` Expiry timestamp (`None` = no expiry) |
+| `expires_at` | `float \ | None`Expiry timestamp (`None` = no expiry) |
 | `rate_limit` | `int` | Max requests per minute (0 = unlimited) |
 | `revoked` | `bool` | Whether the key is revoked |
 | `is_valid` | `bool` (property) | `not revoked and not is_expired` |
@@ -45,7 +45,10 @@ Constructor: `prefix: str = "codomyrmex"`
 ## Constraints
 
 - Keys are stored in-memory only; no persistence layer.
-- `validate()` increments `request_count` as a side effect (for rate-limit tracking).
+- `validate()` enforces each positive rate limit over a rolling 60-second window
+  within one manager. It returns `None` when the window is full. Only admitted
+  requests increment the lifetime `request_count`.
+- `rotate()` returns `None` for unknown, expired, and revoked keys.
 - Zero-mock: real key generation only, `NotImplementedError` for unimplemented paths.
 
 ## Error Handling

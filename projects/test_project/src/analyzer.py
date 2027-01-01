@@ -240,6 +240,7 @@ class ProjectAnalyzer:
         lines = content.split("\n")
 
         # 1. Integration with codomyrmex.static_analysis
+        from codomyrmex.coding.static_analysis.models import AnalysisType
         from codomyrmex.coding.static_analysis.static_analyzer import (
             StaticAnalyzer,
         )
@@ -247,7 +248,7 @@ class ProjectAnalyzer:
         analyzer = StaticAnalyzer()
         try:
             static_results = analyzer.analyze_file(
-                str(file_path), ["QUALITY", "COMPLEXITY"]
+                str(file_path), [AnalysisType.QUALITY, AnalysisType.COMPLEXITY]
             )
             for res in static_results:
                 result.issues.append(
@@ -332,23 +333,18 @@ class ProjectAnalyzer:
 
     def _should_exclude(self, path: Path) -> bool:
         """Check if path should be excluded from analysis."""
-        path_str = str(path)
-        filename = path.name
-
         for pattern in self.exclude_patterns:
-            # Handle different pattern types
-            if pattern.startswith("**/"):
-                # Directory patterns like **/__pycache__/**
-                check = pattern.replace("**", "").replace("*", "").strip("/")
-                if check and f"/{check}/" in path_str:
+            if pattern.startswith("**/") and pattern.endswith("/**"):
+                directory = pattern[3:-3]
+                if directory and any(
+                    parent.match(directory) for parent in path.parents
+                ):
                     return True
             elif pattern.startswith("*"):
-                # Filename patterns like **/test_* - check filename only
-                check = pattern.replace("**", "").replace("*", "").strip("/")
-                if check and filename.startswith(check.lstrip("_")):
+                # Match a filename at any depth, including the analysis root.
+                if path.match(pattern.removeprefix("**/")):
                     return True
-            # Direct match
-            elif pattern in path_str:
+            elif pattern in str(path):
                 return True
         return False
 

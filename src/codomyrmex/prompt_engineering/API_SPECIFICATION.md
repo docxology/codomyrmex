@@ -13,7 +13,7 @@ The `prompt_engineering` module provides template management, version tracking, 
 A reusable prompt template with `{variable_name}` placeholders.
 
 | Field | Type | Default | Description |
-|:------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `name` | `str` | (required) | Template name |
 | `template_str` | `str` | (required) | Template string with `{var}` placeholders |
 | `variables` | `list[str]` | auto-detected | Expected variable names |
@@ -23,7 +23,7 @@ A reusable prompt template with `{variable_name}` placeholders.
 **Methods:**
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `render` | `(**kwargs: Any) -> str` | `str` | Render with variable values. Raises `KeyError` if missing |
 | `validate` | `(**kwargs: Any) -> list[str]` | `list[str]` | List of missing variable names |
 | `to_dict` | `() -> dict[str, Any]` | `dict` | Convert to dictionary |
@@ -38,7 +38,7 @@ TemplateRegistry(config: Any | None = None)
 ```
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `add` | `(template: PromptTemplate) -> None` | `None` | Register. Raises `ValueError` if name exists |
 | `update` | `(template: PromptTemplate) -> None` | `None` | Add or replace |
 | `get` | `(name: str) -> PromptTemplate` | `PromptTemplate` | Retrieve. Raises `KeyError` if not found |
@@ -67,7 +67,7 @@ Returns the module-level default template registry singleton.
 ### PromptVersion (dataclass)
 
 | Field | Type | Default | Description |
-|:------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `version` | `str` | (required) | Version string (e.g., "1.0.0") |
 | `template` | `PromptTemplate` | (required) | The template at this version |
 | `created_at` | `datetime` | now (UTC) | Creation timestamp |
@@ -86,8 +86,8 @@ VersionManager()
 ```
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
-| `create_version` | `(template, changelog, author, bump, version_override) -> PromptVersion` | `PromptVersion` | Create new version (auto-increments) |
+| :--- | :--- | :--- | :--- |
+| `create_version` | `(template, changelog, author, bump, version_override) -> PromptVersion` | `PromptVersion` | Save an independent snapshot without changing the input template. The version auto-increments by default. |
 | `get_version` | `(template_name, version=None) -> PromptVersion` | `PromptVersion` | Get specific or latest version |
 | `list_versions` | `(template_name) -> list[PromptVersion]` | `list[PromptVersion]` | All versions chronologically |
 | `list_template_names` | `() -> list[str]` | `list[str]` | All template names with versions |
@@ -100,7 +100,7 @@ VersionManager()
 **`create_version()` parameters:**
 
 | Parameter | Type | Default | Description |
-|:----------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `template` | `PromptTemplate` | (required) | Template to version |
 | `changelog` | `str` | `""` | Change description |
 | `author` | `str` | `""` | Author name |
@@ -114,7 +114,7 @@ VersionManager()
 ### OptimizationStrategy (Enum)
 
 | Value | Description |
-|:------|:------------|
+| :--- | :--- |
 | `CONCISE` | Reduce verbosity, remove filler phrases |
 | `DETAILED` | Add structure with role, task, constraints, output format sections |
 | `CHAIN_OF_THOUGHT` | Add step-by-step reasoning scaffold |
@@ -123,7 +123,7 @@ VersionManager()
 ### OptimizationResult (dataclass)
 
 | Field | Type | Default | Description |
-|:------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `original` | `PromptTemplate` | (required) | Original template |
 | `optimized` | `PromptTemplate` | (required) | Optimized template |
 | `strategy` | `OptimizationStrategy` | (required) | Strategy used |
@@ -133,7 +133,7 @@ VersionManager()
 **Properties:**
 
 | Property | Type | Description |
-|:---------|:-----|:------------|
+| :--- | :--- | :--- |
 | `token_reduction_estimate` | `float` | Ratio of optimized/original word count (< 1.0 = shorter) |
 
 ### PromptOptimizer
@@ -143,7 +143,7 @@ PromptOptimizer()
 ```
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `optimize` | `(template, strategy, **kwargs) -> OptimizationResult` | `OptimizationResult` | Optimize with strategy. Raises `ValueError` for unknown strategy |
 | `bulk_optimize` | `(templates, strategy, **kwargs) -> list[OptimizationResult]` | `list[OptimizationResult]` | Optimize multiple templates |
 | `available_strategies` | `() -> list[str]` | `list[str]` | Sorted strategy value strings |
@@ -156,7 +156,7 @@ PromptOptimizer()
 ### EvaluationCriteria (dataclass)
 
 | Field | Type | Default | Description |
-|:------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `name` | `str` | (required) | Criterion name |
 | `weight` | `float` | (required) | Weight for weighted average |
 | `scorer_fn` | `Callable[[str, str], float]` | (required) | Takes (prompt, response), returns 0.0-1.0 |
@@ -165,13 +165,13 @@ PromptOptimizer()
 **Methods:**
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `score` | `(prompt: str, response: str) -> float` | `float` | Run scorer, clamped to 0.0-1.0 |
 
 ### EvaluationResult (dataclass)
 
 | Field | Type | Default | Description |
-|:------|:-----|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `prompt` | `str` | (required) | The evaluated prompt |
 | `response` | `str` | (required) | The evaluated response |
 | `scores` | `dict[str, float]` | `{}` | Per-criterion scores |
@@ -202,7 +202,7 @@ PromptEvaluator(criteria: list[EvaluationCriteria] | None = None)
 ```
 
 | Method | Signature | Returns | Description |
-|:-------|:----------|:--------|:------------|
+| :--- | :--- | :--- | :--- |
 | `evaluate` | `(prompt, response, criteria=None) -> EvaluationResult` | `EvaluationResult` | Evaluate a pair |
 | `evaluate_batch` | `(pairs: list[tuple[str, str]]) -> list[EvaluationResult]` | `list[EvaluationResult]` | Evaluate multiple pairs |
 | `compare_responses` | `(prompt, responses) -> dict` | `dict` | Compare responses with rankings and stats |
@@ -215,7 +215,7 @@ PromptEvaluator(criteria: list[EvaluationCriteria] | None = None)
 ## Error Handling
 
 | Exception | Raised When |
-|:----------|:------------|
+| :--- | :--- |
 | `KeyError` | Template not found in registry; missing render variables; version not found |
 | `ValueError` | Duplicate template name in registry (use update instead); unknown optimization strategy |
 | `PromptEngineeringError` | Module-level operation failures |

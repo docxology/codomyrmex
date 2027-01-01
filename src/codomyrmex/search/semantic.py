@@ -131,6 +131,7 @@ class BM25Index:
         self._doc_lengths: dict[str, int] = {}
         self._avg_doc_length = 0.0
         self._inverted_index: dict[str, dict[str, int]] = {}
+        self._doc_terms: dict[str, set[str]] = {}
         self._doc_count = 0
 
     def _tokenize(self, text: str) -> list[str]:
@@ -140,13 +141,19 @@ class BM25Index:
         return re.findall(r"\b\w+\b", text.lower())
 
     def index(self, document: Document) -> None:
-        """Index a document."""
+        """Index a document, replacing any previous version with the same ID."""
         tokens = self._tokenize(document.content)
+        # The caller may have edited the same Document object in place.
+        for term in self._doc_terms.get(document.id, set()):
+            postings = self._inverted_index[term]
+            del postings[document.id]
+            if not postings:
+                del self._inverted_index[term]
         self._documents[document.id] = document
         self._doc_lengths[document.id] = len(tokens)
 
         # Update average length
-        self._doc_count += 1
+        self._doc_count = len(self._documents)
         total_length = sum(self._doc_lengths.values())
         self._avg_doc_length = total_length / self._doc_count
 
@@ -155,6 +162,7 @@ class BM25Index:
         for token in tokens:
             term_freq[token] = term_freq.get(token, 0) + 1
 
+        self._doc_terms[document.id] = set(term_freq)
         for term, freq in term_freq.items():
             if term not in self._inverted_index:
                 self._inverted_index[term] = {}

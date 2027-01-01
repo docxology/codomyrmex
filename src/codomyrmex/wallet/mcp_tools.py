@@ -69,12 +69,11 @@ def wallet_get_address(
     """
     try:
         mgr = _get_wallet_manager(storage_path)
-        has = mgr.has_wallet(user_id)
         address = mgr.get_wallet_address(user_id)
         return {
             "status": "success",
             "user_id": user_id,
-            "has_wallet": has,
+            "has_wallet": address is not None,
             "wallet_address": address,
         }
     except Exception as exc:
@@ -130,9 +129,7 @@ def wallet_generate_zk_proof(
         user_id: The wallet owner identifier.
         storage_path: Optional directory for key storage.
         message: Optional message string the proof covers (e.g. a tx hash).
-        wallet_address: The wallet address. Required when ``storage_path``
-            is provided and the wallet was created by a previous call
-            (the key is on disk but the in-memory registry is fresh).
+        wallet_address: Original address for a legacy wallet without metadata.
 
     Returns:
         dict with keys: status, proof (or message on error).

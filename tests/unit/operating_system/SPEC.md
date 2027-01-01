@@ -14,7 +14,7 @@ Specification for the `operating_system` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/operating_system/
     __init__.py
     test_operating_system.py
@@ -32,4 +32,4 @@ tests/unit/operating_system/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../operating_system/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/operating_system/)

@@ -87,7 +87,6 @@ print("🎨 Creating beautiful data visualizations...")
 # Create sample data
 x = np.linspace(0, 10, 100)
 y1 = np.sin(x)  # Sine wave
-y2 = np.cos(x)  # Cosine wave
 
 # Create a professional line plot
 create_line_plot(
@@ -98,8 +97,6 @@ create_line_plot(
     y_label="Amplitude",
     output_path="sine_wave.png",
     show_plot=False,  # Save to file instead of showing
-    color="blue",
-    linewidth=2
 )
 print("✅ Sine wave visualization saved!")
 
@@ -114,7 +111,7 @@ create_bar_chart(
     x_label="Programming Language",
     y_label="Popularity Score",
     output_path="language_popularity.png",
-    color_palette="viridis"
+    bar_color="steelblue",
 )
 print("✅ Programming language comparison saved!")
 
@@ -202,7 +199,7 @@ print(f"⏱️ Execution time: {result['execution_time']:.3f}s")
 # Test JavaScript code too!
 js_code = """
 function greet(name) {
-    return \`Hello, \${name}! Welcome to Codomyrmex!\`;
+    return `Hello, ${name}! Welcome to Codomyrmex!`;
 }
 
 console.log(greet('Developer'));
@@ -245,7 +242,7 @@ Launch the interactive shell to explore all capabilities:
 ```bash
 # Method 1: Use the orchestrator (recommended)
 ./start_here.sh
-# Choose option 7: Interactive Shell
+# Choose 9 (Interactive Tools), then 1 (Enter Interactive Python Shell)
 
 # Method 2: Direct launch
 uv run python -c "
@@ -303,16 +300,14 @@ EOF
 
 | Module | Import | Main Function |
 | --- | --- | --- |
-| **Data Visualization** | `from codomyrmex.data_visualization import create_bar_chart` | `create_bar_chart()` |
-| **AI Agents** | `from codomyrmex.agents import generate_code_snippet` | `generate_code_snippet()` |
-| **Code Execution** | `from codomyrmex.coding import execute_code` | `execute_code()` |
-| **Static Analysis** | `from codomyrmex.coding.static_analysis import run_pyrefly_analysis` | `run_pyrefly_analysis()` |
-| **Pattern Matching** | `from codomyrmex.coding.pattern_matching import analyze_repository_path` | `analyze_repository_path()` |
+| **Data Visualization** | `from codomyrmex.data_visualization import create_bar_chart` | `create_bar_chart(["A", "B"], [1, 2])` |
+| **AI Agents** | `from codomyrmex.agents.ai_code_editing import generate_code_snippet` | `generate_code_snippet("Print a greeting", "python")` |
+| **Code Execution** | `from codomyrmex.coding import execute_code` | `execute_code("python", "print(42)")` |
+| **Static Analysis** | `from codomyrmex.coding.static_analysis import run_pyrefly` | `run_pyrefly("src/codomyrmex/")` |
+| **Pattern Matching** | `from codomyrmex.coding.pattern_matching import analyze_repository_path` | `analyze_repository_path(".")` |
 | **Secure Identity** | `from codomyrmex.identity import IdentityManager` | `IdentityManager()` |
 
 ---
-
-**📝 Documentation Status**: ✅ **Verified & Signed** | _Last reviewed: March 2026_ | _Maintained by: Codomyrmex Documentation Team_ | _Version: v1.3.0_
 
 ## 🎓 Common Workflows
 

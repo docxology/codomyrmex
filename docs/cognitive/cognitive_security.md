@@ -15,7 +15,7 @@ Memetic theory (Dawkins, 1976; Blackmore, 1999) models ideas as replicators subj
 ## Architectural Mapping
 
 | Cognitive Security Construct | Module | Source Path | Implementation |
-|-----------------------------|--------|-------------|----------------|
+| --- | --- | --- | --- |
 | Cognitive threat assessment | security/cognitive | [`cognitive_threat_assessment.py:CognitiveThreatAssessor`](../../src/codomyrmex/security/cognitive/cognitive_threat_assessment.py) | `assess_threats()` returns structured `CognitiveThreat` objects with severity, human_factors, mitigation |
 | CognitiveThreat model | security/cognitive | [`cognitive_threat_assessment.py:CognitiveThreat`](../../src/codomyrmex/security/cognitive/cognitive_threat_assessment.py) | Dataclass: threat_id, threat_type, severity, description, human_factors: list, mitigation |
 | Human factors evaluation | security/cognitive | [`cognitive_threat_assessment.py:evaluate_human_factors()`](../../src/codomyrmex/security/cognitive/cognitive_threat_assessment.py) | Risk scoring from training_level, stress, risk_tolerance, access_level |
@@ -61,7 +61,7 @@ Memetic theory (Dawkins, 1976; Blackmore, 1999) models ideas as replicators subj
 - [Ergonomics](./ergonomics.md) -- Cognitive load under adversarial conditions degrades security
 - [Immune System and Digital Defense](../bio/immune_system.md) -- The biological perspective on adaptive defense
 
-*Docxology references*: [p3if](https://github.com/docxology/p3if) (Properties, Processes, and Perspectives Inter-Framework for information risk and cognitive security), [Personal_AI_Infrastructure](https://github.com/docxology/Personal_AI_Infrastructure) (security hooks, permission tiers, epistemic safety), [GLOSSOPETRAE](https://github.com/docxology/GLOSSOPETRAE) (linguistic steganography as cognitive security probe)
+*Docxology references*: [p3if](https://github.com/docxology/p3if) (Properties, Processes, and Perspectives Inter-Framework for information risk and cognitive security), Personal_AI_Infrastructure (security hooks, permission tiers, epistemic safety), GLOSSOPETRAE (linguistic steganography as cognitive security probe)
 
 ---
 

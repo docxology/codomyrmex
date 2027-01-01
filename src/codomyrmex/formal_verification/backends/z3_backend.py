@@ -373,6 +373,10 @@ class Z3Backend(SolverBackend):
             # If optimizer has assertions, use it; otherwise use solver
             engine = optimizer if optimizer.assertions() else solver
             result = engine.check()
+            stats: dict[str, Any] = {
+                "num_constraints": len(engine.assertions()),
+                "engine": "Optimize" if engine is optimizer else "Solver",
+            }
 
             if result == z3.sat:
                 z3_model = engine.model()
@@ -381,10 +385,6 @@ class Z3Backend(SolverBackend):
                     val = z3_model[decl]
                     model_dict[str(decl)] = str(val)
 
-                stats = {
-                    "num_constraints": len(engine.assertions()),
-                    "engine": "Optimize" if engine is optimizer else "Solver",
-                }
                 if engine is solver:
                     stats["num_scopes"] = solver.num_scopes()
 
@@ -394,19 +394,9 @@ class Z3Backend(SolverBackend):
                     statistics=stats,
                 )
             if result == z3.unsat:
-                unsat_core = solver.unsat_core()
-                core_labels = [str(c) for c in unsat_core]
-                return SolverResult(
-                    status=SolverStatus.UNSAT,
-                    statistics={
-                        "num_constraints": len(solver.assertions()),
-                        "unsat_core": core_labels,
-                    },
-                )
-            return SolverResult(
-                status=SolverStatus.UNKNOWN,
-                statistics={"num_constraints": len(solver.assertions())},
-            )
+                stats["unsat_core"] = [str(c) for c in engine.unsat_core()]
+                return SolverResult(status=SolverStatus.UNSAT, statistics=stats)
+            return SolverResult(status=SolverStatus.UNKNOWN, statistics=stats)
 
         except ModelBuildError:
             raise

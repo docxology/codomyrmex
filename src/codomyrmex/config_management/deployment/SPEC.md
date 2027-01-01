@@ -15,7 +15,7 @@ Centered on `ConfigurationDeployer`, which manages a registry of `Environment` o
 ### `ConfigurationDeployer`
 
 | Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| --- | --- | --- | --- |
 | `__init__` | `workspace_dir: str \ | None` | `None` Initializes deployer with workspace directory; creates `config_deployments/` and `environments/` subdirs |
 | `create_environment` | `name, env_type: EnvironmentType, config_path, variables` | `Environment` | Creates and persists an environment definition |
 | `deploy_configuration` | `environment_name, config_files: list[str], deployed_by` | `ConfigDeployment` | Deploys config files to a named environment with change analysis |
@@ -24,6 +24,8 @@ Centered on `ConfigurationDeployer`, which manages a registry of `Environment` o
 | `list_deployments` | `environment: str \ | None` | `list[ConfigDeployment]` Lists deployments, optionally filtered by environment, sorted by time |
 | `list_environments` | | `list[Environment]` | Lists all registered environments |
 | `get_environment_config` | `environment_name: str` | `Environment \ | None` Returns a single environment by name |
+
+The module-level `deploy_configuration(..., workspace_dir=...)` helper and fresh deployers load missing registrations on demand from `environments/<name>.json` in the trusted workspace. The current directory is the default workspace. Unrelated environment files are ignored. For both entry points, a relative `config_path` uses the process working directory at the time of the call.
 
 ### `DeploymentStatus` (Enum)
 

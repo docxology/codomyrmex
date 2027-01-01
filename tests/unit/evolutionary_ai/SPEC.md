@@ -5,6 +5,7 @@
 ## 1. Functional Requirements
 
 The `evolutionary_ai` module must:
+
 - Provide robust implementations of Evolutionary Ai logic.
 - Handle errors gracefully without crashing the host process.
 - Expose a clean, type-hinted API.
@@ -29,4 +30,4 @@ See `API_SPECIFICATION.md` (if available) or `__init__.py` for exact signatures.
 - **Parent**: [../README.md](../README.md)
 - **Readme**: [README.md](README.md)
 - **Agents**: [AGENTS.md](AGENTS.md)
-- **Repository Root**: [README.md](../../../../../README.md)
+- **Repository Root**: [README.md](../../../README.md)

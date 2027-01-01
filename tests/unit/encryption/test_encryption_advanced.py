@@ -492,13 +492,43 @@ class TestEdgeCases:
             assert km.store_key(long_id, key)
             assert km.get_key(long_id) == key
 
-    def test_empty_key_id(self):
-        """Test KeyManager with empty key_id."""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            km = KeyManager(key_dir=Path(tmpdir))
-            key = os.urandom(32)
-            assert km.store_key("", key)
-            assert km.get_key("") == key
+    @pytest.mark.parametrize(
+        "key_id", ["", ".", "..", "one/two", "one\\two", "C:name", "file\x00name"]
+    )
+    def test_invalid_key_id(self, tmp_path, key_id):
+        manager = KeyManager(tmp_path)
+        with pytest.raises(ValueError):
+            manager.store_key(key_id, b"sample")
+        with pytest.raises(ValueError):
+            manager.get_key(key_id)
+        with pytest.raises(ValueError):
+            manager.key_exists(key_id)
+        with pytest.raises(ValueError):
+            manager.delete_key(key_id)
+        assert not list(tmp_path.iterdir())
+
+    def test_exclusive_store_does_not_replace_existing_data(self, tmp_path):
+        manager = KeyManager(tmp_path)
+        manager.store_key("owner", b"first", overwrite=False)
+        with pytest.raises(FileExistsError):
+            manager.store_key("owner", b"second", overwrite=False)
+        assert manager.get_key("owner") == b"first"
+        assert list(tmp_path.iterdir()) == [tmp_path / "owner.key"]
+
+    @pytest.mark.skipif(os.name != "posix", reason="Requires local symlinks")
+    def test_rejects_linked_key_files(self, tmp_path):
+        manager = KeyManager(tmp_path)
+        other = tmp_path / "other"
+        other.write_bytes(b"sample")
+        (tmp_path / "linked.key").symlink_to(other)
+        assert manager.list_keys() == []
+        with pytest.raises(ValueError):
+            manager.store_key("linked", b"replacement")
+        with pytest.raises(ValueError):
+            manager.get_key("linked")
+        with pytest.raises(ValueError):
+            manager.delete_key("linked")
+        assert other.read_bytes() == b"sample"
 
     def test_container_non_serializable_data(self):
         """Test SecureDataContainer with non-JSON-serializable data."""

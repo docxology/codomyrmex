@@ -14,17 +14,21 @@ Primary interface for wallet lifecycle operations.
 
 - **Description**: Initialize the wallet manager with optional key storage path.
 - **Parameters**:
-    - `storage_path` (Optional[Path]): Directory for key file storage. Defaults to system temp directory.
+    - `storage_path` (Optional[Path]): Directory for keys and public wallet metadata. Defaults to the configured key store or `~/.codomyrmex/keys`. A new manager recovers interrupted updates. Lookups read registrations from disk under a per-registration lock.
 
 #### `WalletManager.create_wallet(user_id)`
 
-- **Description**: Create a new wallet with generated address and private key.
+- **Description**: Create a new wallet with generated address and private key. Each registration stores only the public ID and creation time in a separate private metadata file. Creation requires a trusted local filesystem with hard links, advisory locks and atomic replacement. Existing keys or metadata prevent duplicate creation. A manager ignores incomplete records when listing accounts.
 - **Parameters**:
     - `user_id` (str): Unique identifier for the wallet owner.
 - **Returns**: `str` - Wallet address (0x-prefixed hex string).
 - **Raises**:
     - `WalletError`: If user already has a wallet.
     - `WalletKeyError`: If key storage fails.
+
+#### `WalletManager.register_wallet(user_id, wallet_address)`
+
+A known address for a legacy key without metadata is registered for this manager instance only. A missing key or a conflict with the persisted address returns `False`. A manager cannot reconstruct an original random address from the key.
 
 #### `WalletManager.get_wallet_address(user_id)`
 
@@ -63,7 +67,7 @@ Primary interface for wallet lifecycle operations.
 
 #### `WalletManager.rotate_keys(user_id, reason="manual")`
 
-- **Description**: Generate new key material and wallet address, replacing the old ones.
+- **Description**: Generate a new key and address. The original file remains recoverable until the metadata replacement commits. A failed publication restores the previous registration. The stable lock file remains after successful rotation or deletion.
 - **Parameters**:
     - `user_id` (str): User identifier.
     - `reason` (str): Reason for rotation (logged for audit trail).
@@ -203,6 +207,8 @@ Policy-driven key rotation with audit trail.
 - **Returns**: `bool` - True if rotation is recommended by policy.
 
 #### `KeyRotation.record_rotation(user_id, old_wallet_id, new_wallet_id, reason="scheduled")`
+
+Pre-rotate hooks receive the user and old wallet ID before history or counters change. Post-rotate hooks receive the completed record. Failures in individual hooks are logged and do not stop recording.
 
 - **Returns**: `RotationRecord` - Audit record of the rotation.
 

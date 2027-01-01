@@ -24,6 +24,6 @@ keep side-effectful demo execution explicit, bounded, and documented here.
 
 ## Navigation
 
-- **Python API**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
-- **Module SPEC**: [SPEC.md](SPEC.md)
+- **Python API**: [API_SPECIFICATION.md](api_specification.md)
+- **Module SPEC**: [SPEC.md](../../../../../../docs/modules/demos/SPEC.md)
 - **Agent guidance**: [AGENTS.md](AGENTS.md)

@@ -1,15 +1,13 @@
+"""Restore missing and placeholder specifications for script directories."""
+
 from pathlib import Path
 
-"""
-WRAPPER_TEMPLATE =
-"""
-"""
+if __package__:
+    from ._repair import directories, eligible, options
+else:
+    from _repair import directories, eligible, options
 
-
-
-logger = get_logger(__name__)
-
-# scripts/{module_name} - Functional Specification
+WRAPPER_TEMPLATE = """# scripts/{module_name} - Functional Specification
 
 **Version**: v0.1.0 | **Status**: Active | **Last Updated**: January 2026
 
@@ -42,39 +40,49 @@ This module contains the **automation scripts** and **CLI entry points** for the
 
 ## Navigation
 
-- **Human Documentation**: [README.md](README.md)
-- **Technical Documentation**: [AGENTS.md](AGENTS.md)
-- **Library Spec**: [../../src/codomyrmex/{module_name}/SPEC.md](../../src/codomyrmex/{module_name}/SPEC.md)
+{navigation}
 """
 
-def fix_script_specs(root_dir):
-    root = Path(root_dir)
-    count = 0
 
-    for path in root.iterdir():
-        if path.is_dir() and not path.name.startswith(('.', '__')):
-            spec_path = path / "SPEC.md"
-            module_name = path.name
+def fix_script_specs(root_dir, *, apply: bool = True):
+    """Repair missing, empty or placeholder specs in immediate subdirectories."""
+    scripts = Path(root_dir)
+    root = scripts.parent
+    if not scripts.is_dir():
+        raise NotADirectoryError(scripts)
+    for path, _ in directories(root, within=Path(scripts.name), max_depth=1):
+        if path.parent != scripts or path.name.startswith("__"):
+            continue
+        spec = path / "SPEC.md"
+        if not eligible(spec):
+            continue
+        if spec.exists():
+            content = spec.read_text(encoding="utf-8")
+            if content.strip() not in {
+                "",
+                f"[Functional requirements for {path.name}]",
+                f"[Functional requirements for scripts/{path.name}]",
+            }:
+                continue
+        links = {
+            "Human documentation": "README.md",
+            "Technical documentation": "AGENTS.md",
+            "Library specification": f"../../src/codomyrmex/{path.name}/SPEC.md",
+        }
+        navigation = [
+            f"- [{name}]({target})"
+            for name, target in links.items()
+            if (path / target).is_file()
+        ]
+        result = WRAPPER_TEMPLATE.format(
+            module_name=path.name,
+            navigation="\n".join(navigation) or "See the scripts in this directory.",
+        )
+        print(spec.relative_to(root))
+        if apply:
+            spec.write_text(result, encoding="utf-8")
 
-            # Check if it needs fixing (small size or placeholder text)
-            should_fix = False
-            if not spec_path.exists():
-                print(f"Missing SPEC.md in {module_name}")
-                should_fix = True
-            else:
-                content = spec_path.read_text(encoding='utf-8')
-                if "Functional requirements for" in content and len(content) < 2000:
-                    should_fix = True
-                elif len(content) < 500: # Very small files
-                    should_fix = True
-
-            if should_fix:
-                print(f"Fixing {module_name} SPEC.md...")
-                new_content = WRAPPER_TEMPLATE.format(module_name=module_name)
-                spec_path.write_text(new_content, encoding='utf-8')
-                count += 1
-
-    print(f"Fixed {count} files.")
 
 if __name__ == "__main__":
-    fix_script_specs("scripts")
+    args = options(__doc__)
+    fix_script_specs(args.repo_root / "scripts", apply=args.apply)

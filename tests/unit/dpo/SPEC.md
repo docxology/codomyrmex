@@ -14,7 +14,7 @@ Specification for the `dpo` test suite.
 
 ## Test Structure
 
-```
+```text
 tests/unit/dpo/
     __init__.py
     test_dpo.py
@@ -32,4 +32,4 @@ tests/unit/dpo/
 
 ## Navigation
 
-- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../dpo/)
+- [README.md](README.md) | [AGENTS.md](AGENTS.md) | [Source](../../../src/codomyrmex/dpo/)
