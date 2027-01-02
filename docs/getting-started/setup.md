@@ -93,7 +93,7 @@ pytest tests/unit/ -x
 
 ### **Optional (for specific modules)**
 
-- **Node.js 18+** (for documentation generation)
+- **Node.js 20.x or 22+** (for the Docusaurus documentation site)
 
   ```bash
   node --version  # Should be 18.0 or higher

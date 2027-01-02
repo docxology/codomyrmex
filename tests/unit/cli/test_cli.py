@@ -543,5 +543,20 @@ def test_exit_code_mapping(result, expected):
     assert exit_code(result) == expected
 
 
+@pytest.mark.unit
+def test_cli_full_suite_propagates_pytest_usage_error():
+    bad_option = "--codomyrmex-invalid-pytest-option"
+    result = subprocess.run(
+        [sys.executable, "-m", "codomyrmex.cli", "test"],
+        env={**os.environ, "PYTEST_ADDOPTS": bad_option},
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == pytest.ExitCode.USAGE_ERROR
+    assert bad_option in result.stderr
+
+
 if __name__ == "__main__":
     pytest.main([__file__])

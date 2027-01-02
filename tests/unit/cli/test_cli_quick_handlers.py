@@ -85,10 +85,12 @@ class TestHandleQuickRun:
             tmp_path / "args_check.py",
             """\
             import sys
-            print(",".join(sys.argv[1:]))
+            assert sys.argv[1:] == ["--extra", "value with spaces"]
         """,
         )
-        result, _ = _capture_stdout(handle_quick_run, str(script), args=["--extra"])
+        result, _ = _capture_stdout(
+            handle_quick_run, str(script), args=["--extra", "value with spaces"]
+        )
         assert result is True
 
     def test_run_directory_discovery(self, tmp_path):
