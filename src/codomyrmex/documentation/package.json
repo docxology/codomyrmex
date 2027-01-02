@@ -17,14 +17,21 @@
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
     "clsx": "^2.1.0",
+    "html-minifier": "5.8.9",
     "prism-react-renderer": "^2.4.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "html-minifier-terser": "file:./vendor/html-minifier-terser-compat"
   },
   "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "html-minifier-terser": "$html-minifier-terser",
+    "parse5": "8.1.1",
     "serialize-javascript": "7.1.4",
     "tinypool": "2.2.0",
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "websocket-driver": "0.8.3"
   },
   "browserslist": {
     "production": [
@@ -39,6 +46,6 @@
     ]
   },
   "engines": {
-    "node": "^20.0.0 || >=22.0.0"
+    "node": ">=22.13.0"
   }
 }
