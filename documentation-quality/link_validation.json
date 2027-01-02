@@ -62573,6 +62573,48 @@
     "message": "File exists"
   },
   {
+    "file": "src/codomyrmex/documentation/vendor/AGENTS.md",
+    "link": "../README.md",
+    "line": 28,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/README.md",
+    "link": "../README.md",
+    "line": 18,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/README.md",
+    "link": "AGENTS.md",
+    "line": 23,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/html-minifier-terser-compat/AGENTS.md",
+    "link": "../README.md",
+    "line": 32,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/html-minifier-terser-compat/README.md",
+    "link": "../README.md",
+    "line": 19,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/html-minifier-terser-compat/README.md",
+    "link": "AGENTS.md",
+    "line": 24,
+    "status": "ok",
+    "message": "File exists"
+  },
+  {
     "file": "src/codomyrmex/documentation/quality/AGENTS.md",
     "link": "README.md",
     "line": 24,

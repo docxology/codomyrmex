@@ -29233,6 +29233,54 @@
     }
   },
   {
+    "file": "src/codomyrmex/documentation/vendor/AGENTS.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 6,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 117,
+      "link_count": 1
+    }
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/README.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 5,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 73,
+      "link_count": 2
+    }
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/html-minifier-terser-compat/AGENTS.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 6,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 150,
+      "link_count": 1
+    }
+  },
+  {
+    "file": "src/codomyrmex/documentation/vendor/html-minifier-terser-compat/README.md",
+    "score": 100,
+    "issues": [],
+    "metrics": {
+      "heading_count": 5,
+      "placeholder_count": 0,
+      "code_block_count": 0,
+      "word_count": 81,
+      "link_count": 2
+    }
+  },
+  {
     "file": "src/codomyrmex/documentation/quality/AGENTS.md",
     "score": 100,
     "issues": [],
