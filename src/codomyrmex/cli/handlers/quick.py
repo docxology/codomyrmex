@@ -58,7 +58,7 @@ def handle_quick_run(
         # Case 1: Single script file
         if target_path.is_file() and target_path.suffix == ".py":
             print(f"Running script: {target_path.name}")
-            result = run_script(target_path, timeout=timeout)
+            result = run_script(target_path, config={"args": args}, timeout=timeout)
             _print_result(result, verbose)
             return result["status"] == "passed"
 
