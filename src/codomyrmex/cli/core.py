@@ -399,7 +399,7 @@ class Cli:
             return handle_memory_stats()
 
     def test(self, module_name="", coverage=False):
-        """Run tests for a specific module or all tests"""
+        """Run tests for a module or return the full suite’s pytest status."""
         if module_name:
             return handle_module_test(module_name)
 
@@ -410,8 +410,9 @@ class Cli:
         if coverage:
             cmd.extend(["--cov=codomyrmex", "--cov-report=term-missing"])
         print(f"🧪 Running tests{' with coverage' if coverage else ''}...")
-        subprocess.run(cmd, check=False, cwd=str(Path(__file__).resolve().parents[3]))
-        return None
+        return subprocess.run(
+            cmd, check=False, cwd=str(Path(__file__).resolve().parents[3])
+        ).returncode
 
     def demo(self, module_name):
         """Run demonstration for a specific module"""
