@@ -67,7 +67,7 @@ The main documentation website is built using Docusaurus and is managed within t
 
 ### Prerequisites for Documentation
 
-- **Node.js**: Version 18.0 or higher is recommended. You can download it from [nodejs.org](https://nodejs.org/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm).
+- **Node.js**: The Docusaurus site requires Node.js 20.x or 22 and later (`^20.0.0 || >=22.0.0`). Download it from [nodejs.org](https://nodejs.org/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm).
 - **npm** (usually comes with Node.js) or **yarn**.
 
 ### Setting up the Documentation Environment
