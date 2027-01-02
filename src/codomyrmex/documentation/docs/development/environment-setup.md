@@ -1,10 +1,8 @@
 ---
 id: environment-setup
-title: Environment Setup
+title: Environment Setup for Codomyrmex
 sidebar_label: Environment Setup
 ---
-
-# Environment Setup for Codomyrmex
 
 This document outlines the steps to set up the development environment for the Codomyrmex project.
 
@@ -51,11 +49,11 @@ This document outlines the steps to set up the development environment for the C
     If you plan to use features of `cased/kit` that interact with Large Language Models (e.g., code summarization, docstring indexing with LLM-generated summaries), you will need to set up API keys for the respective services (OpenAI, Anthropic, Google Cloud).
     Set these as environment variables. It is recommended to create a `.env` file in the root of your repository (`codomyrmex/.env`) with the following format:
 
-    ```
-    # .env file example
-    OPENAI_API_KEY="your_openai_api_key_here"
-    ANTHROPIC_API_KEY="your_anthropic_api_key_here"
-    GOOGLE_API_KEY="your_google_api_key_here"
+    ```dotenv
+    # Fill in the entries for the services you use.
+    OPENAI_API_KEY=
+    ANTHROPIC_API_KEY=
+    GOOGLE_API_KEY=
     # Add other environment variables as needed
     ```
 
@@ -67,7 +65,7 @@ The main documentation website is built using Docusaurus and is managed within t
 
 ### Prerequisites for Documentation
 
-- **Node.js**: Version 18.0 or higher is recommended. You can download it from [nodejs.org](https://nodejs.org/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm).
+- **Node.js**: The Docusaurus site requires Node.js 20.x or 22 and later (`^20.0.0 || >=22.0.0`). Download it from [nodejs.org](https://nodejs.org/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm).
 - **npm** (usually comes with Node.js) or **yarn**.
 
 ### Setting up the Documentation Environment
